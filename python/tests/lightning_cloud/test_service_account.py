@@ -3,7 +3,8 @@ import threading
 
 import pytest
 
-from lightning_sdk.lightning_cloud import cli_login, env, service_account
+from lightning_sdk.auth import service_account
+from lightning_sdk.lightning_cloud import cli_login, env
 from lightning_sdk.lightning_cloud.cli_login import LoginError
 from lightning_sdk.lightning_cloud.credentials import Credential, CredentialKind, CredentialSource
 from lightning_sdk.lightning_cloud.rest_client import LightningClient
