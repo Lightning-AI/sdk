@@ -13,6 +13,32 @@ defaults:
     shell: bash
 
 jobs:
+  cli-smoke:
+    runs-on: ${{ matrix.os }}
+    if: github.event.pull_request.draft == false
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ["ubuntu-22.04", "macos-15", "windows-2022"]
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      with:
+        python-version: "3.12"
+    - name: Install CLI
+      run: python -m pip install ./python
+    - name: Check CLI help
+      env:
+        LIGHTNING_DISABLE_VERSION_CHECK: "1"
+        PYTHONIOENCODING: utf-8
+      run: |
+        lightning --version
+        lightning --help
+        lightning login --help
+        lightning-sdk --help
+        sandbox --help
+
   cli-tests:
     runs-on: ${{ matrix.os }}
     if: github.event.pull_request.draft == false
@@ -55,14 +81,16 @@ jobs:
 
   guardian-CLI:
     runs-on: ubuntu-latest
-    needs: cli-tests
+    needs: [cli-tests, cli-smoke]
     if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     steps:
-    - run: echo "${{ needs.cli-tests.result }}"
+    - run: |
+        echo "CLI tests: ${{ needs.cli-tests.result }}"
+        echo "CLI smoke: ${{ needs.cli-smoke.result }}"
     - name: failing...
-      if: needs.cli-tests.result == 'failure'
+      if: needs.cli-tests.result == 'failure' || needs.cli-smoke.result == 'failure'
       run: exit 1
     - name: cancelled or skipped...
-      if: contains(fromJSON('["cancelled", "skipped"]'), needs.cli-tests.result)
+      if: contains(fromJSON('["cancelled", "skipped"]'), needs.cli-tests.result) || contains(fromJSON('["cancelled", "skipped"]'), needs.cli-smoke.result)
       timeout-minutes: 1
       run: sleep 90
