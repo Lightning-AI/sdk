@@ -33,8 +33,11 @@ jobs:
         LIGHTNING_DISABLE_VERSION_CHECK: "1"
         PYTHONIOENCODING: utf-8
       run: |
+        lightning --version
         lightning --help
         lightning login --help
+        lightning-sdk --help
+        sandbox --help
 
   cli-tests:
     runs-on: ${{ matrix.os }}
