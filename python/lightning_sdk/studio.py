@@ -100,7 +100,7 @@ class Studio(metaclass=TrackCallsMeta):
                 "disable_secrets is deprecated and will be removed in a future release, "
                 "when Lightning stops honouring it.",
                 DeprecationWarning,
-                stacklevel=2,
+                stacklevel=3,
             )
         self._disable_secrets = bool(disable_secrets)
         # Cloud API models are generated and intentionally treated as an opaque boundary.
