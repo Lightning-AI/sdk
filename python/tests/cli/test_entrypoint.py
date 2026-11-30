@@ -1,6 +1,7 @@
 import os
 import re
 import subprocess
+import sys
 from unittest.mock import patch
 
 import pytest
@@ -15,6 +16,26 @@ from tests.cli.help import assert_help_contains, command_text, mock_command_logg
 
 _ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 _BOX_CHARS_RE = re.compile(r"[│╭╰╮─╯]")
+
+
+def test_cli_help_without_fork_hooks():
+    # Import the CLI in a fresh interpreter, as the Windows console script does.
+    script = (
+        "import os\n"
+        "for name in ('fork', 'register_at_fork'):\n"
+        "    if hasattr(os, name):\n"
+        "        delattr(os, name)\n"
+        "from lightning_sdk.cli.entrypoint import main_cli\n"
+        "main_cli(args=['--help'], prog_name='lightning')\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        env={**os.environ, "LIGHTNING_DISABLE_VERSION_CHECK": "1"},
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "Get started" in result.stdout
 
 
 def _clear_auth(monkeypatch, tmp_path) -> None:
