@@ -35,7 +35,7 @@ def test_cli_help_without_fork_hooks():
         text=True,
     )
     assert result.returncode == 0, result.stderr
-    assert "Usage: lightning" in result.stdout
+    assert "Get started" in result.stdout
 
 
 def _clear_auth(monkeypatch, tmp_path) -> None:
