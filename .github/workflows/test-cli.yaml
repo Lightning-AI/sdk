@@ -31,6 +31,7 @@ jobs:
     - name: Check CLI help
       env:
         LIGHTNING_DISABLE_VERSION_CHECK: "1"
+        PYTHONIOENCODING: utf-8
       run: |
         lightning --help
         lightning login --help
