@@ -10,7 +10,8 @@ import os
 import pathlib
 from typing import Any, Callable, Iterator, Optional, Tuple
 
-from lightning_sdk.lightning_cloud import cli_login, env, service_account
+from lightning_sdk.auth import service_account
+from lightning_sdk.lightning_cloud import cli_login, env
 from lightning_sdk.lightning_cloud.login import Auth, Keys
 
 _MISSING_CREDENTIALS = (

@@ -59,6 +59,11 @@ pre-commit run --all-files
 
 ## Python architecture
 
+### Keep SDK-owned code outside `lightning_cloud`
+
+`python/lightning_sdk/lightning_cloud/` is reserved for vendored Cloud code.
+Put SDK-owned modules elsewhere under `python/lightning_sdk/`.
+
 ### Keep generated API calls in `lightning_sdk.api`
 
 Only modules in `python/lightning_sdk/api/` may call the generated API clients.

@@ -22,7 +22,7 @@ KEY_ENV = "LIGHTNING_API_KEY"
 _REFRESH_MARGIN = 300.0
 
 
-class _Unavailable(LoginError):
+class _UnavailableError(LoginError):
     """The exchange didn't get an answer about the key, only about the server."""
 
 
@@ -76,7 +76,7 @@ def token(rejected: Optional[str] = None) -> Optional[str]:
             return held.access_token
         try:
             access_token, expires_in = _exchange(origin, presented)
-        except _Unavailable:
+        except _UnavailableError:
             # An outage says nothing about the key, so a token with time left keeps working.
             if held is not None and rejected is None and held.expires_at > time.time():
                 return held.access_token
@@ -107,7 +107,7 @@ def _exchange(origin: str, presented: str) -> Tuple[str, float]:
             verify=env.SSL_CA_CERT,
         )
     except requests.RequestException as err:
-        raise _Unavailable(
+        raise _UnavailableError(
             f"Couldn't reach {origin} to exchange {KEY_ENV}. Check your connection and try again."
         ) from err
     body = _json(response)
@@ -116,8 +116,13 @@ def _exchange(origin: str, presented: str) -> Tuple[str, float]:
     if status == 200:
         access_token = body.get("access_token")
         expires_in = body.get("expires_in")
-        valid_expiry = isinstance(expires_in, (int, float)) and not isinstance(expires_in, bool) and expires_in > 0
-        if isinstance(access_token, str) and access_token and valid_expiry:
+        if (
+            isinstance(access_token, str)
+            and access_token
+            and isinstance(expires_in, (int, float))
+            and not isinstance(expires_in, bool)
+            and expires_in > 0
+        ):
             return access_token, float(expires_in)
         raise LoginError(f"Lightning answered the {KEY_ENV} exchange without a usable token.")
     if status == 401 and error == "invalid_client":
@@ -129,7 +134,7 @@ def _exchange(origin: str, presented: str) -> Tuple[str, float]:
     if status == 400 and error == "unsupported_grant_type":
         raise LoginError(f"{origin} doesn't accept service-account keys. Unset {KEY_ENV} to use your login.")
     if status >= 500 or status == 429:
-        raise _Unavailable(f"Lightning answered the {KEY_ENV} exchange with {status}. Try again shortly.")
+        raise _UnavailableError(f"Lightning answered the {KEY_ENV} exchange with {status}. Try again shortly.")
     raise LoginError(f"Lightning answered the {KEY_ENV} exchange with {status} {error}".rstrip() + ".")
 
 
