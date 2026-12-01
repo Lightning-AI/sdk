@@ -17,6 +17,7 @@ from typing import Any, Optional
 import requests
 
 from lightning_sdk.lightning_cloud import env
+from lightning_sdk.lightning_cloud.cli_login import LoginError
 from lightning_sdk.lightning_cloud.login import Auth
 from lightning_sdk.lightning_cloud.openapi.rest import ApiException
 
@@ -56,12 +57,19 @@ def lockdown_flags() -> Optional[dict[str, bool]]:
     """The lockdown's flags for the caller from ``/v1/config``, or ``None`` when they can't be read.
 
     The result maps ``LOCKDOWN_FLAG`` to whether the lockdown is on, and each capability the caller holds to ``True``.
-    They are fetched at most once per process, and read from a cache on disk for a few minutes after that. The
-    cache is kept per account, so a different signed-in user never reads another user's capabilities.
+    They are ``None`` too while the caller's credential is refused or can't be read. They are fetched at most once
+    per process, and read from a cache on disk for a few minutes after that. The cache is kept per account, so a
+    different signed-in user never reads another user's capabilities.
     """
     global _flags
     if _flags is _UNREAD:
-        auth_header = _auth_header()
+        try:
+            auth_header = _auth_header()
+        except LoginError:
+            # Asking without the credential would report no capabilities, and every gated command would show the
+            # notice instead of its own error about the credential. Not cached, so the next command tries again.
+            _flags = None
+            return None
         account = _account(auth_header)
         _flags = _read_cache(account)
         if _flags is None:
@@ -96,9 +104,16 @@ def multi_machine_routes_closed() -> bool:
 
 
 def _auth_header() -> Optional[str]:
-    """The credential requests would send, or ``None`` when there isn't one."""
+    """The credential requests would send, or ``None`` when there isn't one.
+
+    Raises:
+        LoginError: If there is a credential but it is refused or can't be read, such as a ``LIGHTNING_API_KEY``
+            the server rejects.
+    """
     try:
         return Auth().auth_header
+    except LoginError:
+        raise
     except (ValueError, ConnectionError):
         return None
 
