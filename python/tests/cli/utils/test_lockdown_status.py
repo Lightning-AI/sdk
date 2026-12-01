@@ -16,6 +16,7 @@ from lightning_sdk.cli.utils.lockdown_status import (
     multi_machine_routes_closed,
 )
 from lightning_sdk.lightning_cloud import env
+from lightning_sdk.lightning_cloud.cli_login import LoginError
 
 _CONFIG = {
     "featureFlags": [
@@ -180,6 +181,22 @@ def test_flags_it_cannot_read_are_none_and_not_cached(monkeypatch, fetch: MagicM
     with patch("requests.get", fetch):
         assert lockdown_flags() is None
 
+    assert not lockdown_status._cache_path().exists()
+
+
+def test_a_refused_credential_reads_no_flags_instead_of_asking_without_it(monkeypatch) -> None:
+    def refused() -> str:
+        raise LoginError("Lightning refused the key in LIGHTNING_API_KEY. Unset LIGHTNING_API_KEY to use your login.")
+
+    monkeypatch.setattr(lockdown_status, "_auth_header", refused)
+
+    with patch("requests.get", return_value=_config_response(_CONFIG)) as get:
+        assert lockdown_flags() is None
+        # the gated commands run, so each shows its own error about the credential and not the notice
+        assert capability_closed(RW_FILESYSTEM) is False
+        assert multi_machine_routes_closed() is False
+
+    get.assert_not_called()
     assert not lockdown_status._cache_path().exists()
 
 

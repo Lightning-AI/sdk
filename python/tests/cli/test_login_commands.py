@@ -18,6 +18,7 @@ from lightning_sdk.cli.legacy.entrypoint import main_cli as legacy_cli
 from lightning_sdk.cli.utils import lockdown_status
 from lightning_sdk.cli.utils.auth import require_auth_header
 from lightning_sdk.lightning_cloud import env
+from lightning_sdk.lightning_cloud.cli_login import LoginError
 from lightning_sdk.lightning_cloud.credentials import CredentialSource, logout
 from lightning_sdk.lightning_cloud.login import Auth
 from tests.lightning_cloud.utils.fake_platform import FakeBrowser, FakePlatform
@@ -381,7 +382,8 @@ def test_an_unreadable_token_file_is_an_error_not_a_traceback(isolated, monkeypa
         assert "Traceback" not in text
 
     named = f"LIGHTNING_AUTH_TOKEN_FILE names {directory}, which can't be read"
-    assert lockdown_status._auth_header() is None
+    with pytest.raises(LoginError, match=re.escape(named)):
+        lockdown_status._auth_header()
     with pytest.raises(click.UsageError, match=re.escape(named)):
         require_auth_header()
     with pytest.raises(click.UsageError, match=re.escape(named)):
