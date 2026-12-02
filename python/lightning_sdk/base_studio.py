@@ -3,6 +3,7 @@ from typing import List, Optional, Union
 
 from lightning_sdk.api.base_studio_api import BaseStudioApi
 from lightning_sdk.api.user_api import UserApi
+from lightning_sdk.lightning_cloud.openapi import V1CloudSpaceEnvironmentTemplate
 from lightning_sdk.lightning_cloud.openapi.models.v1_cloud_space_environment_type import V1CloudSpaceEnvironmentType
 from lightning_sdk.organization import Organization
 from lightning_sdk.teamspace import Teamspace
@@ -114,9 +115,6 @@ class BaseStudio:
         Returns:
             List[BaseStudioInfo]: A list of base studio templates.
         """
-        org_id = self._teamspace._org.id if self._teamspace._org is not None else None
-        templates = self._base_studio_api.get_all_base_studios(org_id).templates
-
         return [
             BaseStudioInfo(
                 id=template.id,
@@ -128,6 +126,10 @@ class BaseStudio:
                 else UserApi()._get_user_by_id(template.user_id).username,
                 enabled=not template.disabled,
             )
-            for template in templates
-            if include_disabled or not template.disabled
+            for template in self._list_templates(include_disabled=include_disabled)
         ]
+
+    def _list_templates(self, include_disabled: bool = False) -> List[V1CloudSpaceEnvironmentTemplate]:
+        org_id = self._teamspace._org.id if self._teamspace._org is not None else None
+        templates = self._base_studio_api.get_all_base_studios(org_id).templates
+        return [template for template in templates if include_disabled or not template.disabled]

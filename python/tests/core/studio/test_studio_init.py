@@ -174,7 +174,7 @@ def test_studio_init(
     mock_studio_type = mock.MagicMock()
     mock_studio_type.id = "python"
     mock_studio_type.name = "Python"
-    mock_base_studio_instance.list.return_value = [mock_studio_type]
+    mock_base_studio_instance._list_templates.return_value = [mock_studio_type]
     mock_base_studio.return_value = mock_base_studio_instance
 
     # st-xyz does not exist and should not be created
@@ -552,7 +552,8 @@ def test_studio_init_defaults_to_first_enabled_template_outside_studio(
     first_template = mock.MagicMock()
     first_template.id = "first-template-id"
     first_template.name = "First Template"
-    mock_base_studio.return_value.list.return_value = [first_template]
+    mock_base_studio.return_value._list_templates.return_value = [first_template]
+    mock_base_studio.return_value.list.side_effect = AssertionError("creator lookup is not needed")
 
     studio = Studio(name="st-new", teamspace="ts-abc", org="org-abc", create_ok=True)
 

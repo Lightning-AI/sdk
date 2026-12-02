@@ -86,6 +86,30 @@ def test_base_studio_list(monkeypatch):
     assert a[0].id == "test-template-id"
 
 
+def test_base_studio_template_selection_does_not_look_up_creators(monkeypatch):
+    teamspace = MagicMock()
+    teamspace._org.id = "fake-org-id"
+    monkeypatch.setattr(base_studio_module, "_resolve_teamspace", lambda **kwargs: teamspace)
+    monkeypatch.setattr(base_studio_module, "UserApi", MagicMock(side_effect=AssertionError("unexpected user lookup")))
+    monkeypatch.setattr(api_utils_module, "LightningClient", MagicMock(return_value=MagicMock()))
+
+    base_studio = base_studio_module.BaseStudio(teamspace=teamspace)
+    base_studio._base_studio_api.get_all_base_studios = MagicMock(
+        return_value=V1ListCloudSpaceEnvironmentTemplatesResponse(
+            templates=[
+                V1CloudSpaceEnvironmentTemplate(
+                    id="fake-disabled-template", name="Disabled", user_id="fake-user-id", disabled=True
+                ),
+                V1CloudSpaceEnvironmentTemplate(
+                    id="fake-enabled-template", name="Enabled", user_id="fake-user-id", disabled=False
+                ),
+            ]
+        )
+    )
+
+    assert [template.id for template in base_studio._list_templates()] == ["fake-enabled-template"]
+
+
 @pytest.mark.parametrize(("include_disabled", "expected_count"), [(True, 3), (False, 2), (None, 2)])
 def test_base_studio_list_with_disabled_templates(monkeypatch, include_disabled, expected_count):
     """Test that include_disabled parameter correctly filters disabled templates."""

@@ -178,7 +178,7 @@ class Studio(metaclass=TrackCallsMeta):
         )
 
         if studio_type:
-            available_base_studios = BaseStudio(teamspace=self._teamspace).list()
+            available_base_studios = BaseStudio(teamspace=self._teamspace)._list_templates()
             for bst in available_base_studios:
                 if (
                     bst.id == studio_type
@@ -198,7 +198,7 @@ class Studio(metaclass=TrackCallsMeta):
         else:
             # Default to the first enabled template, as the launcher does. An org
             # that disabled every template creates without one.
-            available_base_studios = BaseStudio(teamspace=self._teamspace).list()
+            available_base_studios = BaseStudio(teamspace=self._teamspace)._list_templates()
             studio_type = available_base_studios[0].id if available_base_studios else None
 
         self._studio = self._studio_api.create_studio(
