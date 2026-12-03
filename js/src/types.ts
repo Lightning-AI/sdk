@@ -101,6 +101,11 @@ export interface CreateSandboxParams {
    */
   warm?: WarmRecipe;
   name?: string;
+  /**
+   * Teamspace (project) the sandbox belongs to. Required, except with
+   * `snapshotId`, where it defaults to the snapshot's teamspace.
+   */
+  projectId?: string;
   instanceType: string;
   spot?: boolean;
   ports?: number[];
@@ -113,7 +118,9 @@ export interface CreateSandboxParams {
   image?: string;
   /**
    * Name of a project-scoped Docker-registry Secret used to pull a private
-   * `image`. Only valid together with `image`.
+   * `image`. Only valid together with `image` or `snapshotId`; with
+   * `snapshotId` it replaces the secret the snapshot recorded, which a restore
+   * into another teamspace needs.
    */
   imageSecretRef?: string;
   /**

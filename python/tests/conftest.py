@@ -94,10 +94,10 @@ def _clear_lightning_env_vars(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _forget_exchanged_service_account_token(monkeypatch):
-    """The exchanged token lives for the process, so each test starts without one."""
+    """Exchanged tokens live for the process, so each test starts without one."""
     from lightning_sdk.auth import service_account
 
-    monkeypatch.setattr(service_account, "_current", None)
+    monkeypatch.setattr(service_account, "_tokens", {})
 
 
 @pytest.fixture(autouse=True)

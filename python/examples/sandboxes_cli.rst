@@ -1,9 +1,10 @@
 Sandboxes CLI examples
 ======================
 
-Sandbox CLI commands use a sandbox API key. For teamspace-scoped operations,
-create a teamspace API key in Lightning AI and pass it through the environment
-or ``--api-key``. Do not commit API keys to source control.
+Sandbox CLI commands use a service account key (``lit_sa_...``). An org admin
+creates the service account in the organization's settings, adds it to the
+teamspace, and creates a key. Pass it through the environment or ``--api-key``.
+Do not commit keys to source control.
 
 Create a sandbox
 ----------------

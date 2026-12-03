@@ -22,11 +22,11 @@ A couple of notes on how it works:
 
 Usage:
     # Provide your Lightning API key via the environment (recommended):
-    export LIGHTNING_SANDBOX_API_KEY=sk-lit-...
+    export LIGHTNING_SANDBOX_API_KEY=lit_sa_...
     python arbitrary_code_sandbox.py
 
     # ...or pass it (and any other setting) explicitly:
-    python arbitrary_code_sandbox.py --api-key sk-lit-... --instance-type cpu-2
+    python arbitrary_code_sandbox.py --api-key lit_sa_... --instance-type cpu-2
 """
 
 import argparse
@@ -56,7 +56,7 @@ def resolve_api_key(cli_value: str | None) -> str:
         if value:
             return value
     raise SystemExit(
-        "No Lightning API key found. Pass --api-key sk-lit-... or set one of: "
+        "No Lightning API key found. Pass --api-key lit_sa_... or set one of: "
         + ", ".join(API_KEY_ENV_VARS)
     )
 
@@ -268,7 +268,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--api-key",
         default=None,
-        help="Lightning API key (sk-lit-...). Falls back to "
+        help="Lightning API key (lit_sa_...). Falls back to "
         + " / ".join(API_KEY_ENV_VARS)
         + " if unset.",
     )

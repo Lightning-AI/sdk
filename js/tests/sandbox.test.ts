@@ -162,6 +162,38 @@ describe("Sandbox", () => {
       }) as typeof fetch;
       await Sandbox.create({ instanceType: "cpu-1" });
     });
+    it("names the teamspace it was given", async () => {
+      const bodies: Record<string, unknown>[] = [];
+      globalThis.fetch = ((_input, init) => {
+        if (init?.body) bodies.push(JSON.parse(String(init.body)));
+        return Promise.resolve(jsonResponse(sampleV1({ status: "running" })));
+      }) as typeof fetch;
+      await Sandbox.create({ instanceType: "cpu-1", projectId: "proj-1" });
+      assert.equal(bodies[0].projectId, "proj-1");
+    });
+
+    it("restores into the snapshot's teamspace unless told otherwise", async () => {
+      const urls: string[] = [];
+      const bodies: Record<string, unknown>[] = [];
+      globalThis.fetch = ((input, init) => {
+        urls.push(String(input));
+        if (init?.body) bodies.push(JSON.parse(String(init.body)));
+        if (String(input).includes("/snapshots/")) {
+          return Promise.resolve(jsonResponse({ id: "snap-1", projectId: "proj-snap", status: "ready" }));
+        }
+        return Promise.resolve(jsonResponse(sampleV1({ status: "running" })));
+      }) as typeof fetch;
+      await Sandbox.create({ instanceType: "cpu-1", snapshotId: "snap-1", imageSecretRef: "registry" });
+      assert.equal(bodies[0].projectId, "proj-snap");
+      assert.equal(bodies[0].imageSecretRef, "registry");
+
+      urls.length = 0;
+      bodies.length = 0;
+      await Sandbox.create({ instanceType: "cpu-1", snapshotId: "snap-1", projectId: "proj-other" });
+      assert.equal(bodies[0].projectId, "proj-other");
+      assert.ok(!urls.some((u) => u.includes("/snapshots/")));
+    });
+
     it("polls until running", async () => {
       enqueueJson(sampleV1({ status: "pending" }));
       enqueueJson(sampleV1({ status: "running" }));

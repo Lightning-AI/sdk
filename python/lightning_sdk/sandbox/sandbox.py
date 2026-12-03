@@ -64,6 +64,7 @@ def _sandbox_create_impl(
     spot: bool = False,
     ports: list[int | str] | None = None,
     teamspace: str | Teamspace | None = None,
+    teamspace_id: str | None = None,
     snapshot_id: str | None = None,
     persistent: bool | None = None,
     network_policy: NetworkPolicyInput | None = None,
@@ -76,6 +77,8 @@ def _sandbox_create_impl(
     # When neither is given, fall back to the process-wide client so that
     # Sandbox.configure(api_key=..., base_url=...) defaults are actually honored
     # (the global client is seeded from env vars at import and updated by configure()).
+    if teamspace is not None and teamspace_id is not None:
+        raise ValueError("Pass only one of 'teamspace' and 'teamspace_id'.")
     api = _resolve_sandbox_api(sandbox_api=sandbox_api, config=config)
     return create_sandbox(
         sandbox_api=api,
@@ -87,7 +90,7 @@ def _sandbox_create_impl(
         docker=docker,
         spot=spot,
         ports=ports,
-        project_id=_resolve_teamspace_id(teamspace),
+        project_id=teamspace_id or _resolve_teamspace_id(teamspace),
         snapshot_id=snapshot_id,
         persistent=persistent,
         network_policy=network_policy,

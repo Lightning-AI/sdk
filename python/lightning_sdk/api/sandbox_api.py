@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from lightning_sdk.auth import service_account
 from lightning_sdk.lightning_cloud import env as lightning_env
 from lightning_sdk.lightning_cloud.credentials import CredentialSource, browser_login
 from lightning_sdk.lightning_cloud.openapi import JobsServiceApi, SandboxesServiceApi
@@ -18,6 +19,25 @@ from lightning_sdk.lightning_cloud.openapi.models import (
 )
 from lightning_sdk.lightning_cloud.openapi.rest import ApiException
 from lightning_sdk.lightning_cloud.rest_client import LightningClient, credential_request_wrapper
+
+
+class _ServiceAccountKeySource:
+    """The credential source for a sandbox API key that is a service-account key."""
+
+    def __init__(self, key: str, origin: str) -> None:
+        self._key = key
+        self._origin = origin
+
+    def header(self) -> str:
+        return f"Bearer {self._token()}"
+
+    def refresh(self, sent: str) -> bool:
+        """Whether a new exchange replaced the token the refused request sent."""
+        token = sent.removeprefix("Bearer ")
+        return self._token(rejected=token) != token
+
+    def _token(self, rejected: str | None = None) -> str:
+        return service_account.exchanged(self._key, self._origin, rejected, source="the sandbox API key")
 
 
 @dataclass
@@ -62,27 +82,26 @@ def _api_exception_text(exc: ApiException) -> str:
     return str(exc.reason or exc)
 
 
-_PROJECT_SCOPED_KEY_HINT = (
-    "This operation requires a teamspace-scoped API key. Create one in your Lightning "
-    "teamspace (Members → API keys) and pass it via SandboxConfig(api_key=...) or "
-    "LIGHTNING_SANDBOX_API_KEY. Org-scoped keys cannot snapshot or stop persistent "
-    "sandboxes without a teamspace context."
+_SERVICE_ACCOUNT_SETUP = (
+    "An org admin creates a service account in the organization's settings (Service accounts), "
+    "adds it to the teamspace, and creates a key for it. Pass the key via "
+    "SandboxConfig(api_key=...) or LIGHTNING_SANDBOX_API_KEY."
+)
+
+_PROJECT_REQUIRED_HINT = (
+    "Name the teamspace the sandbox belongs to: pass teamspace_id=... or teamspace='owner/teamspace'."
 )
 
 
-_ORG_SCOPED_KEY_HINT = (
-    "Use a teamspace- or org-scoped API key (Members → API keys), not your personal login key. "
-    "Set LIGHTNING_SANDBOX_API_KEY or SandboxConfig(api_key=...)."
+_ORG_REQUIRED_HINT = (
+    f"Sandboxes are created with a service account key, not your personal login. {_SERVICE_ACCOUNT_SETUP}"
 )
 
 
-def _teamspace_key_project_mismatch_hint(teamspace: str | None = None) -> str:
+def _teamspace_access_hint(teamspace: str | None = None) -> str:
     hint = (
-        "Your teamspace-scoped API key is not authorized for the project requested via "
-        "teamspace=. Each teamspace-scoped key is bound to one teamspace (project). "
-        "Omit teamspace= to use the key's teamspace, or pass teamspace='owner/teamspace' "
-        "that matches the key you created in Lightning (Members → API keys). "
-        "To work in a different teamspace, switch to that teamspace's API key."
+        "The service account isn't allowed in the teamspace you named. Add it to that teamspace "
+        "in the organization's settings (Service accounts), or name a teamspace it's in."
     )
     if teamspace:
         return f"{hint} You passed teamspace={teamspace!r}."
@@ -109,11 +128,11 @@ def _is_api_key_not_authorized_for_project_error(exc: ApiException) -> bool:
 def raise_sandbox_api_error(exc: ApiException, *, teamspace: str | None = None) -> None:
     """Map sandbox API failures to user-facing :class:`RuntimeError` messages."""
     if _is_api_key_not_authorized_for_project_error(exc):
-        raise RuntimeError(_teamspace_key_project_mismatch_hint(teamspace)) from exc
+        raise RuntimeError(_teamspace_access_hint(teamspace)) from exc
     if _is_project_id_required_error(exc):
-        raise RuntimeError(_PROJECT_SCOPED_KEY_HINT) from exc
+        raise RuntimeError(_PROJECT_REQUIRED_HINT) from exc
     if _is_org_id_required_error(exc):
-        raise RuntimeError(_ORG_SCOPED_KEY_HINT) from exc
+        raise RuntimeError(_ORG_REQUIRED_HINT) from exc
     raise RuntimeError(f"Lightning API error {exc.status}: {_api_exception_text(exc)}") from exc
 
 
@@ -219,17 +238,30 @@ class SandboxApi:
     def _apply_auth_and_host(self) -> None:
         host = str(self._config.get("base_url") or lightning_env.LIGHTNING_CLOUD_URL).rstrip("/")
         self._client.api_client.configuration.host = host
-        if self._config.get("api_key"):
-            self._client.api_client.set_default_header("Authorization", f"Bearer {self._config['api_key']}")
+        api_key = self._config.get("api_key")
+        if api_key and service_account.is_key(api_key):
+            # Requests carry the access token the key is exchanged for, never the key.
+            self._client.api_client.request = credential_request_wrapper(
+                self._unauthenticated_request(), _ServiceAccountKeySource(api_key, host)
+            )
+            self._auth_configured = True
+        elif api_key:
+            self._client.api_client.set_default_header("Authorization", f"Bearer {api_key}")
             self._auth_configured = True
         else:
             self._auth_configured = False
+
+    def _unauthenticated_request(self) -> Any:
+        # LightningClient(with_auth=False) wraps requests so a 401 becomes "run
+        # `lightning login`", which would hide the 401 a credential source renews on.
+        request = self._client.api_client.request
+        return getattr(request, "__wrapped__", request)
 
     def _ensure_auth(self) -> None:
         if self._auth_configured:
             return
         source = CredentialSource()
-        wrapped = credential_request_wrapper(self._client.api_client.request, source)
+        wrapped = credential_request_wrapper(self._unauthenticated_request(), source)
 
         def request(*args: Any, **kwargs: Any) -> Any:
             with browser_login(False):
@@ -249,7 +281,10 @@ class SandboxApi:
     def auth_header(self) -> str:
         """Return the Authorization header the next request would send."""
         self._ensure_auth()
-        if self._config.get("api_key"):
+        api_key = self._config.get("api_key")
+        if api_key and service_account.is_key(api_key):
+            return _ServiceAccountKeySource(api_key, self.host).header()
+        if api_key:
             headers = getattr(self._client.api_client, "default_headers", {})
             auth = headers.get("Authorization", "") if isinstance(headers, dict) else ""
             return str(auth or "")

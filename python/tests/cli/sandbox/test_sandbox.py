@@ -297,6 +297,7 @@ def test_sandbox_create_forwards_options(_mock_log_command, monkeypatch) -> None
         "spot": True,
         "ports": [8888, "http"],
         "teamspace": "owner/teamspace",
+        "teamspace_id": None,
         "snapshot_id": "snap-0",
         "persistent": True,
         "timeout": 3600000,

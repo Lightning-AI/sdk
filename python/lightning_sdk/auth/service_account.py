@@ -1,4 +1,7 @@
-"""The service-account key in ``LIGHTNING_API_KEY``, exchanged for short-lived access tokens.
+"""Service-account keys, exchanged for short-lived access tokens.
+
+The key is ``LIGHTNING_API_KEY``, or one a client was given, such as the
+sandbox API key.
 
 The key is sent only to the token endpoint. Requests carry the access token it
 is exchanged for, which this process reuses until it nears expiry.
@@ -26,16 +29,18 @@ class _UnavailableError(LoginError):
     """The exchange didn't get an answer about the key, only about the server."""
 
 
+PREFIX = "lit_sa_"
+
+
 @dataclasses.dataclass(frozen=True)
 class _Token:
-    # A digest of the origin and key, so a changed key or URL exchanges again.
-    identity: str
     access_token: str = dataclasses.field(repr=False)
     expires_at: float
 
 
 _lock = threading.Lock()
-_current: Optional[_Token] = None
+# By a digest of the origin and key, so a changed key or URL exchanges again.
+_tokens: Dict[str, _Token] = {}
 
 
 def _reset_after_fork() -> None:
@@ -64,24 +69,37 @@ def token(rejected: Optional[str] = None) -> Optional[str]:
     ``rejected`` is a token the server refused, which forces a new exchange
     unless another thread has already replaced it.
     """
-    global _current
     presented = key()
     if presented is None:
         return None
-    origin = _origin()
+    return exchanged(presented, _origin(), rejected)
+
+
+def is_key(value: str) -> bool:
+    """Whether ``value`` is a service-account key, which requests can't send as it is."""
+    return value.startswith(PREFIX)
+
+
+def exchanged(presented: str, origin: str, rejected: Optional[str] = None, source: str = KEY_ENV) -> str:
+    """An access token for the key ``presented``, exchanged at ``origin``.
+
+    ``rejected`` is as for :func:`token`. ``source`` names where the key came
+    from in the errors.
+    """
+    origin = origin.rstrip("/")
     identity = hashlib.sha256(f"{origin}\0{presented}".encode()).hexdigest()
     with _lock:
-        held = _current if _current is not None and _current.identity == identity else None
+        held = _tokens.get(identity)
         if held is not None and _usable(held, rejected):
             return held.access_token
         try:
-            access_token, expires_in = _exchange(origin, presented)
+            access_token, expires_in = _exchange(origin, presented, source)
         except _UnavailableError:
             # An outage says nothing about the key, so a token with time left keeps working.
             if held is not None and rejected is None and held.expires_at > time.time():
                 return held.access_token
             raise
-        _current = _Token(identity, access_token, time.time() + expires_in)
+        _tokens[identity] = _Token(access_token, time.time() + expires_in)
         return access_token
 
 
@@ -95,7 +113,7 @@ def _origin() -> str:
     return env.LIGHTNING_CLOUD_URL.rstrip("/")
 
 
-def _exchange(origin: str, presented: str) -> Tuple[str, float]:
+def _exchange(origin: str, presented: str, source: str) -> Tuple[str, float]:
     try:
         response = requests.post(
             f"{origin}/oidc/token",
@@ -108,7 +126,7 @@ def _exchange(origin: str, presented: str) -> Tuple[str, float]:
         )
     except requests.RequestException as err:
         raise _UnavailableError(
-            f"Couldn't reach {origin} to exchange {KEY_ENV}. Check your connection and try again."
+            f"Couldn't reach {origin} to exchange {source}. Check your connection and try again."
         ) from err
     body = _json(response)
     error = str(body.get("error", ""))
@@ -124,18 +142,18 @@ def _exchange(origin: str, presented: str) -> Tuple[str, float]:
             and expires_in > 0
         ):
             return access_token, float(expires_in)
-        raise LoginError(f"Lightning answered the {KEY_ENV} exchange without a usable token.")
+        raise LoginError(f"Lightning answered the {source} exchange without a usable token.")
     if status == 401 and error == "invalid_client":
         reason = str(body.get("error_description", "")) or "invalid service account key"
         raise LoginError(
-            f"Lightning refused the key in {KEY_ENV}: {reason}. "
-            f"Use a current key, or unset {KEY_ENV} to use your login."
+            f"Lightning refused the key in {source}: {reason}. "
+            f"Use a current key, or unset {source} to use your login."
         )
     if status == 400 and error == "unsupported_grant_type":
-        raise LoginError(f"{origin} doesn't accept service-account keys. Unset {KEY_ENV} to use your login.")
+        raise LoginError(f"{origin} doesn't accept service-account keys. Unset {source} to use your login.")
     if status >= 500 or status == 429:
-        raise _UnavailableError(f"Lightning answered the {KEY_ENV} exchange with {status}. Try again shortly.")
-    raise LoginError(f"Lightning answered the {KEY_ENV} exchange with {status} {error}".rstrip() + ".")
+        raise _UnavailableError(f"Lightning answered the {source} exchange with {status}. Try again shortly.")
+    raise LoginError(f"Lightning answered the {source} exchange with {status} {error}".rstrip() + ".")
 
 
 def _json(response: requests.Response) -> Dict[str, Any]:

@@ -86,19 +86,34 @@ def test_create_sandbox_omits_project_id_without_api_response():
 
 
 @mock.patch("lightning_sdk.lightning_cloud.credentials.Auth", new=mock.MagicMock())
-def test_create_sandbox_restore_omits_project_id_prefetch():
-    api = SandboxApi({"api_key": "unit-key", "base_url": "https://unit.test", "organization_id": "org-1"})
+def test_create_sandbox_restore_defaults_to_the_snapshots_teamspace():
+    api = SandboxApi({"api_key": "unit-key", "base_url": "https://unit.test"})
+    mock_sb = mock.MagicMock()
+    running = _v1(id="sb-1", name="n", status="running")
+    with mock.patch.object(api, "sandboxes", return_value=mock_sb):
+        mock_sb.sandboxes_service_create_sandbox.return_value = running
+        with mock.patch.object(api, "get_snapshot", return_value=mock.Mock(project_id="proj-snap")):
+            create_sandbox(name="n", sandbox_api=api, snapshot_id="snap-1", image_secret_ref="registry")
+
+    body = mock_sb.sandboxes_service_create_sandbox.call_args[0][0]
+    assert body.project_id == "proj-snap"
+    assert body.snapshot_id == "snap-1"
+    assert body.image_secret_ref == "registry"
+
+
+@mock.patch("lightning_sdk.lightning_cloud.credentials.Auth", new=mock.MagicMock())
+def test_create_sandbox_restore_into_a_named_teamspace_skips_the_lookup():
+    api = SandboxApi({"api_key": "unit-key", "base_url": "https://unit.test"})
     mock_sb = mock.MagicMock()
     running = _v1(id="sb-1", name="n", status="running")
     with mock.patch.object(api, "sandboxes", return_value=mock_sb):
         mock_sb.sandboxes_service_create_sandbox.return_value = running
         with mock.patch.object(api, "get_snapshot") as m_get_snap:
-            create_sandbox(name="n", sandbox_api=api, snapshot_id="snap-1")
+            create_sandbox(name="n", sandbox_api=api, snapshot_id="snap-1", project_id="proj-other")
 
     m_get_snap.assert_not_called()
     body = mock_sb.sandboxes_service_create_sandbox.call_args[0][0]
-    assert body.project_id is None
-    assert body.snapshot_id == "snap-1"
+    assert body.project_id == "proj-other"
 
 
 @mock.patch("lightning_sdk.lightning_cloud.credentials.Auth", new=mock.MagicMock())
@@ -144,7 +159,7 @@ def test_create_sandbox_rejects_image_with_runtime():
 @mock.patch("lightning_sdk.lightning_cloud.credentials.Auth", new=mock.MagicMock())
 def test_create_sandbox_rejects_secret_ref_without_image():
     api = SandboxApi({"api_key": "unit-key", "base_url": "https://unit.test", "organization_id": "org-1"})
-    with pytest.raises(ValueError, match="only valid together with 'image'"):
+    with pytest.raises(ValueError, match="only valid together with 'image' or 'snapshot_id'"):
         create_sandbox(name="n", sandbox_api=api, image_secret_ref="my-secret")
 
 
@@ -228,7 +243,7 @@ def test_sandbox_instance_snapshot_maps_project_id_required_error():
     sb = SandboxInstance(_v1(id="sb-1", organization_id="org-1"), sandbox_api=api)
     with mock.patch.object(api, "sandboxes", return_value=sb_svc), pytest.raises(
         RuntimeError,
-        match="teamspace-scoped API key",
+        match="Name the teamspace",
     ):
         sb.snapshot(wait=False)
 

@@ -78,10 +78,10 @@ def test_raise_sandbox_api_error_maps_project_id_required_to_hint():
     exc = ApiException(status=400)
     exc.body = b"project_id is required: snapshots are project-scoped"
 
-    with pytest.raises(RuntimeError, match="teamspace-scoped API key") as err:
+    with pytest.raises(RuntimeError, match="Name the teamspace") as err:
         sandbox_api_mod.raise_sandbox_api_error(exc)
 
-    assert "without a teamspace context" in str(err.value)
+    assert "teamspace_id=" in str(err.value)
     assert err.value.__cause__ is exc
 
 
@@ -89,7 +89,7 @@ def test_raise_sandbox_api_error_maps_api_key_project_mismatch_to_hint():
     exc = ApiException(status=403)
     exc.body = b'{"code":7,"message":"API key is not authorized for this project","details":[]}'
 
-    with pytest.raises(RuntimeError, match="teamspace-scoped API key") as err:
+    with pytest.raises(RuntimeError, match="isn't allowed in the teamspace") as err:
         sandbox_api_mod.raise_sandbox_api_error(exc, teamspace="my-org/wrong-project")
 
     assert "You passed teamspace='my-org/wrong-project'" in str(err.value)
@@ -100,7 +100,7 @@ def test_raise_sandbox_api_error_maps_api_key_project_mismatch_without_teamspace
     exc = ApiException(status=403)
     exc.body = b"API key is not authorized for this project"
 
-    with pytest.raises(RuntimeError, match="Omit teamspace=") as err:
+    with pytest.raises(RuntimeError, match="isn't allowed in the teamspace") as err:
         sandbox_api_mod.raise_sandbox_api_error(exc)
 
     assert "You passed teamspace=" not in str(err.value)
@@ -256,7 +256,7 @@ def test_raise_sandbox_api_error_maps_org_id_required_to_hint():
     exc = ApiException(status=400)
     exc.body = b"organization_id is required"
 
-    with pytest.raises(RuntimeError, match="teamspace- or org-scoped API key") as err:
+    with pytest.raises(RuntimeError, match="created with a service account key") as err:
         sandbox_api_mod.raise_sandbox_api_error(exc)
 
     assert err.value.__cause__ is exc
