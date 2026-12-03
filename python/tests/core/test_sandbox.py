@@ -47,7 +47,7 @@ def test_create_sandbox_waits_until_running():
         mock_sb.sandboxes_service_get_sandbox.return_value = running
 
         with mock.patch("lightning_sdk.sandbox.base.time.sleep"):
-            inst = create_sandbox(name="n", sandbox_api=api)
+            inst = create_sandbox(name="n", sandbox_api=api, project_id="proj-1")
 
     assert inst.sandbox_id == "sb-1"
     assert inst.status == "running"
@@ -65,24 +65,22 @@ def test_create_sandbox_raises_on_terminal_status():
         mock_sb.sandboxes_service_create_sandbox.return_value = err
 
         with pytest.raises(RuntimeError, match="terminal state"):
-            create_sandbox(name="n", sandbox_api=api)
+            create_sandbox(name="n", sandbox_api=api, project_id="proj-1")
 
 
 @mock.patch("lightning_sdk.lightning_cloud.credentials.Auth", new=mock.MagicMock())
-def test_create_sandbox_omits_project_id_without_api_response():
-    api = SandboxApi({"api_key": "unit-key", "base_url": "https://unit.test", "organization_id": "org-1"})
+def test_create_sandbox_without_a_teamspace_is_refused_before_any_request():
+    api = SandboxApi({"api_key": "unit-key", "base_url": "https://unit.test"})
     mock_sb = mock.MagicMock()
-    running = _v1(id="sb-1", name="n", status="running")
+    # The project in the environment isn't a teamspace the caller named.
     with mock.patch.object(api, "sandboxes", return_value=mock_sb), mock.patch.dict(
         "os.environ",
         {"LIGHTNING_CLOUD_PROJECT_ID": "proj-env"},
         clear=False,
-    ):
-        mock_sb.sandboxes_service_create_sandbox.return_value = running
+    ), pytest.raises(ValueError, match="Name the teamspace"):
         create_sandbox(name="n", sandbox_api=api)
 
-    body = mock_sb.sandboxes_service_create_sandbox.call_args[0][0]
-    assert body.project_id is None
+    mock_sb.sandboxes_service_create_sandbox.assert_not_called()
 
 
 @mock.patch("lightning_sdk.lightning_cloud.credentials.Auth", new=mock.MagicMock())
@@ -139,6 +137,7 @@ def test_create_sandbox_sends_image_and_secret_ref():
         create_sandbox(
             name="n",
             sandbox_api=api,
+            project_id="proj-1",
             image="ghcr.io/myorg/myimage:latest",
             image_secret_ref="my-docker-registry-secret",
         )
@@ -153,14 +152,14 @@ def test_create_sandbox_sends_image_and_secret_ref():
 def test_create_sandbox_rejects_image_with_runtime():
     api = SandboxApi({"api_key": "unit-key", "base_url": "https://unit.test", "organization_id": "org-1"})
     with pytest.raises(ValueError, match="mutually exclusive"):
-        create_sandbox(name="n", sandbox_api=api, runtime="python", image="ghcr.io/org/img:latest")
+        create_sandbox(name="n", sandbox_api=api, project_id="proj-1", runtime="python", image="ghcr.io/org/img:latest")
 
 
 @mock.patch("lightning_sdk.lightning_cloud.credentials.Auth", new=mock.MagicMock())
 def test_create_sandbox_rejects_secret_ref_without_image():
     api = SandboxApi({"api_key": "unit-key", "base_url": "https://unit.test", "organization_id": "org-1"})
     with pytest.raises(ValueError, match="only valid together with 'image' or 'snapshot_id'"):
-        create_sandbox(name="n", sandbox_api=api, image_secret_ref="my-secret")
+        create_sandbox(name="n", sandbox_api=api, project_id="proj-1", image_secret_ref="my-secret")
 
 
 @mock.patch("lightning_sdk.lightning_cloud.credentials.Auth", new=mock.MagicMock())
@@ -170,7 +169,7 @@ def test_create_sandbox_docker_maps_runtime_to_variant():
     running = _v1(id="sb-1", name="n", status="running")
     with mock.patch.object(api, "sandboxes", return_value=mock_sb):
         mock_sb.sandboxes_service_create_sandbox.return_value = running
-        create_sandbox(name="n", sandbox_api=api, runtime="node24", docker=True)
+        create_sandbox(name="n", sandbox_api=api, project_id="proj-1", runtime="node24", docker=True)
 
     body = mock_sb.sandboxes_service_create_sandbox.call_args[0][0]
     assert body.runtime == "node24-docker"
@@ -183,7 +182,7 @@ def test_create_sandbox_docker_defaults_runtime():
     running = _v1(id="sb-1", name="n", status="running")
     with mock.patch.object(api, "sandboxes", return_value=mock_sb):
         mock_sb.sandboxes_service_create_sandbox.return_value = running
-        create_sandbox(name="n", sandbox_api=api, docker=True)
+        create_sandbox(name="n", sandbox_api=api, project_id="proj-1", docker=True)
 
     body = mock_sb.sandboxes_service_create_sandbox.call_args[0][0]
     assert body.runtime == "node24-docker"
@@ -196,7 +195,7 @@ def test_create_sandbox_docker_does_not_double_suffix():
     running = _v1(id="sb-1", name="n", status="running")
     with mock.patch.object(api, "sandboxes", return_value=mock_sb):
         mock_sb.sandboxes_service_create_sandbox.return_value = running
-        create_sandbox(name="n", sandbox_api=api, runtime="python313-docker", docker=True)
+        create_sandbox(name="n", sandbox_api=api, project_id="proj-1", runtime="python313-docker", docker=True)
 
     body = mock_sb.sandboxes_service_create_sandbox.call_args[0][0]
     assert body.runtime == "python313-docker"
@@ -206,7 +205,7 @@ def test_create_sandbox_docker_does_not_double_suffix():
 def test_create_sandbox_docker_rejects_image():
     api = SandboxApi({"api_key": "unit-key", "base_url": "https://unit.test", "organization_id": "org-1"})
     with pytest.raises(ValueError, match="cannot be combined with 'image'"):
-        create_sandbox(name="n", sandbox_api=api, image="ghcr.io/org/img:latest", docker=True)
+        create_sandbox(name="n", sandbox_api=api, project_id="proj-1", image="ghcr.io/org/img:latest", docker=True)
 
 
 @mock.patch("lightning_sdk.lightning_cloud.credentials.Auth", new=mock.MagicMock())

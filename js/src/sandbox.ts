@@ -371,6 +371,9 @@ export class Sandbox {
     if (params.runtime && params.image) {
       throw new Error("Pass only one of 'runtime' and 'image' (they are mutually exclusive).");
     }
+    if (!params.projectId && !params.snapshotId) {
+      throw new Error("Pass 'projectId', the teamspace the sandbox belongs to.");
+    }
     if (params.imageSecretRef && !params.image && !params.snapshotId) {
       throw new Error("'imageSecretRef' is only valid together with 'image' or 'snapshotId'.");
     }

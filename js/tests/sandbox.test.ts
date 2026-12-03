@@ -145,6 +145,7 @@ describe("Sandbox", () => {
     it("returns immediately when status is running", async () => {
       enqueueJson(sampleV1({ status: "running" }));
       const sb = await Sandbox.create({
+      projectId: "proj-1",
         name: "cpu-example",
         instanceType: "cpu-1",
       });
@@ -160,8 +161,13 @@ describe("Sandbox", () => {
         }
         return Promise.resolve(jsonResponse(sampleV1({ status: "running" })));
       }) as typeof fetch;
-      await Sandbox.create({ instanceType: "cpu-1" });
+      await Sandbox.create({ projectId: "proj-1", instanceType: "cpu-1" });
     });
+    it("refuses a create that names no teamspace, before any request", async () => {
+      await assert.rejects(() => Sandbox.create({ instanceType: "cpu-1" }), /Pass 'projectId'/);
+      assert.equal(fetchQueue.length, 0);
+    });
+
     it("names the teamspace it was given", async () => {
       const bodies: Record<string, unknown>[] = [];
       globalThis.fetch = ((_input, init) => {
@@ -198,6 +204,7 @@ describe("Sandbox", () => {
       enqueueJson(sampleV1({ status: "pending" }));
       enqueueJson(sampleV1({ status: "running" }));
       const sb = await Sandbox.create({
+      projectId: "proj-1",
         name: "x",
         instanceType: "cpu-1",
       });
@@ -207,7 +214,7 @@ describe("Sandbox", () => {
     it("throws on terminal status", async () => {
       enqueueJson(sampleV1({ status: "error" }));
       await assert.rejects(
-        () => Sandbox.create({ name: "x", instanceType: "cpu-1" }),
+        () => Sandbox.create({ projectId: "proj-1", name: "x", instanceType: "cpu-1" }),
         /terminal state: error/,
       );
     });
@@ -223,7 +230,7 @@ describe("Sandbox", () => {
           ],
         }),
       );
-      const sb = await Sandbox.create({ name: "x", instanceType: "cpu-1" });
+      const sb = await Sandbox.create({ projectId: "proj-1", name: "x", instanceType: "cpu-1" });
       assert.equal(sb.machineId, "gcp-sandbox-production-002");
       // int64 wire strings are surfaced as numbers.
       assert.deepEqual(sb.phaseDurations, [
@@ -234,7 +241,7 @@ describe("Sandbox", () => {
 
     it("defaults internal-only fields when the API omits them (external keys)", async () => {
       enqueueJson(sampleV1({ status: "running" }));
-      const sb = await Sandbox.create({ name: "x", instanceType: "cpu-1" });
+      const sb = await Sandbox.create({ projectId: "proj-1", name: "x", instanceType: "cpu-1" });
       assert.equal(sb.machineId, "");
       assert.equal(sb.phaseDurations, undefined);
     });
@@ -245,7 +252,7 @@ describe("Sandbox", () => {
         if (init?.body) body = JSON.parse(String(init.body));
         return Promise.resolve(jsonResponse(sampleV1({ status: "running" })));
       }) as typeof fetch;
-      await Sandbox.create({ instanceType: "cpu-2", runtime: "python313", docker: true });
+      await Sandbox.create({ projectId: "proj-1", instanceType: "cpu-2", runtime: "python313", docker: true });
       assert.equal(body.runtime, "python313-docker");
     });
 
@@ -255,7 +262,7 @@ describe("Sandbox", () => {
         if (init?.body) body = JSON.parse(String(init.body));
         return Promise.resolve(jsonResponse(sampleV1({ status: "running" })));
       }) as typeof fetch;
-      await Sandbox.create({ instanceType: "cpu-2", docker: true });
+      await Sandbox.create({ projectId: "proj-1", instanceType: "cpu-2", docker: true });
       assert.equal(body.runtime, "node24-docker");
     });
 
@@ -265,14 +272,14 @@ describe("Sandbox", () => {
         if (init?.body) body = JSON.parse(String(init.body));
         return Promise.resolve(jsonResponse(sampleV1({ status: "running" })));
       }) as typeof fetch;
-      await Sandbox.create({ instanceType: "cpu-2", runtime: "node24-docker", docker: true });
+      await Sandbox.create({ projectId: "proj-1", instanceType: "cpu-2", runtime: "node24-docker", docker: true });
       assert.equal(body.runtime, "node24-docker");
     });
 
     it("rejects docker combined with image", async () => {
       await assert.rejects(
         () =>
-          Sandbox.create({ instanceType: "cpu-2", image: "ghcr.io/org/img:tag", docker: true }),
+          Sandbox.create({ projectId: "proj-1", instanceType: "cpu-2", image: "ghcr.io/org/img:tag", docker: true }),
         /cannot be combined with 'image'/,
       );
     });
@@ -293,7 +300,7 @@ describe("Sandbox", () => {
         }),
       );
       enqueueJson(sampleV1({ status: "running" }));
-      const sb = await Sandbox.create({ name: "x", instanceType: "cpu-1" });
+      const sb = await Sandbox.create({ projectId: "proj-1", name: "x", instanceType: "cpu-1" });
       assert.equal(sb.status, "running");
       assert.deepEqual(sb.phaseDurations, [{ phase: "cp.total", durationMs: 500 }]);
     });
@@ -309,7 +316,7 @@ describe("Sandbox", () => {
   describe("instance methods", () => {
     async function runningSandbox(): Promise<Sandbox> {
       enqueueJson(sampleV1({ status: "running" }));
-      return Sandbox.create({ name: "x", instanceType: "cpu-1" });
+      return Sandbox.create({ projectId: "proj-1", name: "x", instanceType: "cpu-1" });
     }
 
     it("delete sends DELETE", async () => {
@@ -357,7 +364,7 @@ describe("Sandbox", () => {
 
     it("getCommandLogs reads the unified logs API and paginates", async () => {
       enqueueJson(sampleV1({ status: "running", projectId: "proj-1" }));
-      const sb = await Sandbox.create({ name: "x", instanceType: "cpu-1" });
+      const sb = await Sandbox.create({ projectId: "proj-1", name: "x", instanceType: "cpu-1" });
 
       const seenUrls: string[] = [];
       const pages: Array<unknown> = [
@@ -388,7 +395,7 @@ describe("Sandbox", () => {
 
     it("getCommandLogs rejects when the sandbox has no teamspace id", async () => {
       enqueueJson(sampleV1({ status: "running", projectId: "" }));
-      const sb = await Sandbox.create({ name: "x", instanceType: "cpu-1" });
+      const sb = await Sandbox.create({ projectId: "proj-1", name: "x", instanceType: "cpu-1" });
 
       await assert.rejects(() => sb.getCommandLogs("cmd-9"), /no teamspace id/);
     });

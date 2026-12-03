@@ -51,7 +51,7 @@ describe("FileSystem", () => {
 
   async function runningSandbox(): Promise<Sandbox> {
     enqueueJson(sampleV1({ status: "running" }));
-    return Sandbox.create({ name: "x", instanceType: "cpu-1" });
+    return Sandbox.create({ projectId: "proj-1", name: "x", instanceType: "cpu-1" });
   }
 
   /** Single command run: capture POST /commands body and return a fixed command response. */

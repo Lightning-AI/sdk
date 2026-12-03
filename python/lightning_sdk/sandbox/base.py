@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from lightning_sdk.api.sandbox_api import (
+    _PROJECT_REQUIRED_HINT,
     CommandLog,
     CommandStatus,
     SandboxApi,
@@ -245,6 +246,8 @@ def create_sandbox(
     """
     if runtime and image:
         raise ValueError("Pass only one of 'runtime' and 'image' (they are mutually exclusive).")
+    if not project_id and not snapshot_id:
+        raise ValueError(_PROJECT_REQUIRED_HINT)
     if image_secret_ref and not image and not snapshot_id:
         raise ValueError("'image_secret_ref' is only valid together with 'image' or 'snapshot_id'.")
     if docker:
