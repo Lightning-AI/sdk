@@ -50,6 +50,7 @@ jobs:
     if: (startsWith(github.event.ref, 'refs/tags') || github.event_name == 'release') && needs.go-tag.outputs.tag != ''
     runs-on: ubuntu-22.04
     timeout-minutes: 10
+    environment: release
     permissions:
       contents: write
     # Two runs for the same release, such as a re-run, must not race to create the tag.
