@@ -303,7 +303,7 @@ class SandboxApi:
     def uses_service_account_key(self) -> bool:
         """Whether this client authenticates with a service-account key."""
         api_key = self._config.get("api_key")
-        return bool(api_key) and service_account.is_key(api_key)
+        return isinstance(api_key, str) and service_account.is_key(api_key)
 
     def resolve_teamspace(self, teamspace: str) -> str:
         """The id of ``owner/teamspace`` (or a bare ``teamspace``) among this client's teamspaces.
