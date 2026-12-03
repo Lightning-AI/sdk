@@ -645,8 +645,60 @@ def test_sandbox_create_resolves_teamspace_to_project_id():
         out = Sandbox.create(config=cfg, name="from-class", teamspace="owner/teamspace")
 
     assert out is mock_inst
-    m_resolve.assert_called_once_with("owner/teamspace")
+    m_resolve.assert_called_once_with("owner/teamspace", mock.ANY)
     assert m_create.call_args.kwargs["project_id"] == "proj-1"
+
+
+def _service_account_teamspaces(mocker):
+    """A service-account sandbox client whose account is in ecorp/general and other/general."""
+    from lightning_sdk.lightning_cloud.openapi import (
+        V1ListMembershipsResponse,
+        V1ListOrganizationsResponse,
+        V1Membership,
+        V1Organization,
+    )
+
+    memberships = V1ListMembershipsResponse(
+        memberships=[
+            V1Membership(name="general", display_name="general", owner_id="org-ecorp", project_id="proj-ecorp"),
+            V1Membership(name="general", display_name="general", owner_id="org-other", project_id="proj-other"),
+            V1Membership(name="research", display_name="Research", owner_id="org-ecorp", project_id="proj-research"),
+        ]
+    )
+    orgs = V1ListOrganizationsResponse(
+        organizations=[V1Organization(id="org-ecorp", name="ecorp"), V1Organization(id="org-other", name="other")]
+    )
+    api_mod = "lightning_sdk.lightning_cloud.openapi.api"
+    mocker.patch(
+        f"{api_mod}.projects_service_api.ProjectsServiceApi.projects_service_list_memberships",
+        new=mock.MagicMock(return_value=memberships, __name__="projects_service_list_memberships"),
+    )
+    mocker.patch(
+        f"{api_mod}.organizations_service_api.OrganizationsServiceApi.organizations_service_list_organizations",
+        new=mock.MagicMock(return_value=orgs, __name__="organizations_service_list_organizations"),
+    )
+    login_lookup = mocker.patch("lightning_sdk.utils.resolve._resolve_teamspace")
+    return SandboxApi({"api_key": "lit_sa_test-secret-key", "base_url": "https://unit.test"}), login_lookup
+
+
+def test_a_service_account_key_resolves_teamspace_names_itself(mocker):
+    api, login_lookup = _service_account_teamspaces(mocker)
+
+    assert _resolve_teamspace_id("ecorp/general", api) == "proj-ecorp"
+    assert _resolve_teamspace_id("other/general", api) == "proj-other"
+    assert _resolve_teamspace_id("Research", api) == "proj-research"
+    login_lookup.assert_not_called()
+
+
+def test_a_service_account_key_refuses_an_ambiguous_or_unknown_teamspace(mocker):
+    api, _ = _service_account_teamspaces(mocker)
+
+    with pytest.raises(ValueError, match="more than one teamspace"):
+        _resolve_teamspace_id("general", api)
+    with pytest.raises(ValueError, match="isn't a member"):
+        _resolve_teamspace_id("ecorp/missing", api)
+    with pytest.raises(ValueError, match="isn't a member"):
+        _resolve_teamspace_id("nobody/general", api)
 
 
 @mock.patch("lightning_sdk.lightning_cloud.credentials.Auth", new=mock.MagicMock())
@@ -711,7 +763,7 @@ def test_sandbox_list_resolves_teamspace_to_project_id():
     ) as m_list, mock.patch("lightning_sdk.sandbox.sandbox._resolve_teamspace_id", return_value="proj-1") as m_resolve:
         sdk.list(limit=3, teamspace="owner/teamspace")
 
-    m_resolve.assert_called_once_with("owner/teamspace")
+    m_resolve.assert_called_once_with("owner/teamspace", sdk.api)
     m_list.assert_called_once_with(page_token=None, limit=3, project_id="proj-1")
 
 

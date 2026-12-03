@@ -119,8 +119,7 @@ export interface CreateSandboxParams {
   /**
    * Name of a project-scoped Docker-registry Secret used to pull a private
    * `image`. Only valid together with `image` or `snapshotId`; with
-   * `snapshotId` it replaces the secret the snapshot recorded, which a restore
-   * into another teamspace needs.
+   * `snapshotId` it replaces the secret the snapshot recorded.
    */
   imageSecretRef?: string;
   /**

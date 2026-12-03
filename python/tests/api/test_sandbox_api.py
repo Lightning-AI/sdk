@@ -81,7 +81,7 @@ def test_raise_sandbox_api_error_maps_project_id_required_to_hint():
     with pytest.raises(RuntimeError, match="Name the teamspace") as err:
         sandbox_api_mod.raise_sandbox_api_error(exc)
 
-    assert "teamspace_id=" in str(err.value)
+    assert "teamspace='owner/teamspace'" in str(err.value)
     assert err.value.__cause__ is exc
 
 

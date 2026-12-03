@@ -21,10 +21,16 @@ if TYPE_CHECKING:
     from lightning_sdk.teamspace import Teamspace
 
 
-def _resolve_teamspace_id(teamspace: str | Teamspace | None) -> str | None:
-    """Resolve a public teamspace value into the backend project id."""
+def _resolve_teamspace_id(teamspace: str | Teamspace | None, api: SandboxApi | None = None) -> str | None:
+    """Resolve a public teamspace value into the backend project id.
+
+    A service-account sandbox client resolves names with its own key; other
+    callers resolve them with the login or ``LIGHTNING_API_KEY``.
+    """
     if teamspace is None:
         return None
+    if isinstance(teamspace, str) and api is not None and api.uses_service_account_key:
+        return api.resolve_teamspace(teamspace)
 
     from lightning_sdk.utils.resolve import _resolve_teamspace
 
@@ -64,7 +70,6 @@ def _sandbox_create_impl(
     spot: bool = False,
     ports: list[int | str] | None = None,
     teamspace: str | Teamspace | None = None,
-    teamspace_id: str | None = None,
     snapshot_id: str | None = None,
     persistent: bool | None = None,
     network_policy: NetworkPolicyInput | None = None,
@@ -77,8 +82,6 @@ def _sandbox_create_impl(
     # When neither is given, fall back to the process-wide client so that
     # Sandbox.configure(api_key=..., base_url=...) defaults are actually honored
     # (the global client is seeded from env vars at import and updated by configure()).
-    if teamspace is not None and teamspace_id is not None:
-        raise ValueError("Pass only one of 'teamspace' and 'teamspace_id'.")
     api = _resolve_sandbox_api(sandbox_api=sandbox_api, config=config)
     return create_sandbox(
         sandbox_api=api,
@@ -90,7 +93,7 @@ def _sandbox_create_impl(
         docker=docker,
         spot=spot,
         ports=ports,
-        project_id=teamspace_id or _resolve_teamspace_id(teamspace),
+        project_id=_resolve_teamspace_id(teamspace, api),
         snapshot_id=snapshot_id,
         persistent=persistent,
         network_policy=network_policy,
@@ -187,7 +190,7 @@ class Sandbox:
         data = self._api.list_sandboxes(
             page_token=page_token,
             limit=limit,
-            project_id=_resolve_teamspace_id(teamspace),
+            project_id=_resolve_teamspace_id(teamspace, self._api),
         )
         sandboxes = [SandboxInstance._from_v1(s, sandbox_api=self._api) for s in (data.sandboxes or [])]
         ts = data.total_size
@@ -226,7 +229,7 @@ class Sandbox:
             name=name,
             page_token=page_token,
             limit=limit,
-            project_id=_resolve_teamspace_id(teamspace),
+            project_id=_resolve_teamspace_id(teamspace, self._api),
             sort_order=sort_order,
         )
         snapshots = [Snapshot._from_v1(s) for s in (data.snapshots or [])]

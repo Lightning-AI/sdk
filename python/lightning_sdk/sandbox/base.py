@@ -212,8 +212,7 @@ def create_sandbox(
     supported on CPU (gVisor) sandboxes. For images in a private registry, pass
     ``image_secret_ref`` — the name of a project-scoped Docker-registry Secret the
     control plane resolves to pull credentials; leave it unset for public images.
-    With ``snapshot_id`` it replaces the secret the snapshot recorded, which a
-    restore into another teamspace needs.
+    With ``snapshot_id`` it replaces the secret the snapshot recorded.
 
     ``project_id`` is the teamspace the sandbox belongs to, and is required. A
     restore defaults to the snapshot's teamspace.

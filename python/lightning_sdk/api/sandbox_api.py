@@ -6,7 +6,12 @@ from typing import Any
 from lightning_sdk.auth import service_account
 from lightning_sdk.lightning_cloud import env as lightning_env
 from lightning_sdk.lightning_cloud.credentials import CredentialSource, browser_login
-from lightning_sdk.lightning_cloud.openapi import JobsServiceApi, SandboxesServiceApi
+from lightning_sdk.lightning_cloud.openapi import (
+    JobsServiceApi,
+    OrganizationsServiceApi,
+    ProjectsServiceApi,
+    SandboxesServiceApi,
+)
 from lightning_sdk.lightning_cloud.openapi.models import (
     SandboxesServiceCreateSandboxDirectoryBody,
     SandboxesServiceExtendSandboxTimeoutBody,
@@ -88,8 +93,11 @@ _SERVICE_ACCOUNT_SETUP = (
     "SandboxConfig(api_key=...) or LIGHTNING_SANDBOX_API_KEY."
 )
 
-_PROJECT_REQUIRED_HINT = (
-    "Name the teamspace the sandbox belongs to: pass teamspace_id=... or teamspace='owner/teamspace'."
+_PROJECT_REQUIRED_HINT = "Name the teamspace the sandbox belongs to: pass teamspace='owner/teamspace'."
+
+_TEAMSPACE_NOT_FOUND = (
+    "the service account isn't a member of a teamspace with that name. Add it to the teamspace "
+    "in the organization's settings (Service accounts)."
 )
 
 
@@ -290,6 +298,38 @@ class SandboxApi:
             return str(auth or "")
         with browser_login(False):
             return CredentialSource().header()
+
+    @property
+    def uses_service_account_key(self) -> bool:
+        """Whether this client authenticates with a service-account key."""
+        api_key = self._config.get("api_key")
+        return bool(api_key) and service_account.is_key(api_key)
+
+    def resolve_teamspace(self, teamspace: str) -> str:
+        """The id of ``owner/teamspace`` (or a bare ``teamspace``) among this client's teamspaces.
+
+        Uses this client's own credentials, so a service-account key resolves the
+        teamspaces its account is a member of. ``owner`` is the org's name.
+        """
+        owner, _, name = teamspace.rpartition("/")
+        self._ensure_auth()
+        try:
+            memberships = ProjectsServiceApi(self._client.api_client).projects_service_list_memberships(
+                filter_by_user_id=True
+            )
+            matches = [m for m in (memberships.memberships or []) if name in (m.name, m.display_name)]
+            if owner and matches:
+                orgs = OrganizationsServiceApi(self._client.api_client).organizations_service_list_organizations()
+                owner_ids = {o.id for o in (orgs.organizations or []) if owner in (o.name, o.display_name)}
+                matches = [m for m in matches if m.owner_id in owner_ids]
+        except ApiException as e:
+            raise_sandbox_api_error(e, teamspace=teamspace)
+        if len({m.project_id for m in matches}) != 1:
+            raise ValueError(
+                f"Could not resolve teamspace {teamspace!r}: "
+                + ("it names more than one teamspace; pass 'owner/teamspace'." if matches else _TEAMSPACE_NOT_FOUND)
+            )
+        return matches[0].project_id
 
     def sandboxes(self) -> SandboxesServiceApi:
         self._ensure_auth()

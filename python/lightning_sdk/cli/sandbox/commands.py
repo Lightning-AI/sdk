@@ -266,10 +266,9 @@ def list_sandboxes(
 )
 @click.option("--spot/--no-spot", default=False, help="Create the sandbox on spot capacity.")
 @click.option("--port", "ports", multiple=True, help="Port to expose. Can be passed multiple times.")
-@click.option("--teamspace", help="Teamspace the sandbox belongs to (format: owner/teamspace).")
 @click.option(
-    "--teamspace-id",
-    help="Teamspace ID the sandbox belongs to. A restore defaults to the snapshot's teamspace.",
+    "--teamspace",
+    help="Teamspace the sandbox belongs to (format: owner/teamspace). A restore defaults to the snapshot's teamspace.",
 )
 @click.option("--snapshot-id", help="Snapshot ID to restore from.")
 @click.option("--persistent/--ephemeral", "persistent", default=None, help="Persist state across stops.")
@@ -297,7 +296,6 @@ def create_sandbox(
     spot: bool,
     ports: Sequence[str],
     teamspace: str | None,
-    teamspace_id: str | None,
     snapshot_id: str | None,
     persistent: bool | None,
     timeout: int | None,
@@ -352,7 +350,6 @@ def create_sandbox(
         spot=spot,
         ports=_parse_ports(ports),
         teamspace=teamspace,
-        teamspace_id=teamspace_id,
         snapshot_id=snapshot_id,
         persistent=persistent,
         timeout=timeout,
