@@ -266,7 +266,10 @@ def list_sandboxes(
 )
 @click.option("--spot/--no-spot", default=False, help="Create the sandbox on spot capacity.")
 @click.option("--port", "ports", multiple=True, help="Port to expose. Can be passed multiple times.")
-@click.option("--teamspace", help="Teamspace to own persistent sandbox state (format: owner/teamspace).")
+@click.option(
+    "--teamspace",
+    help="Teamspace the sandbox belongs to (format: owner/teamspace). A restore defaults to the snapshot's teamspace.",
+)
 @click.option("--snapshot-id", help="Snapshot ID to restore from.")
 @click.option("--persistent/--ephemeral", "persistent", default=None, help="Persist state across stops.")
 @click.option(

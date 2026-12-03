@@ -21,10 +21,16 @@ if TYPE_CHECKING:
     from lightning_sdk.teamspace import Teamspace
 
 
-def _resolve_teamspace_id(teamspace: str | Teamspace | None) -> str | None:
-    """Resolve a public teamspace value into the backend project id."""
+def _resolve_teamspace_id(teamspace: str | Teamspace | None, api: SandboxApi | None = None) -> str | None:
+    """Resolve a public teamspace value into the backend project id.
+
+    A service-account sandbox client resolves names with its own key; other
+    callers resolve them with the login or ``LIGHTNING_API_KEY``.
+    """
     if teamspace is None:
         return None
+    if isinstance(teamspace, str) and api is not None and api.uses_service_account_key:
+        return api.resolve_teamspace(teamspace)
 
     from lightning_sdk.utils.resolve import _resolve_teamspace
 
@@ -87,7 +93,7 @@ def _sandbox_create_impl(
         docker=docker,
         spot=spot,
         ports=ports,
-        project_id=_resolve_teamspace_id(teamspace),
+        project_id=_resolve_teamspace_id(teamspace, api),
         snapshot_id=snapshot_id,
         persistent=persistent,
         network_policy=network_policy,
@@ -184,7 +190,7 @@ class Sandbox:
         data = self._api.list_sandboxes(
             page_token=page_token,
             limit=limit,
-            project_id=_resolve_teamspace_id(teamspace),
+            project_id=_resolve_teamspace_id(teamspace, self._api),
         )
         sandboxes = [SandboxInstance._from_v1(s, sandbox_api=self._api) for s in (data.sandboxes or [])]
         ts = data.total_size
@@ -223,7 +229,7 @@ class Sandbox:
             name=name,
             page_token=page_token,
             limit=limit,
-            project_id=_resolve_teamspace_id(teamspace),
+            project_id=_resolve_teamspace_id(teamspace, self._api),
             sort_order=sort_order,
         )
         snapshots = [Snapshot._from_v1(s) for s in (data.snapshots or [])]

@@ -101,7 +101,7 @@ test("createPty builds the WebSocket URL the controlplane expects", async () => 
       sandboxId: "sb-abc",
       organizationId: "org-1",
       clusterId: "cluster-1",
-      getApiKey: () => "test-key",
+      getBearerToken: async () => "test-key",
       getBaseUrl: () => "https://lightning.test",
       runCommand: async () => ({ cmdId: "x", output: "", exitCode: 0 }),
     });
@@ -144,7 +144,7 @@ test("connectPty sets restore=true so the server reattaches to the screen sessio
       sandboxId: "sb-abc",
       organizationId: "",
       clusterId: "cluster-1",
-      getApiKey: () => "k",
+      getBearerToken: async () => "k",
       getBaseUrl: () => "http://localhost:9800",
       runCommand: async () => ({ cmdId: "x", output: "", exitCode: 0 }),
     });
@@ -182,7 +182,7 @@ test("listPtySessions parses screen -ls output", async () => {
       sandboxId: "sb-abc",
       organizationId: "",
       clusterId: "cluster-1",
-      getApiKey: () => "k",
+      getBearerToken: async () => "k",
       getBaseUrl: () => "http://localhost:9800",
       runCommand: async (opts) => {
         calls.push(opts);
@@ -215,7 +215,7 @@ test("killPtySession runs `screen -X -S {sessionName} quit` and removes the loca
       sandboxId: "sb-abc",
       organizationId: "",
       clusterId: "cluster-1",
-      getApiKey: () => "k",
+      getBearerToken: async () => "k",
       getBaseUrl: () => "http://localhost:9800",
       runCommand: async (opts) => {
         calls.push(opts);

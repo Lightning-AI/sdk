@@ -12,9 +12,9 @@ Run it three times to see the whole lifecycle:
     python examples/warm_sandbox.py     # cold, and a bake starts behind you
     python examples/warm_sandbox.py     # restored, in a fraction of the time
 
-Needs a teamspace-scoped API key:
+Needs a service account key for an account in the teamspace:
 
-    export LIGHTNING_SANDBOX_API_KEY=...
+    export LIGHTNING_SANDBOX_API_KEY=lit_sa_...
 """
 
 from __future__ import annotations

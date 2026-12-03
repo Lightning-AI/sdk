@@ -39,6 +39,7 @@ import type {
   V1SandboxSnapshot,
   V1StopSandboxResponse,
 } from "./lightning_cloud/openapi/data-contracts.js";
+import { bearerToken, isServiceAccountKey } from "./auth.js";
 import { getApiKey, getBaseUrl, mergeSandboxConfig } from "./config.js";
 import { FileSystem } from "./filesystem.js";
 import { SandboxProcess } from "./process.js";
@@ -93,19 +94,28 @@ async function request<T>(
   body?: unknown,
   apiKeyOverride?: string,
 ): Promise<T> {
-  const url = `${getBaseUrl()}${path}`;
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${getApiKey(apiKeyOverride)}`,
-    "User-Agent": USER_AGENT,
+  const baseUrl = getBaseUrl();
+  const key = getApiKey(apiKeyOverride);
+  const send = async (token: string) => {
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${token}`,
+      "User-Agent": USER_AGENT,
+    };
+    const init: RequestInit = { method, headers };
+    if (body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(body);
+    }
+    return fetch(`${baseUrl}${path}`, init);
   };
-  const init: RequestInit = { method, headers };
 
-  if (body !== undefined) {
-    headers["Content-Type"] = "application/json";
-    init.body = JSON.stringify(body);
+  const token = await bearerToken(key, baseUrl);
+  let resp = await send(token);
+  // A refused access token may have been revoked before it expired: exchange
+  // the key again, once.
+  if (resp.status === 401 && isServiceAccountKey(key)) {
+    resp = await send(await bearerToken(key, baseUrl, token));
   }
-
-  const resp = await fetch(url, init);
   if (!resp.ok) {
     const text = await resp.text();
     throw new Error(`Lightning API error ${resp.status}: ${text}`);
@@ -334,7 +344,7 @@ export class Sandbox {
         sandboxId: this.sandboxId,
         organizationId: this.organizationId,
         clusterId: this._clusterId,
-        getApiKey: () => getApiKey(),
+        getBearerToken: () => bearerToken(getApiKey(), getBaseUrl()),
         getBaseUrl: () => getBaseUrl(),
         runCommand: (opts) => this.runCommand(opts),
       });
@@ -361,8 +371,11 @@ export class Sandbox {
     if (params.runtime && params.image) {
       throw new Error("Pass only one of 'runtime' and 'image' (they are mutually exclusive).");
     }
-    if (params.imageSecretRef && !params.image) {
-      throw new Error("'imageSecretRef' is only valid together with 'image'.");
+    if (!params.projectId && !params.snapshotId) {
+      throw new Error("Pass 'projectId', the teamspace the sandbox belongs to.");
+    }
+    if (params.imageSecretRef && !params.image && !params.snapshotId) {
+      throw new Error("'imageSecretRef' is only valid together with 'image' or 'snapshotId'.");
     }
     let runtime = params.runtime;
     if (params.docker) {
@@ -390,6 +403,11 @@ export class Sandbox {
       spot: params.spot ?? false,
       ports: (params.ports ?? []).map(String),
     };
+    // A restore goes to the snapshot's teamspace unless the caller names one.
+    const projectId =
+      params.projectId ??
+      (params.snapshotId ? (await Sandbox.getSnapshot(params.snapshotId)).projectId : undefined);
+    if (projectId) body.projectId = projectId;
     if (runtime) body.runtime = runtime;
     if (params.image) body.image = params.image;
     if (params.imageSecretRef) body.imageSecretRef = params.imageSecretRef;

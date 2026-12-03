@@ -22,11 +22,11 @@ export interface SandboxProcessContext {
   /** Cluster the sandbox is placed on; the attach endpoint is keyed on it. */
   clusterId: string;
   /**
-   * Returns the resolved API key. Mirrors the lazy lookup used by the
-   * REST request helpers so that `Sandbox.configure` calls made after
-   * the sandbox object was created are still honored.
+   * The bearer token for the PTY socket: the API key, or the access token a
+   * service-account key is exchanged for. Looked up per call, like the REST
+   * requests, so a later `Sandbox.configure` still applies.
    */
-  getApiKey(): string;
+  getBearerToken(): Promise<string>;
   /** Returns the resolved base URL (with no trailing slash). */
   getBaseUrl(): string;
   /** Forwards to `Sandbox.runCommand`. */
@@ -229,7 +229,7 @@ export class SandboxProcess {
     if (args.restore) url.searchParams.set("restore", "true");
 
     const headers: Record<string, string> = {
-      Authorization: `Bearer ${this.ctx.getApiKey()}`,
+      Authorization: `Bearer ${await this.ctx.getBearerToken()}`,
       "User-Agent": USER_AGENT,
     };
     if (this.ctx.organizationId) {

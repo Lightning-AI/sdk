@@ -6,9 +6,11 @@ files, and short-lived runtime state. Use sandboxes for isolated code execution,
 tool calls, temporary build steps, and workloads that do not need a full
 persistent Studio.
 
-Sandboxes use a sandbox API key. For teamspace-scoped operations, create a
-teamspace API key in Lightning AI and provide it through the environment or the
-SDK client configuration. Do not commit API keys to source control.
+Sandboxes use a service account key (``lit_sa_...``). An org admin creates the
+service account in the organization's settings, adds it to the teamspace, and
+creates a key; the SDK exchanges the key for short-lived access tokens. Provide it
+through the environment or the SDK client configuration. Do not commit keys to
+source control.
 
 Prerequisites
 -------------

@@ -60,7 +60,7 @@ describe("Sandbox persistence & snapshots", () => {
   async function runningSandbox(): Promise<Sandbox> {
     globalThis.fetch = (() =>
       Promise.resolve(jsonResponse(sampleV1({ status: "running" })))) as typeof fetch;
-    return Sandbox.create({ name: "x", instanceType: "cpu-1" });
+    return Sandbox.create({ projectId: "proj-1", name: "x", instanceType: "cpu-1" });
   }
 
   it("create forwards persistent / snapshotId / timeout", async () => {
@@ -89,7 +89,7 @@ describe("Sandbox persistence & snapshots", () => {
       if (init?.body) body = JSON.parse(String(init.body));
       return Promise.resolve(jsonResponse(sampleV1({ status: "running" })));
     }) as typeof fetch;
-    await Sandbox.create({ name: "x", instanceType: "cpu-1" });
+    await Sandbox.create({ projectId: "proj-1", name: "x", instanceType: "cpu-1" });
     assert.equal("persistent" in body, false);
   });
 

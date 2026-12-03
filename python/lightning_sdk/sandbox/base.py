@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from lightning_sdk.api.sandbox_api import (
+    _PROJECT_REQUIRED_HINT,
     CommandLog,
     CommandStatus,
     SandboxApi,
@@ -211,6 +212,10 @@ def create_sandbox(
     supported on CPU (gVisor) sandboxes. For images in a private registry, pass
     ``image_secret_ref`` — the name of a project-scoped Docker-registry Secret the
     control plane resolves to pull credentials; leave it unset for public images.
+    With ``snapshot_id`` it replaces the secret the snapshot recorded.
+
+    ``project_id`` is the teamspace the sandbox belongs to, and is required. A
+    restore defaults to the snapshot's teamspace.
 
     ``docker=True`` provisions a sandbox that can build and run Docker containers
     (``docker`` / ``docker compose``): a rootful Docker daemon is started for you
@@ -240,8 +245,10 @@ def create_sandbox(
     """
     if runtime and image:
         raise ValueError("Pass only one of 'runtime' and 'image' (they are mutually exclusive).")
-    if image_secret_ref and not image:
-        raise ValueError("'image_secret_ref' is only valid together with 'image'.")
+    if not project_id and not snapshot_id:
+        raise ValueError(_PROJECT_REQUIRED_HINT)
+    if image_secret_ref and not image and not snapshot_id:
+        raise ValueError("'image_secret_ref' is only valid together with 'image' or 'snapshot_id'.")
     if docker:
         if image:
             raise ValueError(
@@ -267,6 +274,9 @@ def create_sandbox(
         spot=spot,
         ports=[str(p) for p in (ports or [])],
     )
+    if not project_id and snapshot_id:
+        # A restore goes to the snapshot's teamspace unless the caller names one.
+        project_id = sandbox_api.get_snapshot(snapshot_id).project_id
     if project_id:
         body.project_id = project_id
     if runtime:

@@ -14,8 +14,8 @@ _ENV_ORG_ID = "LIGHTNING_ORG_ID"
 
 ORG_ID_NOT_SUPPORTED_MSG = (
     "organization_id is not supported in SandboxConfig. "
-    "Org scope is determined by your API key. "
-    "Use a teamspace-scoped key from Lightning (Members → API keys)."
+    "The org is the service account's: use a service account key from the organization's "
+    "settings (Service accounts)."
 )
 
 

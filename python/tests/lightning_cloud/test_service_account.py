@@ -182,3 +182,37 @@ def test_threads_starting_together_share_one_exchange(platform, key):
 
     assert len(set(tokens)) == 1
     assert len(platform.key_exchanges()) == 1
+
+
+def test_a_sandbox_api_key_is_exchanged_and_renewed_when_refused(platform, monkeypatch):
+    from lightning_sdk.api.sandbox_api import SandboxApi
+
+    # The sandbox key, not LIGHTNING_API_KEY, is the one exchanged.
+    monkeypatch.delenv("LIGHTNING_API_KEY", raising=False)
+    sandbox_key = platform.add_service_account_key("sa-sandbox")
+    api = SandboxApi({"api_key": sandbox_key, "base_url": platform.url})
+
+    first = api.auth_header()
+    assert first.startswith("Bearer lit_ua_")
+    assert api.client.auth_service_get_user().id == "sa-sandbox"
+    assert platform.authorizations_sent("/v1/auth/user") == [first]
+
+    platform.revoke_access_token(first.removeprefix("Bearer "))
+    assert api.client.auth_service_get_user().id == "sa-sandbox"
+
+    sent = platform.authorizations_sent("/v1/auth/user")
+    assert sent[1] == first, "the refused token was sent once"
+    assert sent[2] != first
+    assert [form["client_secret"] for form in platform.key_exchanges()] == [sandbox_key, sandbox_key]
+    assert not any(sandbox_key in (header or "") for header in sent)
+
+
+def test_a_refused_sandbox_api_key_names_where_it_came_from(platform, monkeypatch):
+    from lightning_sdk.api.sandbox_api import SandboxApi
+
+    sandbox_key = platform.add_service_account_key("sa-sandbox")
+    platform.revoke_service_account_key(sandbox_key)
+    api = SandboxApi({"api_key": sandbox_key, "base_url": platform.url})
+
+    with pytest.raises(LoginError, match="Lightning refused the key in the sandbox API key"):
+        api.auth_header()

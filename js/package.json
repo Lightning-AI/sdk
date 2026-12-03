@@ -23,7 +23,7 @@
         "build": "tsc",
         "pack:scm": "node scripts/scm-package.mjs",
         "prepublishOnly": "npm run clean && npm run build",
-        "test": "node --test --import tsx tests/config.test.ts tests/sandbox.test.ts tests/filesystem.test.ts tests/pty.test.ts tests/persistence.test.ts tests/scm-version.test.ts tests/scm-package.test.ts"
+        "test": "node --test --import tsx tests/auth.test.ts tests/config.test.ts tests/sandbox.test.ts tests/filesystem.test.ts tests/pty.test.ts tests/persistence.test.ts tests/scm-version.test.ts tests/scm-package.test.ts"
     },
     "dependencies": {
         "axios": "^1.7.0"
