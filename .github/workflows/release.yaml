@@ -64,6 +64,7 @@ jobs:
     if: startsWith(github.event.ref, 'refs/tags') || github.event_name == 'release'
     runs-on: "ubuntu-22.04"
     timeout-minutes: 10
+    environment: release
     permissions:
       contents: read
       id-token: write
