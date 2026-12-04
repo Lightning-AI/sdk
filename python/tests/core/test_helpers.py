@@ -175,6 +175,65 @@ class TestVersionChecker:
         assert checker._cached_version is None
 
     @mock.patch("requests.get")
+    def test_version_check_survives_missing_ca_bundle(self, mock_get, isolated_home):
+        """A bad ``REQUESTS_CA_BUNDLE`` path makes ``requests`` raise a plain ``OSError``.
+
+        It is not a ``RequestException``, so it used to escape the check and crash the command
+        that happened to import the package, ``lightning --version`` included.
+        """
+        from lightning_sdk.helpers import VersionChecker
+
+        mock_get.side_effect = OSError("Could not find a suitable TLS CA certificate bundle, invalid path: /nope")
+
+        assert VersionChecker()._get_newer_version("1.0.0") is None
+        # a failed check is not cached, so the next run tries PyPI again
+        assert not (isolated_home / ".lightning" / "version_check.json").exists()
+
+    def test_importing_the_package_survives_missing_ca_bundle(self, isolated_home):
+        """The check runs while ``lightning_sdk`` is imported, so a failing check must never break the import.
+
+        Uses the real ``requests`` stack in a fresh interpreter: the CA bundle path does not exist,
+        so ``requests`` raises the plain ``OSError`` from the issue instead of a ``RequestException``.
+        The empty cache makes sure the check is actually attempted and not read from disk.
+        The installed version is pinned to a final release first: a build from an untagged checkout
+        carries a ``.dev`` version (CI installs one with ``setuptools-scm``), and the check is skipped
+        for a prerelease before any request is made.
+        """
+        import subprocess
+        import sys
+
+        # Wrap (not replace) requests.get so the real TLS setup runs and we can prove the check was attempted.
+        script = (
+            "import sys, types\n"
+            "pinned = types.ModuleType('lightning_sdk.__version__')\n"
+            "pinned.__version__ = '1.0.0'\n"
+            "sys.modules['lightning_sdk.__version__'] = pinned\n"
+            "import requests\n"
+            "calls = []\n"
+            "real_get = requests.get\n"
+            "def recording_get(url, *args, **kwargs):\n"
+            "    calls.append(url)\n"
+            "    return real_get(url, *args, **kwargs)\n"
+            "requests.get = recording_get\n"
+            "import lightning_sdk\n"
+            "print('CALLS', len(calls))\n"
+        )
+        env = {"HOME": str(isolated_home), "REQUESTS_CA_BUNDLE": str(isolated_home / "does-not-exist.pem")}
+        child_env = {k: v for k, v in os.environ.items() if k != "LIGHTNING_DISABLE_VERSION_CHECK"}
+        process = subprocess.run(
+            [sys.executable, "-c", script],
+            capture_output=True,
+            text=True,
+            env={**child_env, **env},
+        )
+
+        assert process.returncode == 0, process.stderr
+        # the check ran (so this does not pass because the request was skipped)...
+        assert "CALLS 1" in process.stdout
+        # ...and the import still completed
+        assert "OSError" not in process.stderr
+
+    @mock.patch("requests.get")
     def test_version_check_caching(self, mock_get):
         """Test that version check results are cached."""
         from lightning_sdk.helpers import VersionChecker
