@@ -195,12 +195,19 @@ class TestVersionChecker:
         Uses the real ``requests`` stack in a fresh interpreter: the CA bundle path does not exist,
         so ``requests`` raises the plain ``OSError`` from the issue instead of a ``RequestException``.
         The empty cache makes sure the check is actually attempted and not read from disk.
+        The installed version is pinned to a final release first: a build from an untagged checkout
+        carries a ``.dev`` version (CI installs one with ``setuptools-scm``), and the check is skipped
+        for a prerelease before any request is made.
         """
         import subprocess
         import sys
 
         # Wrap (not replace) requests.get so the real TLS setup runs and we can prove the check was attempted.
         script = (
+            "import sys, types\n"
+            "pinned = types.ModuleType('lightning_sdk.__version__')\n"
+            "pinned.__version__ = '1.0.0'\n"
+            "sys.modules['lightning_sdk.__version__'] = pinned\n"
             "import requests\n"
             "calls = []\n"
             "real_get = requests.get\n"
