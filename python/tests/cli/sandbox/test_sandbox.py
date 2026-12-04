@@ -153,7 +153,7 @@ def _invoke(args: list[str], input: str | None = None) -> SimpleNamespace:
 
 
 def _invoke_command(command, args: list[str], input: str | None = None) -> SimpleNamespace:
-    """Run a sandbox command directly, for commands the CLI currently marks as temporarily unavailable."""
+    """Run a sandbox command directly, without the top-level CLI."""
     result = CliRunner().invoke(command, args, input=input, catch_exceptions=False)
     return SimpleNamespace(exit_code=result.exit_code, output=result.output)
 
@@ -479,7 +479,6 @@ def test_sandbox_run_command(_mock_log_command, monkeypatch) -> None:
     client = FakeSandboxClient(instance)
     monkeypatch.setattr(sandbox_commands, "_sandbox_client", lambda **_: client)
 
-    # `sandbox run` is marked temporarily unavailable on the CLI, so exercise the command directly.
     result = CliRunner().invoke(
         sandbox_commands.run_sandbox_command,
         [
