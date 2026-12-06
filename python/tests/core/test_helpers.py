@@ -189,7 +189,7 @@ class TestVersionChecker:
         # a failed check is not cached, so the next run tries PyPI again
         assert not (isolated_home / ".lightning" / "version_check.json").exists()
 
-    def test_importing_the_package_survives_missing_ca_bundle(self, isolated_home):
+    def test_explicit_version_check_survives_missing_ca_bundle(self, isolated_home):
         """The check runs while ``lightning_sdk`` is imported, so a failing check must never break the import.
 
         Uses the real ``requests`` stack in a fresh interpreter: the CA bundle path does not exist,
@@ -216,6 +216,7 @@ class TestVersionChecker:
             "    return real_get(url, *args, **kwargs)\n"
             "requests.get = recording_get\n"
             "import lightning_sdk\n"
+            "lightning_sdk.helpers.VersionChecker().check_and_prompt_upgrade('1.0.0')\n"
             "print('CALLS', len(calls))\n"
         )
         env = {"HOME": str(isolated_home), "REQUESTS_CA_BUNDLE": str(isolated_home / "does-not-exist.pem")}

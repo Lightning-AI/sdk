@@ -68,6 +68,15 @@ def main_cli(ctx: click.Context) -> None:
 main_cli.context_class.formatter_class = CustomHelpFormatter
 
 
+@main_cli.result_callback()
+def _check_upgrade_after_command(result: object, **kwargs: object) -> object:
+    # Click exits before result callbacks for help and version requests.
+    from lightning_sdk.helpers import VersionChecker
+
+    VersionChecker().check_and_prompt_upgrade(__version__)
+    return result
+
+
 @main_cli.command
 @click.option(
     "--no-browser",
