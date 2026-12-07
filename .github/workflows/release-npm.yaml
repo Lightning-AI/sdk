@@ -28,9 +28,10 @@ jobs:
           node-version: "22"
 
       # The generated package has no lockfile: it is copied in whole from grid's
-      # sdk/generated/typescript. On a v* tag the tag's version is written into
-      # package.json before packing, which the SDK reads back at run time; other
-      # builds keep the placeholder version it was generated with.
+      # sdk/generated/typescript, with the placeholder version 0.0.0. The
+      # version is written into package.json before packing, and the SDK reads it
+      # back at run time: the tag's version on a v* tag, and 0.0.0-dev+<commit>
+      # for any other build.
       - name: Install and build
         working-directory: js
         env:
@@ -40,8 +41,11 @@ jobs:
           npm install --no-audit --no-fund
           npm run build
           if [ "$REF_TYPE" = "tag" ] || [ "$GITHUB_EVENT_NAME" = "release" ]; then
-            npm version "${TAG#v}" --no-git-tag-version --allow-same-version
+            VERSION="${TAG#v}"
+          else
+            VERSION="0.0.0-dev+$(git rev-parse --short=12 HEAD)"
           fi
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
           mkdir -p package
           npm pack --pack-destination package
 
