@@ -1102,7 +1102,7 @@ export class Deployment {
         };
       }
     ).svc.transport.checkLockdown("Deployment.deleteEnv", [
-      ["basic-site", "deployments"],
+      ["deployments"],
       ["deployments"],
     ]);
     const currentRecipeTransport = (
@@ -1515,7 +1515,7 @@ export class Deployment {
         };
       }
     ).svc.transport.checkLockdown("Deployment.deleteSecret", [
-      ["basic-site", "deployments"],
+      ["deployments"],
       ["deployments"],
     ]);
     const currentRecipeTransport = (
@@ -1947,7 +1947,7 @@ export class Deployment {
         };
       }
     ).svc.transport.checkLockdown("Deployment.setEnv", [
-      ["basic-site", "deployments"],
+      ["deployments"],
       ["deployments"],
     ]);
     const currentRecipeTransport = (
@@ -2344,7 +2344,7 @@ export class Deployment {
         };
       }
     ).svc.transport.checkLockdown("Deployment.start", [
-      ["basic-site", "deployments"],
+      ["deployments"],
       ["deployments"],
     ]);
     const currentRecipeTransport = (
@@ -2731,7 +2731,7 @@ export class Deployment {
         };
       }
     ).svc.transport.checkLockdown("Deployment.stop", [
-      ["basic-site", "deployments"],
+      ["deployments"],
       ["deployments"],
     ]);
     const currentRecipeTransport = (
@@ -3153,7 +3153,7 @@ export class Deployment {
         };
       }
     ).svc.transport.checkLockdown("Deployment.update", [
-      ["basic-site", "deployments"],
+      ["deployments"],
       ["deployments"],
     ]);
     const currentRecipeTransport = (

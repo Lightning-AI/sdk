@@ -46,6 +46,7 @@ reqwest = { version = "0.12.10", default-features = false, features = ["rustls-t
 tokio = { version = "1", features = ["rt", "macros", "time", "fs", "io-util", "io-std", "net"] }
 clap = { version = "4", features = ["derive", "env", "color"] }
 clap_complete = "4"
+clap_mangen = "0.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml_ng = "0.10.0"
@@ -57,6 +58,16 @@ futures-util = { version = "0.3", features = ["sink"] }
 crossterm = "0.28"
 rpassword = "7"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
+# The saved login's tokens, in the OS keychain: macOS Keychain, Windows Credential
+# Manager, and the Secret Service on Linux, which Python's keyring also uses.
+# vendored builds libdbus from source rather than needing its headers, and
+# crypto-rust encrypts the Secret Service session without OpenSSL.
+keyring = { version = "3.6", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust", "vendored"] }
+
+[features]
+# Keeps keychain entries in $LITGEN_TEST_KEYCHAIN_DIR instead of the OS keychain,
+# for litgen's tests. Never on in a release.
+litgen-test-keychain = []
 
 [profile.release]
 # A CLI is launched constantly and rarely long-lived, so favour size and startup.

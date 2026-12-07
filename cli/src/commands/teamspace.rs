@@ -854,11 +854,6 @@ async fn owner_candidates(tr: &Transport, owner_name: &str) -> Result<Vec<String
         Err(error) if error.class == "NotFoundError" => {}
         Err(error) => return Err(error),
     }
-    match crate::commands::user::resolve_owner_by_name(tr, owner_name).await {
-        Ok(owner) => ids.push(at_path(&owner, "id")),
-        Err(error) if error.class == "NotFoundError" => {}
-        Err(error) => return Err(error),
-    }
     if ids.is_empty() {
         return Err(Error::new(
             "NotFoundError",

@@ -26,7 +26,6 @@ from lightning_sdk._api.runtime import Config
 from lightning_sdk._api.runtime.endpoint import EndpointResponse
 from lightning_sdk._api.runtime.files import FileEntry
 from lightning_sdk._api.runtime.telemetry import CLIENT_VERSION as __version__
-from lightning_sdk.agent import Agent
 from lightning_sdk.cloud_account import CloudAccount
 from lightning_sdk.command import Command
 from lightning_sdk.deployment import (
@@ -259,7 +258,6 @@ __all__ = [
     "MonthlySummary",
     "CommandLog",
     "BucketCredentials",
-    "Agent",
     "CloudAccount",
     "Command",
     "Deployment",

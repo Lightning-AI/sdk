@@ -239,10 +239,7 @@ class Command:
             "Command.logs",
             (
                 ("sandboxes",),
-                (
-                    "basic-site",
-                    "job-logs",
-                ),
+                ("job-logs",),
             ),
         )
         sandbox = Sandbox(str(get_path(self._data, "sandbox_id") or ""))

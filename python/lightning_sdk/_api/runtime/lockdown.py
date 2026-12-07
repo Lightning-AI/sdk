@@ -52,7 +52,6 @@ _MESSAGE = (
 
 # Each gated request shape: HTTP method, whole-path pattern, capabilities that may open it.
 _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
-    ("GET", re.compile("/v1/agents/[^/]+"), ()),
     ("GET", re.compile("/v1/billing/monthly-summary"), ("billing",)),
     ("GET", re.compile("/v1/billing/usage-report-rollup"), ("billing",)),
     (
@@ -120,14 +119,7 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         ("rw-filesystem",),
     ),
     ("DELETE", re.compile("/v1/projects/[^/]+/artifacts/blobs/.+"), ("rw-filesystem",)),
-    (
-        "GET",
-        re.compile("/v1/projects/[^/]+/artifacts/blobs/.+"),
-        (
-            "basic-site",
-            "ro-filesystem",
-        ),
-    ),
+    ("GET", re.compile("/v1/projects/[^/]+/artifacts/blobs/.+"), ("ro-filesystem",)),
     (
         "POST",
         re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs"),
@@ -146,10 +138,7 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     (
         "GET",
         re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs/.+"),
-        (
-            "basic-site",
-            "studio-notebook-persistence",
-        ),
+        ("studio-notebook-persistence",),
     ),
     (
         "DELETE",
@@ -159,32 +148,15 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     (
         "GET",
         re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/.+"),
-        (
-            "basic-site",
-            "studio-notebook-persistence",
-        ),
+        ("studio-notebook-persistence",),
     ),
     ("DELETE", re.compile("/v1/projects/[^/]+/artifacts/trees/.+"), ("rw-filesystem",)),
-    (
-        "GET",
-        re.compile("/v1/projects/[^/]+/artifacts/trees/.+"),
-        (
-            "basic-site",
-            "ro-filesystem",
-        ),
-    ),
+    ("GET", re.compile("/v1/projects/[^/]+/artifacts/trees/.+"), ("ro-filesystem",)),
     ("GET", re.compile("/v1/projects/[^/]+/cloudspaces"), ("basic-site",)),
     ("POST", re.compile("/v1/projects/[^/]+/cloudspaces"), ("studios",)),
     ("POST", re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+/runs"), ("studios",)),
     ("DELETE", re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+"), ("studio-delete",)),
-    (
-        "GET",
-        re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+"),
-        (
-            "basic-site",
-            "studios",
-        ),
-    ),
+    ("GET", re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+"), ("studios",)),
     (
         "PUT",
         re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+"),
@@ -198,10 +170,7 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     (
         "GET",
         re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+/codestatus"),
-        (
-            "basic-site",
-            "studios",
-        ),
+        ("studios",),
     ),
     (
         "POST",
@@ -211,10 +180,7 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     (
         "GET",
         re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+/execute/[^/]+/stream"),
-        (
-            "basic-site",
-            "studio-commands",
-        ),
+        ("studio-commands",),
     ),
     ("PUT", re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+/fork"), ()),
     (
@@ -232,91 +198,39 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     (
         "GET",
         re.compile("/v1/projects/[^/]+/cloudspaces:suggestName"),
-        (
-            "basic-site",
-            "environment-templates",
-        ),
+        ("environment-templates",),
     ),
     ("GET", re.compile("/v1/projects/[^/]+/clusters"), ("basic-site",)),
-    (
-        "GET",
-        re.compile("/v1/projects/[^/]+/data-connections"),
-        (
-            "basic-site",
-            "rw-filesystem",
-        ),
-    ),
+    ("GET", re.compile("/v1/projects/[^/]+/data-connections"), ("rw-filesystem",)),
     ("POST", re.compile("/v1/projects/[^/]+/data-connections"), ("data-connections",)),
     (
         "GET",
         re.compile("/v1/projects/[^/]+/data-connections/[^/]+/temp-bucket-credentials"),
-        (
-            "basic-site",
-            "project-filesystem",
-        ),
+        ("project-filesystem",),
     ),
-    (
-        "GET",
-        re.compile("/v1/projects/[^/]+/deployments"),
-        (
-            "basic-site",
-            "deployments",
-        ),
-    ),
+    ("GET", re.compile("/v1/projects/[^/]+/deployments"), ("deployments",)),
     ("POST", re.compile("/v1/projects/[^/]+/deployments"), ("deployments",)),
-    (
-        "GET",
-        re.compile("/v1/projects/[^/]+/deployments/[^/]+"),
-        (
-            "basic-site",
-            "deployments",
-        ),
-    ),
+    ("GET", re.compile("/v1/projects/[^/]+/deployments/[^/]+"), ("deployments",)),
     ("PUT", re.compile("/v1/projects/[^/]+/deployments/[^/]+"), ("deployments",)),
     (
         "GET",
         re.compile("/v1/projects/[^/]+/deployments/[^/]+/getbyname"),
-        (
-            "basic-site",
-            "deployments",
-        ),
+        ("deployments",),
     ),
-    (
-        "GET",
-        re.compile("/v1/projects/[^/]+/jobs"),
-        (
-            "basic-site",
-            "job-lifecycle",
-        ),
-    ),
+    ("GET", re.compile("/v1/projects/[^/]+/jobs"), ("job-lifecycle",)),
     ("POST", re.compile("/v1/projects/[^/]+/jobs"), ("job-lifecycle",)),
-    (
-        "GET",
-        re.compile("/v1/projects/[^/]+/jobs/find"),
-        (
-            "basic-site",
-            "job-lifecycle",
-        ),
-    ),
+    ("GET", re.compile("/v1/projects/[^/]+/jobs/find"), ("job-lifecycle",)),
     ("DELETE", re.compile("/v1/projects/[^/]+/jobs/[^/]+"), ("job-lifecycle",)),
     (
         "GET",
         re.compile("/v1/projects/[^/]+/jobs/[^/]+"),
         (
-            "basic-site",
             "job-lifecycle",
             "job-metrics",
         ),
     ),
     ("PUT", re.compile("/v1/projects/[^/]+/jobs/[^/]+"), ("job-lifecycle",)),
-    (
-        "GET",
-        re.compile("/v1/projects/[^/]+/multi-machine-jobs"),
-        (
-            "basic-site",
-            "mmt-lifecycle",
-        ),
-    ),
+    ("GET", re.compile("/v1/projects/[^/]+/multi-machine-jobs"), ("mmt-lifecycle",)),
     ("POST", re.compile("/v1/projects/[^/]+/multi-machine-jobs"), ("mmt-lifecycle",)),
     (
         "DELETE",
@@ -326,10 +240,7 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     (
         "GET",
         re.compile("/v1/projects/[^/]+/multi-machine-jobs/[^/]+"),
-        (
-            "basic-site",
-            "mmt-lifecycle",
-        ),
+        ("mmt-lifecycle",),
     ),
     (
         "PUT",
@@ -339,49 +250,22 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     (
         "GET",
         re.compile("/v1/projects/[^/]+/multi-machine-jobs/[^/]+/getbyname"),
-        (
-            "basic-site",
-            "mmt-lifecycle",
-        ),
+        ("mmt-lifecycle",),
     ),
-    (
-        "GET",
-        re.compile("/v1/projects/[^/]+/page-logs"),
-        (
-            "basic-site",
-            "job-logs",
-        ),
-    ),
+    ("GET", re.compile("/v1/projects/[^/]+/page-logs"), ("job-logs",)),
     (
         "GET",
         re.compile("/v1/projects/[^/]+/projectclustersbindings"),
-        (
-            "basic-site",
-            "rw-filesystem",
-        ),
+        ("rw-filesystem",),
     ),
-    (
-        "GET",
-        re.compile("/v1/projects/[^/]+/secrets"),
-        (
-            "basic-site",
-            "teamspace-secrets",
-        ),
-    ),
+    ("GET", re.compile("/v1/projects/[^/]+/secrets"), ("teamspace-secrets",)),
     ("POST", re.compile("/v1/projects/[^/]+/secrets"), ("teamspace-secrets-write",)),
     (
         "DELETE",
         re.compile("/v1/projects/[^/]+/secrets/[^/]+"),
         ("teamspace-secrets-write",),
     ),
-    (
-        "GET",
-        re.compile("/v1/projects/[^/]+/secrets/[^/]+"),
-        (
-            "basic-site",
-            "teamspace-secrets",
-        ),
-    ),
+    ("GET", re.compile("/v1/projects/[^/]+/secrets/[^/]+"), ("teamspace-secrets",)),
     (
         "PUT",
         re.compile("/v1/projects/[^/]+/secrets/[^/]+"),

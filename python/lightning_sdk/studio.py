@@ -449,10 +449,7 @@ class Studio:
             "Studio.set_auto_shutdown",
             (
                 ("studio-sleep-config",),
-                (
-                    "basic-site",
-                    "studios",
-                ),
+                ("studios",),
             ),
         )
         updated_transport = self._transport
@@ -518,10 +515,7 @@ class Studio:
             "Studio.set_auto_shutdown_time",
             (
                 ("studio-sleep-config",),
-                (
-                    "basic-site",
-                    "studios",
-                ),
+                ("studios",),
             ),
         )
         updated_transport = self._transport
@@ -569,10 +563,7 @@ class Studio:
             "Studio.set_auto_sleep",
             (
                 ("studio-sleep-config",),
-                (
-                    "basic-site",
-                    "studios",
-                ),
+                ("studios",),
             ),
         )
         updated_transport = self._transport
@@ -628,10 +619,7 @@ class Studio:
             "Studio.set_auto_sleep_time",
             (
                 ("studio-sleep-config",),
-                (
-                    "basic-site",
-                    "studios",
-                ),
+                ("studios",),
             ),
         )
         updated_transport = self._transport
@@ -835,15 +823,9 @@ class Studio:
             self._transport,
             "Studio.run",
             (
-                (
-                    "basic-site",
-                    "studios",
-                ),
+                ("studios",),
                 ("studio-commands",),
-                (
-                    "basic-site",
-                    "studio-commands",
-                ),
+                ("studio-commands",),
             ),
         )
         instance_transport = self._transport
@@ -942,15 +924,9 @@ class Studio:
             self._transport,
             "Studio.run_and_detach",
             (
-                (
-                    "basic-site",
-                    "studios",
-                ),
+                ("studios",),
                 ("studio-commands",),
-                (
-                    "basic-site",
-                    "studio-commands",
-                ),
+                ("studio-commands",),
             ),
         )
         instance_transport = self._transport
@@ -1049,15 +1025,9 @@ class Studio:
             self._transport,
             "Studio.run_with_exit_code",
             (
-                (
-                    "basic-site",
-                    "studios",
-                ),
+                ("studios",),
                 ("studio-commands",),
-                (
-                    "basic-site",
-                    "studio-commands",
-                ),
+                ("studio-commands",),
             ),
         )
         instance_transport = self._transport
@@ -3214,15 +3184,9 @@ class Studio:
             (
                 ("teamspace-lookup",),
                 (),
-                (
-                    "basic-site",
-                    "studios",
-                ),
                 ("studios",),
-                (
-                    "basic-site",
-                    "studios",
-                ),
+                ("studios",),
+                ("studios",),
             ),
         )
         source_membership_response_transport = self._transport
@@ -3808,10 +3772,7 @@ class Studio:
             self._transport,
             "Studio.start",
             (
-                (
-                    "basic-site",
-                    "studios",
-                ),
+                ("studios",),
                 ("basic-site",),
             ),
         )
@@ -4806,10 +4767,7 @@ class Studio:
             self._transport,
             "Studio.stop",
             (
-                (
-                    "basic-site",
-                    "studios",
-                ),
+                ("studios",),
                 ("studios",),
             ),
         )
@@ -4938,10 +4896,7 @@ class Studio:
             self._transport,
             "Studio.switch_machine",
             (
-                (
-                    "basic-site",
-                    "studios",
-                ),
+                ("studios",),
                 ("studio-switching",),
                 ("studio-switching",),
             ),
@@ -5358,10 +5313,7 @@ class Studio:
             self._transport,
             "Studio.delete_env",
             (
-                (
-                    "basic-site",
-                    "studios",
-                ),
+                ("studios",),
                 ("studio-plugin-selection",),
             ),
         )
@@ -5509,10 +5461,7 @@ class Studio:
             self._transport,
             "Studio.rename",
             (
-                (
-                    "basic-site",
-                    "studios",
-                ),
+                ("studios",),
                 ("studio-plugin-selection",),
             ),
         )
@@ -5645,10 +5594,7 @@ class Studio:
             self._transport,
             "Studio.set_env",
             (
-                (
-                    "basic-site",
-                    "studios",
-                ),
+                ("studios",),
                 ("studio-plugin-selection",),
             ),
         )

@@ -37,7 +37,10 @@ use crate::runtime::output::OutputFormat;
     about = "Lightning AI command line interface",
     version = env!("LITGEN_CLI_VERSION"),
     // Subcommands are grouped by resource, so a bare invocation should show them.
-    arg_required_else_help = true
+    arg_required_else_help = true,
+    // Help and usage errors in the CLI's palette, colored when output would be.
+    color = runtime::colors::clap_color_choice(),
+    styles = runtime::colors::clap_styles()
 )]
 struct Cli {
     #[command(subcommand)]
@@ -50,13 +53,6 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Command {
-    /// Manage agents
-    //
-    // The plural form is accepted but undocumented, matching the Python CLI: clap's
-    // `alias` (unlike `visible_alias`) keeps it out of help output, so old habits and
-    // existing scripts keep working without cluttering the documented surface.
-    #[command(alias = "agents")]
-    Agent(commands::agent::AgentArgs),
     /// Manage cloud-accounts
     //
     // The plural form is accepted but undocumented, matching the Python CLI: clap's
@@ -186,11 +182,30 @@ enum Command {
         #[arg(long)]
         check: bool,
     },
-    /// Generate a shell completion script
+    /// Install shell completion, or print a completion script
+    //
+    // `completion <shell>` prints a script, as it did before `install` and `status`
+    // existed, so the shell argument and the subcommands share the command.
+    #[command(args_conflicts_with_subcommands = true, subcommand_negates_reqs = true)]
     Completion {
-        /// Shell to generate for
-        #[arg(value_enum)]
-        shell: Shell,
+        #[command(subcommand)]
+        command: Option<CompletionCommand>,
+        /// Shell to print a completion script for
+        #[arg(value_enum, required = true)]
+        shell: Option<Shell>,
+    },
+
+    /// Show the manual page for lightning or one of its commands
+    //
+    // `man <command…>` shows a page, so the command words and the subcommands
+    // share the command.
+    #[command(args_conflicts_with_subcommands = true)]
+    Man {
+        #[command(subcommand)]
+        command: Option<ManCommand>,
+        /// The command to show the page for, such as `job run`; none for lightning itself
+        #[arg(value_name = "COMMAND")]
+        path: Vec<String>,
     },
 
     /// Internal entrypoint used by generated shell completion scripts
@@ -203,12 +218,66 @@ enum Command {
 }
 
 #[derive(Subcommand, Debug)]
+enum ManCommand {
+    /// Install a manual page for every command where `man` finds it
+    Install,
+    /// Show whether the manual pages are installed
+    Status,
+}
+
+#[derive(Subcommand, Debug)]
 enum ConnectionCommand {
     /// Print short-lived credentials for a data connection's bucket
     #[command(name = "credentials")]
     ConnectionCredentials(
         commands::teamspace_bucket_credentials::TeamspaceBucketCredentialsConnectionCredentialsArgs,
     ),
+}
+
+#[derive(Subcommand, Debug)]
+enum CompletionCommand {
+    /// Install completion for Bash, Zsh, or Fish
+    Install {
+        /// Shell to configure; detected from $SHELL when omitted
+        #[arg(value_enum)]
+        shell: Option<runtime::completion::InstallShell>,
+        /// Shell to configure
+        #[arg(
+            long = "shell",
+            value_enum,
+            conflicts_with = "shell",
+            value_name = "SHELL"
+        )]
+        shell_flag: Option<runtime::completion::InstallShell>,
+    },
+    /// Show whether completion is installed
+    Status {
+        /// Shell to inspect; detected from $SHELL when omitted
+        #[arg(value_enum)]
+        shell: Option<runtime::completion::InstallShell>,
+        /// Shell to inspect
+        #[arg(
+            long = "shell",
+            value_enum,
+            conflicts_with = "shell",
+            value_name = "SHELL"
+        )]
+        shell_flag: Option<runtime::completion::InstallShell>,
+    },
+    /// Remove installed completion and its shell configuration
+    Uninstall {
+        /// Shell to remove; detected from $SHELL when omitted
+        #[arg(value_enum)]
+        shell: Option<runtime::completion::InstallShell>,
+        /// Shell to remove
+        #[arg(
+            long = "shell",
+            value_enum,
+            conflicts_with = "shell",
+            value_name = "SHELL"
+        )]
+        shell_flag: Option<runtime::completion::InstallShell>,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -343,10 +412,12 @@ async fn main() {
     // update reports versions itself, and completion output is read by a shell.
     let notice = !matches!(
         cli.command,
-        Command::Update { .. } | Command::Completion { .. } | Command::CompleteInternal { .. }
+        Command::Update { .. }
+            | Command::Completion { .. }
+            | Command::Man { .. }
+            | Command::CompleteInternal { .. }
     );
     let result = match cli.command {
-        Command::Agent(args) => commands::agent::run(args, cli.output).await,
         Command::CloudAccount(args) => commands::cloud_account::run(args, cli.output).await,
         Command::Command(args) => commands::command::run(args, cli.output).await,
         Command::Deployment(args) => commands::deployment::run(args, cli.output).await,
@@ -394,9 +465,33 @@ async fn main() {
         } => runtime::login::login(no_browser, no_keychain).await,
         Command::Logout => runtime::login::logout().await,
         Command::Update { check } => runtime::update::update(check).await,
-        Command::Completion { shell } => {
+        Command::Completion {
+            command: Some(command),
+            ..
+        } => {
+            let name = Cli::command().get_name().to_string();
+            match command {
+                CompletionCommand::Install { shell, shell_flag } => {
+                    runtime::completion::install(shell.or(shell_flag), &name)
+                }
+                CompletionCommand::Status { shell, shell_flag } => {
+                    runtime::completion::status(shell.or(shell_flag), &name)
+                }
+                CompletionCommand::Uninstall { shell, shell_flag } => {
+                    runtime::completion::uninstall(shell.or(shell_flag), &name)
+                }
+            }
+        }
+        Command::Completion {
+            command: None,
+            shell,
+        } => {
             let mut cmd = Cli::command();
             let name = cmd.get_name().to_string();
+            // The shell is required unless there's a subcommand.
+            let Some(shell) = shell else {
+                unreachable!("clap requires a shell without a subcommand")
+            };
             if !runtime::completion::write_shell_script(shell, &name) {
                 // Elvish retains clap's static generator. The four supported dynamic
                 // adapters above call back into this same binary through `__complete`.
@@ -404,6 +499,18 @@ async fn main() {
             }
             Ok(())
         }
+        Command::Man {
+            command: Some(ManCommand::Install),
+            ..
+        } => runtime::man::install(Cli::command()),
+        Command::Man {
+            command: Some(ManCommand::Status),
+            ..
+        } => runtime::man::status(Cli::command()),
+        Command::Man {
+            command: None,
+            path,
+        } => runtime::man::show(Cli::command(), &path),
         Command::CompleteInternal { words } => {
             if let Some(candidates) = runtime::completion::complete(&words).await {
                 runtime::completion::print(&candidates);
@@ -467,23 +574,16 @@ fn warn_retired_command(args: impl Iterator<Item = String>) {
 /// Each command whose certain requests the API lockdown gates: its path below
 /// the binary, and the capabilities that may open each of those requests.
 const LOCKDOWN_COMMANDS: &[(&str, &[&[&str]])] = &[
-    ("agent get", &[&[]]),
-    ("cloud-account from-id", &[&["basic-site", "rw-filesystem"]]),
-    ("cloud-account get", &[&["basic-site", "rw-filesystem"]]),
-    ("cloud-account list", &[&["basic-site", "rw-filesystem"]]),
+    ("cloud-account from-id", &[&["rw-filesystem"]]),
+    ("cloud-account get", &[&["rw-filesystem"]]),
+    ("cloud-account list", &[&["rw-filesystem"]]),
     ("command get", &[&["sandboxes"]]),
     ("command get-status", &[&["sandboxes"]]),
     ("command kill", &[&["sandboxes"]]),
-    (
-        "command logs",
-        &[&["sandboxes"], &["basic-site", "job-logs"]],
-    ),
+    ("command logs", &[&["sandboxes"], &["job-logs"]]),
     (
         "connection credentials",
-        &[
-            &["basic-site", "rw-filesystem"],
-            &["basic-site", "project-filesystem"],
-        ],
+        &[&["rw-filesystem"], &["project-filesystem"]],
     ),
     (
         "deployment create",
@@ -491,34 +591,22 @@ const LOCKDOWN_COMMANDS: &[(&str, &[&[&str]])] = &[
     ),
     (
         "deployment delete-env",
-        &[&["basic-site", "deployments"], &["deployments"]],
+        &[&["deployments"], &["deployments"]],
     ),
     (
         "deployment delete-secret",
-        &[&["basic-site", "deployments"], &["deployments"]],
+        &[&["deployments"], &["deployments"]],
     ),
-    ("deployment from-id", &[&["basic-site", "deployments"]]),
-    ("deployment get", &[&["basic-site", "deployments"]]),
-    ("deployment list", &[&["basic-site", "deployments"]]),
-    (
-        "deployment set-env",
-        &[&["basic-site", "deployments"], &["deployments"]],
-    ),
-    (
-        "deployment start",
-        &[&["basic-site", "deployments"], &["deployments"]],
-    ),
-    (
-        "deployment stop",
-        &[&["basic-site", "deployments"], &["deployments"]],
-    ),
-    (
-        "deployment update",
-        &[&["basic-site", "deployments"], &["deployments"]],
-    ),
-    ("job logs", &[&["basic-site", "job-logs"]]),
-    ("job logs download", &[&["basic-site", "job-logs"]]),
-    ("job machines", &[&["basic-site", "job-lifecycle"]]),
+    ("deployment from-id", &[&["deployments"]]),
+    ("deployment get", &[&["deployments"]]),
+    ("deployment list", &[&["deployments"]]),
+    ("deployment set-env", &[&["deployments"], &["deployments"]]),
+    ("deployment start", &[&["deployments"], &["deployments"]]),
+    ("deployment stop", &[&["deployments"], &["deployments"]]),
+    ("deployment update", &[&["deployments"], &["deployments"]]),
+    ("job logs", &[&["job-logs"]]),
+    ("job logs download", &[&["job-logs"]]),
+    ("job machines", &[&["job-lifecycle"]]),
     ("job run", &[&["basic-site"]]),
     ("organization create-teamspace", &[&["teamspace-create"]]),
     (
@@ -561,7 +649,7 @@ const LOCKDOWN_COMMANDS: &[(&str, &[&[&str]])] = &[
     ("sandbox fs symlink", &[&["sandboxes"]]),
     ("sandbox fs write-file", &[&["sandboxes"]]),
     ("sandbox get", &[&["sandboxes"]]),
-    ("sandbox get-command-logs", &[&["basic-site", "job-logs"]]),
+    ("sandbox get-command-logs", &[&["job-logs"]]),
     ("sandbox get-snapshot", &[&["sandboxes"]]),
     ("sandbox kill-command", &[&["sandboxes"]]),
     ("sandbox list", &[&["sandboxes"]]),
@@ -577,8 +665,8 @@ const LOCKDOWN_COMMANDS: &[(&str, &[&[&str]])] = &[
     ("secret create-user", &[&["user-secrets"]]),
     ("secret delete", &[&["teamspace-secrets-write"]]),
     ("secret delete-user", &[&["user-secrets"]]),
-    ("secret get", &[&["basic-site", "teamspace-secrets"]]),
-    ("secret list", &[&["basic-site", "teamspace-secrets"]]),
+    ("secret get", &[&["teamspace-secrets"]]),
+    ("secret list", &[&["teamspace-secrets"]]),
     ("secret list-user", &[&["user-secrets"]]),
     ("secret update", &[&["teamspace-secrets-write"]]),
     ("secret update-user", &[&["user-secrets"]]),
@@ -592,93 +680,68 @@ const LOCKDOWN_COMMANDS: &[(&str, &[&[&str]])] = &[
     ("studio delete", &[&["studio-delete"]]),
     (
         "studio delete-env",
-        &[&["basic-site", "studios"], &["studio-plugin-selection"]],
+        &[&["studios"], &["studio-plugin-selection"]],
     ),
     (
         "studio duplicate",
         &[
             &["teamspace-lookup"],
             &[],
-            &["basic-site", "studios"],
             &["studios"],
-            &["basic-site", "studios"],
+            &["studios"],
+            &["studios"],
         ],
     ),
-    ("studio from-id", &[&["basic-site", "studios"]]),
+    ("studio from-id", &[&["studios"]]),
     ("studio get", &[&["basic-site"]]),
     ("studio list", &[&["basic-site"]]),
     ("studio owner", &[&["basic-site"]]),
     (
         "studio rename",
-        &[&["basic-site", "studios"], &["studio-plugin-selection"]],
+        &[&["studios"], &["studio-plugin-selection"]],
     ),
     (
         "studio run",
-        &[
-            &["basic-site", "studios"],
-            &["studio-commands"],
-            &["basic-site", "studio-commands"],
-        ],
+        &[&["studios"], &["studio-commands"], &["studio-commands"]],
     ),
     (
         "studio run-and-detach",
-        &[
-            &["basic-site", "studios"],
-            &["studio-commands"],
-            &["basic-site", "studio-commands"],
-        ],
+        &[&["studios"], &["studio-commands"], &["studio-commands"]],
     ),
     (
         "studio run-with-exit-code",
-        &[
-            &["basic-site", "studios"],
-            &["studio-commands"],
-            &["basic-site", "studio-commands"],
-        ],
+        &[&["studios"], &["studio-commands"], &["studio-commands"]],
     ),
     (
         "studio set-auto-shutdown",
-        &[&["studio-sleep-config"], &["basic-site", "studios"]],
+        &[&["studio-sleep-config"], &["studios"]],
     ),
     (
         "studio set-auto-shutdown-time",
-        &[&["studio-sleep-config"], &["basic-site", "studios"]],
+        &[&["studio-sleep-config"], &["studios"]],
     ),
     (
         "studio set-auto-sleep",
-        &[&["studio-sleep-config"], &["basic-site", "studios"]],
+        &[&["studio-sleep-config"], &["studios"]],
     ),
     (
         "studio set-auto-sleep-time",
-        &[&["studio-sleep-config"], &["basic-site", "studios"]],
+        &[&["studio-sleep-config"], &["studios"]],
     ),
     (
         "studio set-env",
-        &[&["basic-site", "studios"], &["studio-plugin-selection"]],
+        &[&["studios"], &["studio-plugin-selection"]],
     ),
-    (
-        "studio start",
-        &[&["basic-site", "studios"], &["basic-site"]],
-    ),
-    ("studio stop", &[&["basic-site", "studios"], &["studios"]]),
+    ("studio start", &[&["studios"], &["basic-site"]]),
+    ("studio stop", &[&["studios"], &["studios"]]),
     (
         "studio switch-machine",
-        &[
-            &["basic-site", "studios"],
-            &["studio-switching"],
-            &["studio-switching"],
-        ],
+        &[&["studios"], &["studio-switching"], &["studio-switching"]],
     ),
-    (
-        "teamspace cloud-accounts",
-        &[&["basic-site", "rw-filesystem"]],
-    ),
+    ("teamspace cloud-accounts", &[&["rw-filesystem"]]),
     (
         "teamspace delete-secret",
-        &[
-            &["basic-site", "teamspace-secrets"],
-            &["teamspace-secrets-write"],
-        ],
+        &[&["teamspace-secrets"], &["teamspace-secrets-write"]],
     ),
     ("teamspace from-id", &[&["basic-site"]]),
     ("teamspace get", &[&["teamspace-lookup"]]),
@@ -696,11 +759,8 @@ const LOCKDOWN_COMMANDS: &[(&str, &[&[&str]])] = &[
         "teamspace new-folder",
         &[&["basic-site"], &["basic-site"], &["basic-site"]],
     ),
-    ("teamspace secrets", &[&["basic-site", "teamspace-secrets"]]),
-    (
-        "teamspace set-secret",
-        &[&["basic-site", "teamspace-secrets"]],
-    ),
+    ("teamspace secrets", &[&["teamspace-secrets"]]),
+    ("teamspace set-secret", &[&["teamspace-secrets"]]),
     ("teamspace studios", &[&["basic-site"]]),
     (
         "user create-teamspace",

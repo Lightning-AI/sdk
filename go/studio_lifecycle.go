@@ -50,7 +50,7 @@ func (c *studioLifecycle) Start(ctx context.Context, options ...StudioStartOptio
 	var maxRuntime *uint64 = o.MaxRuntime
 	var cloud *string
 	_ = cloud
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.Start", []string{"basic-site", "studios"}, []string{"basic-site"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.Start", []string{"studios"}, []string{"basic-site"}); err != nil {
 		return err
 	}
 	current, err := func() (*Studio, error) {
@@ -212,7 +212,7 @@ func (c *studioLifecycle) Start(ctx context.Context, options ...StudioStartOptio
 
 // Stop Stop the Studio and return after no running instance remains.
 func (c *studioLifecycle) Stop(ctx context.Context) error {
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.Stop", []string{"basic-site", "studios"}, []string{"studios"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.Stop", []string{"studios"}, []string{"studios"}); err != nil {
 		return err
 	}
 	current, err := func() (*Studio, error) {
@@ -348,7 +348,7 @@ func (c *studioLifecycle) SwitchMachine(ctx context.Context, machine Machine, op
 		interruptible = *o.Interruptible
 	}
 	var cloudAccount *string = o.CloudAccount
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.SwitchMachine", []string{"basic-site", "studios"}, []string{"studio-switching"}, []string{"studio-switching"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.SwitchMachine", []string{"studios"}, []string{"studio-switching"}, []string{"studio-switching"}); err != nil {
 		return err
 	}
 	current, err := GetStudio(ctx, "", StudioOptions{ID: c.resource.ID(), Teamspace: c.resource.Teamspace()})

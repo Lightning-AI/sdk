@@ -165,8 +165,12 @@ func (cfg Config) keychainToken(path string, login *savedLogin, origin, rejected
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()
 	var exit *exec.ExitError
-	if err != nil && (ctx.Err() != nil || !errors.As(err, &exit)) {
+	if err != nil && ctx.Err() != nil {
 		return "", &Error{Message: fmt.Sprintf("Couldn't run `%s` for the saved login's token: %v", command, err)}
+	}
+	if err != nil && !errors.As(err, &exit) {
+		// Most likely the program isn't installed.
+		return "", &Error{Message: fmt.Sprintf("%s: %v. %s", "The saved login is in the OS keychain, which the Go SDK reads through `lightning auth token`, and that couldn't be run", err, "Install lightning, or run `lightning login --no-keychain` to keep the login in a file instead."), kind: byStatus[401]}
 	}
 	token := strings.TrimSpace(stdout.String())
 	if err != nil || token == "" {

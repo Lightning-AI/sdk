@@ -20,7 +20,8 @@
 //! terminal, unless `NO_COLOR` asks otherwise or `CLICOLOR_FORCE` overrides; piped
 //! output and `-o json` stay plain so automation never sees escapes. The palette
 //! ships compiled-in defaults, and `~/.lightning/colors.yaml` can override any
-//! category with a hex code:
+//! category with a hex code. clap's help and usage errors use the same palette and
+//! rules ([`clap_styles`], [`clap_color_choice`]).
 
 use std::collections::HashMap;
 use std::io::IsTerminal;
@@ -376,4 +377,62 @@ fn highlight_styled(depth: Depth, line: &str, pattern: &regex::Regex) -> String 
             styled(depth, Category::LogMatch, &captures[0])
         })
         .into_owned()
+}
+
+/// clap's colors for help and usage errors, from the palette and its overrides:
+/// headings and usage as headers, flags and commands bold, placeholders and
+/// defaults as stopped, valid values as running, invalid ones as pending, and the
+/// `error:` prefix as errors.
+pub fn clap_styles() -> clap::builder::Styles {
+    use clap::builder::styling::Style;
+    let depth = depth();
+    let color = |category: Category| {
+        let style = Style::new().fg_color(Some(anstyle_color(depth, rgb_for(category))));
+        if category.bold() || category == Category::Error {
+            style.bold()
+        } else {
+            style
+        }
+    };
+    clap::builder::Styles::styled()
+        .header(color(Category::Header))
+        .usage(color(Category::Header))
+        .literal(Style::new().bold())
+        .placeholder(color(Category::StatusStopped))
+        .context(color(Category::StatusStopped))
+        .valid(color(Category::StatusRunning))
+        .invalid(color(Category::StatusPending))
+        .error(color(Category::Error))
+}
+
+/// Whether clap colors help and usage errors, by the rules output follows:
+/// `NO_COLOR` turns it off, `CLICOLOR_FORCE` on, and otherwise each stream is
+/// colored when it's a terminal.
+pub fn clap_color_choice() -> clap::ColorChoice {
+    let no_color = std::env::var("NO_COLOR").ok();
+    let force = std::env::var("CLICOLOR_FORCE").ok();
+    if no_color.as_deref().is_some_and(|value| !value.is_empty()) {
+        clap::ColorChoice::Never
+    } else if enabled_from(None, force.as_deref(), false) {
+        clap::ColorChoice::Always
+    } else {
+        clap::ColorChoice::Auto
+    }
+}
+
+fn anstyle_color(depth: Depth, rgb: (u8, u8, u8)) -> clap::builder::styling::Color {
+    use clap::builder::styling::{Ansi256Color, Color, RgbColor};
+    match depth {
+        Depth::TrueColor => Color::Rgb(RgbColor(rgb.0, rgb.1, rgb.2)),
+        Depth::Ansi256 => Color::Ansi256(Ansi256Color(nearest_256(rgb))),
+        // The basic SGR codes (30-37, 90-97), as sgr_prefix writes for output: a
+        // 16-color terminal may not read the 256-color form.
+        Depth::Ansi16 => {
+            let index = Ansi256Color(nearest_16(rgb));
+            index
+                .into_ansi()
+                .map(Color::Ansi)
+                .unwrap_or(Color::Ansi256(index))
+        }
+    }
 }

@@ -30,6 +30,7 @@ pub mod errors;
 pub mod lockdown;
 pub mod login;
 pub mod login_source;
+pub mod man;
 pub mod output;
 pub mod paging;
 pub mod polling;

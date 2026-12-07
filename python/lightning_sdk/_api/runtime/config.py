@@ -340,6 +340,8 @@ _LOGIN_TOKEN_COMMAND = (
     "token",
 )
 _LOGIN_ENV = "LIGHTNING_LOGIN_PATH"
+_KEYCHAIN_UNRUNNABLE = "The saved login is in the OS keychain, which the Python SDK reads through `lightning auth token`, and that couldn't be run"
+_KEYCHAIN_UNRUNNABLE_ADVICE = "Install lightning, or run `lightning login --no-keychain` to keep the login in a file instead."
 _OTHER_SOURCE_ENVS = frozenset(
     (
         "LIGHTNING_AUTH_TOKEN_FILE",
@@ -386,7 +388,12 @@ def _keychain_token(
             text=True,
             timeout=(config.connect_timeout_s + config.read_timeout_s) or None,
         )
-    except (OSError, subprocess.SubprocessError) as exc:
+    except OSError as exc:
+        # Most likely the program isn't installed.
+        raise unauthenticated(
+            f"{_KEYCHAIN_UNRUNNABLE}: {exc}. {_KEYCHAIN_UNRUNNABLE_ADVICE}"
+        ) from exc
+    except subprocess.SubprocessError as exc:
         raise LightningError(
             f"Couldn't run `{command}` for the saved login's token: {exc}"
         ) from exc

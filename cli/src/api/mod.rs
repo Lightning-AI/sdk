@@ -16,7 +16,6 @@
 //
 //! Generated API client layer.
 
-pub mod assistants_service;
 pub mod auth_service;
 pub mod billing_service;
 pub mod cloud_space_environment_template_service;

@@ -49,7 +49,7 @@ func (c *studioDuplication) Duplicate(ctx context.Context, options ...StudioDupl
 		machine = *o.Machine
 	}
 	var name *string = o.Name
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.Duplicate", []string{"teamspace-lookup"}, []string{}, []string{"basic-site", "studios"}, []string{"studios"}, []string{"basic-site", "studios"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.Duplicate", []string{"teamspace-lookup"}, []string{}, []string{"studios"}, []string{"studios"}, []string{"studios"}); err != nil {
 		return nil, err
 	}
 	sourceMembershipResponse, err := func() (map[string]any, error) {

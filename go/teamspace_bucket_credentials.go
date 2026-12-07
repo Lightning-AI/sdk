@@ -80,7 +80,7 @@ func (r BucketCredentials) ToCredentialProcess() map[string]any {
 //
 //   - connection: The name of the data connection, as it appears in the Teamspace drive.
 func (c *teamspaceBucketCredentials) BucketCredentials(ctx context.Context, connection string) (BucketCredentials, error) {
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Teamspace.BucketCredentials", []string{"basic-site", "rw-filesystem"}, []string{"basic-site", "project-filesystem"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Teamspace.BucketCredentials", []string{"rw-filesystem"}, []string{"project-filesystem"}); err != nil {
 		return BucketCredentials{}, err
 	}
 	foundResponse, err := func() (map[string]any, error) {

@@ -44,7 +44,6 @@ const MESSAGE =
 
 /** Each gated request shape: HTTP method, whole-path pattern, capabilities that may open it. */
 const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
-  ["GET", new RegExp("^(?:/v1/agents/[^/]+)$"), []],
   ["GET", new RegExp("^(?:/v1/billing/monthly-summary)$"), ["billing"]],
   ["GET", new RegExp("^(?:/v1/billing/usage-report-rollup)$"), ["billing"]],
   [
@@ -156,7 +155,7 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/artifacts/blobs/.+)$"),
-    ["basic-site", "ro-filesystem"],
+    ["ro-filesystem"],
   ],
   [
     "POST",
@@ -178,7 +177,7 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs/.+)$"),
-    ["basic-site", "studio-notebook-persistence"],
+    ["studio-notebook-persistence"],
   ],
   [
     "DELETE",
@@ -188,7 +187,7 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/.+)$"),
-    ["basic-site", "studio-notebook-persistence"],
+    ["studio-notebook-persistence"],
   ],
   [
     "DELETE",
@@ -198,7 +197,7 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/artifacts/trees/.+)$"),
-    ["basic-site", "ro-filesystem"],
+    ["ro-filesystem"],
   ],
   ["GET", new RegExp("^(?:/v1/projects/[^/]+/cloudspaces)$"), ["basic-site"]],
   ["POST", new RegExp("^(?:/v1/projects/[^/]+/cloudspaces)$"), ["studios"]],
@@ -215,7 +214,7 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/cloudspaces/[^/]+)$"),
-    ["basic-site", "studios"],
+    ["studios"],
   ],
   [
     "PUT",
@@ -230,7 +229,7 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/codestatus)$"),
-    ["basic-site", "studios"],
+    ["studios"],
   ],
   [
     "POST",
@@ -242,7 +241,7 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
     new RegExp(
       "^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/execute/[^/]+/stream)$",
     ),
-    ["basic-site", "studio-commands"],
+    ["studio-commands"],
   ],
   ["PUT", new RegExp("^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/fork)$"), []],
   [
@@ -268,13 +267,13 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/cloudspaces:suggestName)$"),
-    ["basic-site", "environment-templates"],
+    ["environment-templates"],
   ],
   ["GET", new RegExp("^(?:/v1/projects/[^/]+/clusters)$"), ["basic-site"]],
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/data-connections)$"),
-    ["basic-site", "rw-filesystem"],
+    ["rw-filesystem"],
   ],
   [
     "POST",
@@ -286,18 +285,14 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
     new RegExp(
       "^(?:/v1/projects/[^/]+/data-connections/[^/]+/temp-bucket-credentials)$",
     ),
-    ["basic-site", "project-filesystem"],
+    ["project-filesystem"],
   ],
-  [
-    "GET",
-    new RegExp("^(?:/v1/projects/[^/]+/deployments)$"),
-    ["basic-site", "deployments"],
-  ],
+  ["GET", new RegExp("^(?:/v1/projects/[^/]+/deployments)$"), ["deployments"]],
   ["POST", new RegExp("^(?:/v1/projects/[^/]+/deployments)$"), ["deployments"]],
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/deployments/[^/]+)$"),
-    ["basic-site", "deployments"],
+    ["deployments"],
   ],
   [
     "PUT",
@@ -307,19 +302,11 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/deployments/[^/]+/getbyname)$"),
-    ["basic-site", "deployments"],
+    ["deployments"],
   ],
-  [
-    "GET",
-    new RegExp("^(?:/v1/projects/[^/]+/jobs)$"),
-    ["basic-site", "job-lifecycle"],
-  ],
+  ["GET", new RegExp("^(?:/v1/projects/[^/]+/jobs)$"), ["job-lifecycle"]],
   ["POST", new RegExp("^(?:/v1/projects/[^/]+/jobs)$"), ["job-lifecycle"]],
-  [
-    "GET",
-    new RegExp("^(?:/v1/projects/[^/]+/jobs/find)$"),
-    ["basic-site", "job-lifecycle"],
-  ],
+  ["GET", new RegExp("^(?:/v1/projects/[^/]+/jobs/find)$"), ["job-lifecycle"]],
   [
     "DELETE",
     new RegExp("^(?:/v1/projects/[^/]+/jobs/[^/]+)$"),
@@ -328,13 +315,13 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/jobs/[^/]+)$"),
-    ["basic-site", "job-lifecycle", "job-metrics"],
+    ["job-lifecycle", "job-metrics"],
   ],
   ["PUT", new RegExp("^(?:/v1/projects/[^/]+/jobs/[^/]+)$"), ["job-lifecycle"]],
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/multi-machine-jobs)$"),
-    ["basic-site", "mmt-lifecycle"],
+    ["mmt-lifecycle"],
   ],
   [
     "POST",
@@ -349,7 +336,7 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/multi-machine-jobs/[^/]+)$"),
-    ["basic-site", "mmt-lifecycle"],
+    ["mmt-lifecycle"],
   ],
   [
     "PUT",
@@ -359,22 +346,18 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/multi-machine-jobs/[^/]+/getbyname)$"),
-    ["basic-site", "mmt-lifecycle"],
+    ["mmt-lifecycle"],
   ],
-  [
-    "GET",
-    new RegExp("^(?:/v1/projects/[^/]+/page-logs)$"),
-    ["basic-site", "job-logs"],
-  ],
+  ["GET", new RegExp("^(?:/v1/projects/[^/]+/page-logs)$"), ["job-logs"]],
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/projectclustersbindings)$"),
-    ["basic-site", "rw-filesystem"],
+    ["rw-filesystem"],
   ],
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/secrets)$"),
-    ["basic-site", "teamspace-secrets"],
+    ["teamspace-secrets"],
   ],
   [
     "POST",
@@ -389,7 +372,7 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/secrets/[^/]+)$"),
-    ["basic-site", "teamspace-secrets"],
+    ["teamspace-secrets"],
   ],
   [
     "PUT",

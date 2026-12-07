@@ -111,7 +111,7 @@ export class Command {
       }
     ).svc.transport.checkLockdown("Command.logs", [
       ["sandboxes"],
-      ["basic-site", "job-logs"],
+      ["job-logs"],
     ]);
     const sandbox = await Sandbox.get({
       sandboxId: globalThis.String(
