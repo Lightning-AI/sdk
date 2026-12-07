@@ -48,3 +48,7 @@ github-custom-runners = { global = "ubuntu-24.04", aarch64-apple-darwin = "macos
 # checkout (.github/actions/stamp-cli-version), a hand edit dist would
 # otherwise reject as out of date.
 allow-dirty = ["ci"]
+# The source tarball comes from .github/workflows/release-source.yaml instead:
+# dist builds its own with git archive, which only has the committed placeholder
+# versions.
+source-tarball = false
