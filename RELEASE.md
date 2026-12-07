@@ -68,6 +68,9 @@ The tag push publishes:
   only with `--pre` or an exact version;
 - `@lightningai/sdk` to npm under the `next` dist-tag;
 - the Go module as `go/v0.YYYYMMDD.0-rc.N`.
+- `source.tar.gz`, with the tag's version written into the CLI crate and
+  `js/package.json` and a `.git_archival.txt` for setuptools-scm, so a build
+  from it reports the release (`.github/workflows/release-source.yaml`).
 
 `lightning.ai/cli/install.sh` follows the latest full release, so install a
 candidate's CLI from `lightning.ai/cli/<version>/install.sh`.
