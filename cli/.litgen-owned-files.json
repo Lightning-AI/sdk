@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "target": "rust-cli",
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "sha256": "8b3b57248e7d2c8185c13c769288598985d11ed404c0b782209033b063675d3a"
+    }
+  ]
+}

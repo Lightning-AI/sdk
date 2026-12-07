@@ -3,6 +3,11 @@
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "lib": ["ES2023"],
+    // The runtime uses fetch, setTimeout, URLSearchParams and AbortSignal as globals --
+    // deliberately, since a zero-dependency SDK has no other transport. Those are ambient
+    // declarations, so without this the package fails to typecheck its own runtime.
+    "types": ["node"],
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,

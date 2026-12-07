@@ -71,6 +71,10 @@ class GoReleaseTagTest(unittest.TestCase):
             "v2026.11.04.post1": "go/v0.20261104.2",
             "v2026.07.07.post1": "go/v0.20260707.2",
             "v2026.11.04.post12": "go/v0.20261104.13",
+            "v2026.12.7-rc.1": "go/v0.20261207.0-rc.1",
+            "v2026.11.13-rc.1": "go/v0.20261113.0-rc.1",
+            "v2026.12.7-rc.12": "go/v0.20261207.0-rc.12",
+            "v2026.1.31-rc.2": "go/v0.20260131.0-rc.2",
         }
         for release_tag, expected in cases.items():
             with self.subTest(release_tag=release_tag):
@@ -93,7 +97,11 @@ class GoReleaseTagTest(unittest.TestCase):
     def test_other_tags_are_skipped(self):
         for tag in [
             "v2026.11.13rc1",
-            "v2026.11.13-rc.1",
+            "v2026.12.07-rc.1",
+            "v2026.12.7-rc.0",
+            "v2026.12.7-rc",
+            "v2026.2.30-rc.1",
+            "v2026.12.7rc1",
             "v2026.11.13.dev0",
             "v2026.11.13.post",
             "v2026.11.13.post01",

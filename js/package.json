@@ -1,44 +1,51 @@
 {
-    "name": "@lightningai/sdk",
-    "version": "0.0.0",
-    "description": "Lightning AI Sandbox SDK — create and manage sandboxes, run commands, read/write files",
-    "type": "module",
-    "license": "Apache-2.0",
-    "engines": {
-        "node": ">=22.0.0"
-    },
-    "main": "dist/index.js",
-    "types": "dist/index.d.ts",
-    "exports": {
-        ".": {
-            "types": "./dist/index.d.ts",
-            "default": "./dist/index.js"
-        }
-    },
-    "files": [
-        "dist"
-    ],
-    "scripts": {
-        "clean": "rm -rf dist",
-        "build": "tsc",
-        "pack:scm": "node scripts/scm-package.mjs",
-        "prepublishOnly": "npm run clean && npm run build",
-        "test": "node --test --import tsx tests/auth.test.ts tests/config.test.ts tests/sandbox.test.ts tests/filesystem.test.ts tests/pty.test.ts tests/persistence.test.ts tests/scm-version.test.ts tests/scm-package.test.ts"
-    },
-    "dependencies": {
-        "axios": "^1.7.0"
-    },
-    "devDependencies": {
-        "@types/node": "^22.19.18",
-        "tsx": "^4.0.0",
-        "typescript": "^5.4.0"
-    },
-    "publishConfig": {
-        "access": "public"
-    },
-    "repository": {
-        "type": "git",
-        "url": "https://github.com/Lightning-AI/sdk.git",
-        "directory": "js"
+  "name": "@lightningai/sdk",
+  "version": "0.0.0",
+  "description": "The Lightning AI SDK, to create and manage Studios, Jobs, Deployments and more on Lightning AI.",
+  "keywords": [
+    "lightning",
+    "ai",
+    "machine learning",
+    "deep learning",
+    "sdk"
+  ],
+  "homepage": "https://lightning.ai",
+  "bugs": {
+    "url": "https://github.com/Lightning-AI/sdk/issues"
+  },
+  "author": "Lightning AI",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lightning-AI/sdk.git"
+  },
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "yaml": "^2.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  },
+  "scripts": {
+    "clean": "rm -rf dist",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  }
 }
