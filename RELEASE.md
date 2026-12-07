@@ -50,15 +50,15 @@ release candidates; `main` keeps the handwritten SDK and its releases.
 1. Vendor: copy grid's `sdk/generated/{python,go,typescript,rust-cli}` to
    `python/`, `go/`, `js/` and `cli/` with `rsync -a --delete --exclude
    node_modules`, move `cli/dist-workspace.toml` to the root, and open a pull
-   request into `release/generated` naming the grid commit. Generate with
-   grid's `sdk/VERSION` set to the candidate's version, such as `2026.12.7-rc.1`
-   (no leading zeros), so every package carries it.
+   request into `release/generated` naming the grid commit. Keep the root
+   `dist-workspace.toml` rather than grid's copy in `cli/`: it pins current
+   runners and allows the hand edits to `release.yml`.
 2. After internal integration testing, push the tag `v<version>`, such as
-   `v2026.12.7-rc.1`, at the merged commit. The CLI takes its version from the
-   tag: each job of dist's workflow writes it into the crate in its checkout
-   (`.github/actions/stamp-cli-version`). The Python and npm packages still
-   carry the version they were generated with, so keep the two the same until
-   they read the tag too.
+   `v2026.12.7-rc.1` (no leading zeros), at the merged commit. Every package
+   takes its version from the tag: Python through setuptools-scm, npm from
+   package.json written before packing, Go from the module version, and the CLI
+   from the crate each job of dist's workflow stamps in its checkout
+   (`.github/actions/stamp-cli-version`).
 
 The tag push publishes:
 

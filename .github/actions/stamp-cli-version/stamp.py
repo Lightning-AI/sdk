@@ -1,9 +1,9 @@
 """Write the release tag's version into the CLI crate in this checkout.
 
-The crate's version appears in cli/Cargo.toml, in cli/Cargo.lock's entry for
-the crate, and in the user agent in cli/src/runtime/telemetry.rs. Each must
-hold the current version exactly once, or the stamp fails rather than release
-a binary that reports two versions.
+The crate's version appears in cli/Cargo.toml and in cli/Cargo.lock's entry for
+the crate; the CLI reads it back from CARGO_PKG_VERSION. Each must hold the
+current version exactly once, or the stamp fails rather than release a binary
+whose lockfile disagrees with its manifest.
 """
 
 import os
@@ -37,7 +37,6 @@ def main() -> int:
     edits = {
         cargo: (f'name = "lightning-cli"\nversion = "{current}"', f'name = "lightning-cli"\nversion = "{version}"'),
         Path("cli/Cargo.lock"): (f'name = "lightning-cli"\nversion = "{current}"', f'name = "lightning-cli"\nversion = "{version}"'),
-        Path("cli/src/runtime/telemetry.rs"): (f'"lightning-cli/{current} ', f'"lightning-cli/{version} '),
     }
     for path, (old, new) in edits.items():
         text = path.read_text()
