@@ -16,6 +16,14 @@
 //
 //! The saved login as a credential source: its access token, refreshed with its
 //! refresh token at the CLI's token endpoint shortly before it expires.
+//!
+//! A login has two parts, in the handwritten Python SDK's layout
+//! (`lightning_sdk/lightning_cloud/cli_login.py`), so a login either CLI saves
+//! works in the other. The login file holds its version, URL, storage, expiry
+//! times and grant. With `storage: file` it holds the tokens too; with
+//! `storage: keychain` they're a JSON string `{"version", "access_token",
+//! "refresh_token"}` in the OS keychain, under the OAuth client ID as the service
+//! and the login's URL as the account.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -44,8 +52,30 @@ struct SavedLogin {
     refresh_expires_at: f64,
     #[serde(default)]
     grant: serde_json::Value,
+    // A keychain login's tokens aren't in the file.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    access_token: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    refresh_token: String,
+}
+
+/// A keychain login's tokens, as the keychain entry holds them.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct KeychainTokens {
+    version: String,
     access_token: String,
     refresh_token: String,
+}
+
+/// The message for a login that can't be stored in the keychain.
+pub(crate) const NO_KEYCHAIN: &str = "No OS keychain is available to store the login. Run `lightning login --no-keychain` to keep it in a file only you can read.";
+
+const KEYCHAIN_READ_FAILED: &str = "Couldn't read the saved login from the OS keychain";
+const KEYCHAIN_READ_HINT: &str = "If the system asked to allow access, allow it, or run `lightning login --no-keychain` to keep the login in a file.";
+
+/// Whether this machine has a keychain a login can be stored in.
+pub(crate) fn keychain_available() -> bool {
+    keychain::available()
 }
 
 /// A login that was replaced or removed, whose refresh token should be revoked.
@@ -72,13 +102,16 @@ pub(crate) fn origin_of(base_url: &str) -> Option<String> {
 }
 
 /// Save the login a sign-in at `origin` was answered with, in place of any saved
-/// one. The replaced login, if it was for the same origin, is returned for revoking.
+/// one, with its tokens in `storage` (`keychain` or `file`). The replaced login, if
+/// it was for the same origin, is returned for revoking.
 pub(crate) fn save_signed_in(
     path: &Path,
     origin: &str,
     answer: &serde_json::Value,
+    storage: &str,
 ) -> Result<Option<Retired>> {
-    let Some(login) = answered_login(answer, origin.to_string(), serde_json::json!({}))? else {
+    let Some(login) = answered_login(answer, origin.to_string(), storage, serde_json::json!({}))?
+    else {
         return Err(Error::new(
             "LightningError",
             format!("{origin} answered the sign-in with a login this CLI can't read"),
@@ -94,26 +127,58 @@ pub(crate) fn save_signed_in(
         std::fs::create_dir_all(parent).map_err(failed)?;
     }
     let _lock = lock_login(path).map_err(failed)?;
-    let replaced = read_login(path, origin);
-    save_login(path, &login).map_err(failed)?;
+    let replaced = read_login(path, origin).unwrap_or_else(|e| {
+        eprintln!("{e}\nThe previous login couldn't be read to revoke it, so it stays usable until it expires.");
+        None
+    });
+    save_login(path, &login).map_err(|e| match e {
+        Saving::Keychain(_) => Error::new("LightningError", NO_KEYCHAIN),
+        Saving::File(e) => failed(e),
+    })?;
     Ok(replaced.map(|login| Retired {
         refresh_token: login.refresh_token,
     }))
 }
 
-/// Delete the saved login. It's returned for revoking if it was for `origin`.
+/// Delete the saved login and its keychain entry. It's returned for revoking if
+/// it was for `origin`.
 pub(crate) fn remove_saved(path: &Path, origin: &str) -> std::io::Result<Option<Retired>> {
     let _lock = match lock_login(path) {
         // No directory for the lock means no login either.
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         lock => lock?,
     };
-    let removed = read_login(path, origin);
-    match std::fs::remove_file(path) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
-        _ => Ok(removed.map(|login| Retired {
+    let removed = read_login(path, origin).unwrap_or_else(|e| {
+        eprintln!(
+            "{e}\nThe login couldn't be read to revoke it, so it stays usable until it expires."
+        );
+        None
+    });
+    forget(path).map(|()| {
+        removed.map(|login| Retired {
             refresh_token: login.refresh_token,
-        })),
+        })
+    })
+}
+
+/// Delete the login file, then the keychain entry it names.
+fn forget(path: &Path) -> std::io::Result<()> {
+    let metadata = read_metadata(path);
+    match std::fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    if let Some(metadata) = metadata {
+        forget_secrets(&metadata);
+    }
+    Ok(())
+}
+
+/// Delete the keychain entry a login file names, if its tokens are there.
+fn forget_secrets(metadata: &SavedLogin) {
+    if metadata.storage == "keychain" {
+        // Best effort, as in the handwritten SDK: the file no longer names the entry.
+        let _ = keychain::delete(&metadata.url);
     }
 }
 
@@ -134,7 +199,7 @@ pub(crate) async fn login_token_within(
     let Some(origin) = origin_of(&cfg.base_url) else {
         return Ok(None);
     };
-    let Some(login) = read_login(path, &origin) else {
+    let Some(login) = read_login(path, &origin)? else {
         return Ok(None);
     };
     if usable(&login, rejected, margin) {
@@ -149,7 +214,7 @@ pub(crate) async fn login_token_within(
             ),
         )
     })?;
-    let Some(login) = read_login(path, &origin) else {
+    let Some(login) = read_login(path, &origin)? else {
         return Ok(None);
     };
     if usable(&login, rejected, margin) {
@@ -164,7 +229,7 @@ pub(crate) async fn login_token_within(
 /// access and refresh tokens expire, in Unix seconds.
 #[allow(dead_code)]
 pub(crate) fn saved_login_times(cfg: &Config) -> Option<(String, f64, f64)> {
-    let login = read_login(&login_path()?, &origin_of(&cfg.base_url)?)?;
+    let login = read_login(&login_path()?, &origin_of(&cfg.base_url)?).ok()??;
     Some((
         login.storage,
         login.access_expires_at,
@@ -172,13 +237,52 @@ pub(crate) fn saved_login_times(cfg: &Config) -> Option<(String, f64, f64)> {
     ))
 }
 
-/// The file login saved for origin. Anything else, including a login this
-/// client can't read, gives none.
-fn read_login(path: &Path, origin: &str) -> Option<SavedLogin> {
-    let login: SavedLogin = serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()?;
-    let saved_here = login.storage == "file" && login.url.trim_end_matches('/') == origin;
-    (saved_here && !login.access_token.is_empty() && !login.refresh_token.is_empty())
-        .then_some(login)
+/// The login file as it is, whichever storage it names.
+fn read_metadata(path: &Path) -> Option<SavedLogin> {
+    serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
+}
+
+/// The login saved for origin, with its tokens from the file or the keychain.
+/// Anything else, including a login this client can't read, gives none. A
+/// keychain that fails to answer is an error, not a missing login: it may be
+/// locked, or the user may have refused this program access.
+fn read_login(path: &Path, origin: &str) -> Result<Option<SavedLogin>> {
+    let Some(mut login) = read_metadata(path) else {
+        return Ok(None);
+    };
+    if login.url.trim_end_matches('/') != origin {
+        return Ok(None);
+    }
+    match login.storage.as_str() {
+        "file" => {}
+        "keychain" => {
+            let secret = match keychain::read(&login.url) {
+                Ok(Some(secret)) => secret,
+                Ok(None) => return Ok(None),
+                Err(e) => {
+                    return Err(Error::new(
+                        "LightningError",
+                        format!("{KEYCHAIN_READ_FAILED}: {e}. {KEYCHAIN_READ_HINT}"),
+                    ))
+                }
+            };
+            let Ok(tokens) = serde_json::from_str::<KeychainTokens>(&secret) else {
+                return Ok(None);
+            };
+            if tokens.version.is_empty() {
+                return Ok(None);
+            }
+            if tokens.version != login.version {
+                // A save stopped between the keychain and the login file. The
+                // keychain holds the newer pair, so refresh with it to rewrite both.
+                login.access_expires_at = 0.0;
+            }
+            login.access_token = tokens.access_token;
+            login.refresh_token = tokens.refresh_token;
+        }
+        _ => return Ok(None),
+    }
+    Ok((!login.access_token.is_empty() && !login.refresh_token.is_empty()).then_some(login))
 }
 
 fn usable(login: &SavedLogin, rejected: Option<&str>, margin: f64) -> bool {
@@ -244,16 +348,14 @@ async fn refresh_login(
         return unrefreshed(login, rejected, &format!("{origin} answered {status}"));
     }
     if status == 400 && matches!(error, "invalid_grant" | "access_denied") {
-        if let Err(e) = std::fs::remove_file(path) {
-            if e.kind() != std::io::ErrorKind::NotFound {
-                return Err(Error::new(
-                    "LightningError",
-                    format!(
-                        "couldn't delete the refused login in {}: {e}",
-                        path.display()
-                    ),
-                ));
-            }
+        if let Err(e) = forget(path) {
+            return Err(Error::new(
+                "LightningError",
+                format!(
+                    "couldn't delete the refused login in {}: {e}",
+                    path.display()
+                ),
+            ));
         }
         let reason = field("error_description").unwrap_or(error);
         let mut refused = unauthenticated(&format!(
@@ -275,13 +377,17 @@ async fn refresh_login(
     } else {
         login.grant
     };
-    let Some(refreshed) = answered_login(&body, login.url, grant)? else {
+    let Some(refreshed) = answered_login(&body, login.url, &login.storage, grant)? else {
         return Err(Error::new(
             "LightningError",
             format!("{origin} answered the login refresh with a body this client can't read"),
         ));
     };
     save_login(path, &refreshed).map_err(|e| {
+        let e = match e {
+            Saving::Keychain(e) => format!("the OS keychain refused it: {e}"),
+            Saving::File(e) => e.to_string(),
+        };
         Error::new(
             "LightningError",
             format!(
@@ -293,10 +399,11 @@ async fn refresh_login(
     Ok(refreshed.access_token)
 }
 
-/// The file login a token endpoint answer gives, or None when a field is missing.
+/// The login a token endpoint answer gives, or None when a field is missing.
 fn answered_login(
     body: &serde_json::Value,
     url: String,
+    storage: &str,
     grant: serde_json::Value,
 ) -> Result<Option<SavedLogin>> {
     let field = |name: &str| {
@@ -317,7 +424,7 @@ fn answered_login(
     Ok(Some(SavedLogin {
         version: random_hex()?,
         url,
-        storage: "file".to_string(),
+        storage: storage.to_string(),
         access_expires_at: now() + expires_in,
         refresh_expires_at,
         grant,
@@ -337,7 +444,48 @@ fn unrefreshed(login: SavedLogin, rejected: Option<&str>, reason: &str) -> Resul
     ))
 }
 
-fn save_login(path: &Path, login: &SavedLogin) -> std::io::Result<()> {
+/// Why a login couldn't be saved.
+enum Saving {
+    Keychain(String),
+    File(std::io::Error),
+}
+
+/// Save a login, its tokens first: in the keychain, then the file, which is the
+/// order that makes a save stopped between them look like an expired login rather
+/// than a lost one. A login that replaces one saved elsewhere deletes that one's
+/// keychain entry.
+fn save_login(path: &Path, login: &SavedLogin) -> std::result::Result<(), Saving> {
+    if let Some(previous) = read_metadata(path) {
+        if (previous.url.as_str(), previous.storage.as_str())
+            != (login.url.as_str(), login.storage.as_str())
+        {
+            forget_secrets(&previous);
+        }
+    }
+    if login.storage != "keychain" {
+        return write_login_file(path, login).map_err(Saving::File);
+    }
+    let tokens = KeychainTokens {
+        version: login.version.clone(),
+        access_token: login.access_token.clone(),
+        refresh_token: login.refresh_token.clone(),
+    };
+    let secret = serde_json::to_string(&tokens).map_err(|e| Saving::Keychain(e.to_string()))?;
+    keychain::write(&login.url, &secret).map_err(Saving::Keychain)?;
+    let metadata = SavedLogin {
+        version: login.version.clone(),
+        url: login.url.clone(),
+        storage: login.storage.clone(),
+        access_expires_at: login.access_expires_at,
+        refresh_expires_at: login.refresh_expires_at,
+        grant: login.grant.clone(),
+        access_token: String::new(),
+        refresh_token: String::new(),
+    };
+    write_login_file(path, &metadata).map_err(Saving::File)
+}
+
+fn write_login_file(path: &Path, login: &SavedLogin) -> std::io::Result<()> {
     let data = serde_json::to_vec(login).map_err(std::io::Error::other)?;
     let name = path
         .file_name()
@@ -462,4 +610,189 @@ fn digits(text: &str, from: usize, to: usize) -> Option<i64> {
         .all(|byte| byte.is_ascii_digit())
         .then(|| part.parse().ok())
         .flatten()
+}
+
+/// The OS keychain: macOS Keychain, Windows Credential Manager, or the Secret
+/// Service on Linux, each read and written as Python's `keyring` package does, so
+/// the entries the handwritten CLI saves are found here and the reverse.
+#[cfg(not(feature = "litgen-test-keychain"))]
+mod keychain {
+    use keyring::{Entry, Error as KeyringError};
+
+    /// The service every entry is saved under: the OAuth client ID.
+    const SERVICE: &str = super::LOGIN_CLIENT_ID;
+
+    fn failed(e: KeyringError) -> String {
+        e.to_string()
+    }
+
+    /// Whether a keychain is there to save in. macOS and Windows always have one.
+    /// On Linux it's the Secret Service on the session bus, which a server or a
+    /// container usually lacks.
+    pub(super) fn available() -> bool {
+        #[cfg(any(target_os = "macos", windows))]
+        return true;
+        #[cfg(target_os = "linux")]
+        return match Entry::new(SERVICE, "keychain-availability")
+            .and_then(|entry| entry.get_password())
+        {
+            Err(KeyringError::PlatformFailure(_) | KeyringError::NoStorageAccess(_)) => false,
+            _ => true,
+        };
+        #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
+        return false;
+    }
+
+    /// The secret saved for `account`, or None when there's none.
+    #[cfg(not(windows))]
+    pub(super) fn read(account: &str) -> Result<Option<String>, String> {
+        match Entry::new(SERVICE, account).and_then(|entry| entry.get_password()) {
+            Ok(secret) => Ok(Some(secret)),
+            Err(KeyringError::NoEntry) => Ok(None),
+            Err(e) => Err(failed(e)),
+        }
+    }
+
+    #[cfg(not(windows))]
+    pub(super) fn write(account: &str, secret: &str) -> Result<(), String> {
+        Entry::new(SERVICE, account)
+            .and_then(|entry| entry.set_password(secret))
+            .map_err(failed)
+    }
+
+    #[cfg(not(windows))]
+    pub(super) fn delete(account: &str) -> Result<(), String> {
+        match Entry::new(SERVICE, account).and_then(|entry| entry.delete_credential()) {
+            Ok(()) | Err(KeyringError::NoEntry) => Ok(()),
+            Err(e) => Err(failed(e)),
+        }
+    }
+
+    // Python's keyring names a Windows credential by the service alone, with the
+    // account as its user name, and moves one for another account to
+    // `<account>@<service>` when it saves over it (keyring.backends.Windows).
+
+    #[cfg(windows)]
+    fn entry(target: &str, account: &str) -> Result<Entry, String> {
+        Entry::new_with_target(target, SERVICE, account).map_err(failed)
+    }
+
+    /// The user name of the credential named `target`, or None when there's none.
+    #[cfg(windows)]
+    fn user_of(target: &str) -> Result<Option<String>, String> {
+        match entry(target, SERVICE)?.get_attributes() {
+            Ok(attributes) => Ok(Some(
+                attributes.get("username").cloned().unwrap_or_default(),
+            )),
+            Err(KeyringError::NoEntry) => Ok(None),
+            Err(e) => Err(failed(e)),
+        }
+    }
+
+    #[cfg(windows)]
+    pub(super) fn read(account: &str) -> Result<Option<String>, String> {
+        let target = if user_of(SERVICE)?.as_deref() == Some(account) {
+            SERVICE.to_string()
+        } else {
+            format!("{account}@{SERVICE}")
+        };
+        match entry(&target, account)?.get_password() {
+            Ok(secret) => Ok(Some(secret)),
+            Err(KeyringError::NoEntry) => Ok(None),
+            Err(e) => Err(failed(e)),
+        }
+    }
+
+    #[cfg(windows)]
+    pub(super) fn write(account: &str, secret: &str) -> Result<(), String> {
+        if let Some(user) = user_of(SERVICE)? {
+            let existing = entry(SERVICE, &user)?.get_password().map_err(failed)?;
+            entry(&format!("{user}@{SERVICE}"), &user)?
+                .set_password(&existing)
+                .map_err(failed)?;
+        }
+        entry(SERVICE, account)?
+            .set_password(secret)
+            .map_err(failed)
+    }
+
+    #[cfg(windows)]
+    pub(super) fn delete(account: &str) -> Result<(), String> {
+        for target in [SERVICE.to_string(), format!("{account}@{SERVICE}")] {
+            if user_of(&target)?.as_deref() == Some(account) {
+                match entry(&target, account)?.delete_credential() {
+                    Ok(()) | Err(KeyringError::NoEntry) => {}
+                    Err(e) => return Err(failed(e)),
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// For litgen's tests: entries in `$LITGEN_TEST_KEYCHAIN_DIR/keychain.json`, as
+/// `[{"service", "account", "password"}]`, instead of the OS keychain. Without the
+/// variable there's no keychain.
+#[cfg(feature = "litgen-test-keychain")]
+mod keychain {
+    use std::path::PathBuf;
+
+    // The OS keychain stays a dependency in the test build.
+    use keyring as _;
+
+    #[derive(serde::Serialize, serde::Deserialize)]
+    struct Item {
+        service: String,
+        account: String,
+        password: String,
+    }
+
+    fn store() -> Option<PathBuf> {
+        std::env::var_os("LITGEN_TEST_KEYCHAIN_DIR")
+            .filter(|dir| !dir.is_empty())
+            .map(|dir| PathBuf::from(dir).join("keychain.json"))
+    }
+
+    fn items() -> Result<Vec<Item>, String> {
+        let path = store().ok_or("no keychain")?;
+        match std::fs::read_to_string(&path) {
+            Ok(text) => serde_json::from_str(&text).map_err(|e| e.to_string()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
+    fn save(items: &[Item]) -> Result<(), String> {
+        let path = store().ok_or("no keychain")?;
+        std::fs::write(path, serde_json::to_vec(items).map_err(|e| e.to_string())?)
+            .map_err(|e| e.to_string())
+    }
+
+    pub(super) fn available() -> bool {
+        store().is_some()
+    }
+
+    pub(super) fn read(account: &str) -> Result<Option<String>, String> {
+        Ok(items()?
+            .into_iter()
+            .find(|item| item.service == super::LOGIN_CLIENT_ID && item.account == account)
+            .map(|item| item.password))
+    }
+
+    pub(super) fn write(account: &str, secret: &str) -> Result<(), String> {
+        let mut items = items()?;
+        items.retain(|item| item.service != super::LOGIN_CLIENT_ID || item.account != account);
+        items.push(Item {
+            service: super::LOGIN_CLIENT_ID.to_string(),
+            account: account.to_string(),
+            password: secret.to_string(),
+        });
+        save(&items)
+    }
+
+    pub(super) fn delete(account: &str) -> Result<(), String> {
+        let mut items = items()?;
+        items.retain(|item| item.service != super::LOGIN_CLIENT_ID || item.account != account);
+        save(&items)
+    }
 }

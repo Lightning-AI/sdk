@@ -723,7 +723,7 @@ pub(crate) async fn resolve_parent_owned(
     override_name: Option<&str>,
     owners: &[(&str, &str)],
 ) -> Result<String> {
-    let name = project_id(cfg, override_name)?;
+    let name = parent_name(cfg, override_name)?;
     crate::commands::teamspace::resolve_name_id_owned(tr, cfg, &name, owners).await
 }
 
@@ -733,8 +733,22 @@ pub(crate) async fn resolve_parent(
     cfg: &Config,
     override_name: Option<&str>,
 ) -> Result<String> {
-    let name = project_id(cfg, override_name)?;
+    let name = parent_name(cfg, override_name)?;
     crate::commands::teamspace::resolve_name_id(tr, cfg, &name).await
+}
+
+/// The parent's name: the flag, then the configured one, then the
+/// parent's current one from the config's teamspace.name.
+#[allow(dead_code)]
+fn parent_name(cfg: &Config, override_name: Option<&str>) -> Result<String> {
+    project_id(cfg, override_name).or_else(|_| {
+        crate::runtime::config::config_value("teamspace.name")
+            .filter(|name| !name.is_empty())
+            .ok_or_else(|| crate::runtime::errors::Error::new(
+                "InvalidArgumentError",
+                "no teamspace configured: pass --teamspace, set LIGHTNING_TEAMSPACE, or set teamspace.name in ~/.lightning/config.yaml",
+            ))
+    })
 }
 
 fn require_id(value: &serde_json::Value) -> Result<String> {

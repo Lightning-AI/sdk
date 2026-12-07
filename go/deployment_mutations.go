@@ -753,7 +753,7 @@ func (c *deploymentMutations) DeleteEnv(ctx context.Context, key string) error {
 	if match := regexp.MustCompile("^[A-Za-z_][A-Za-z0-9_]*$").FindStringIndex(key); match == nil || match[0] != 0 || match[1] != len(key) {
 		return fmt.Errorf("%w: %s", ErrInvalidArgument, "Environment variable names must start with a letter or underscore and contain only letters, numbers, and underscores.")
 	}
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Deployment.DeleteEnv", []string{"basic-site", "deployments"}, []string{"deployments"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Deployment.DeleteEnv", []string{"deployments"}, []string{"deployments"}); err != nil {
 		return err
 	}
 	current, err := func() (*Deployment, error) {
@@ -925,7 +925,7 @@ func (c *deploymentMutations) DeleteEnv(ctx context.Context, key string) error {
 //
 //   - key: The variable the secret was put in.
 func (c *deploymentMutations) DeleteSecret(ctx context.Context, key string) error {
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Deployment.DeleteSecret", []string{"basic-site", "deployments"}, []string{"deployments"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Deployment.DeleteSecret", []string{"deployments"}, []string{"deployments"}); err != nil {
 		return err
 	}
 	current, err := func() (*Deployment, error) {
@@ -1102,7 +1102,7 @@ func (c *deploymentMutations) SetEnv(ctx context.Context, newEnv map[string]stri
 			return fmt.Errorf("%w: %s", ErrInvalidArgument, "Environment variable names must start with a letter or underscore and contain only letters, numbers, and underscores.")
 		}
 	}
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Deployment.SetEnv", []string{"basic-site", "deployments"}, []string{"deployments"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Deployment.SetEnv", []string{"deployments"}, []string{"deployments"}); err != nil {
 		return err
 	}
 	current, err := func() (*Deployment, error) {
@@ -1281,7 +1281,7 @@ func (c *deploymentMutations) Start(ctx context.Context, options ...DeploymentSt
 	_ = minReplicas
 	var maxReplicas *int64
 	_ = maxReplicas
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Deployment.Start", []string{"basic-site", "deployments"}, []string{"deployments"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Deployment.Start", []string{"deployments"}, []string{"deployments"}); err != nil {
 		return err
 	}
 	current, err := func() (*Deployment, error) {
@@ -1452,7 +1452,7 @@ func (c *deploymentMutations) Start(ctx context.Context, options ...DeploymentSt
 
 // Stop Stop every replica and block the deployment's traffic, waiting until no replica is left.
 func (c *deploymentMutations) Stop(ctx context.Context) error {
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Deployment.Stop", []string{"basic-site", "deployments"}, []string{"deployments"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Deployment.Stop", []string{"deployments"}, []string{"deployments"}); err != nil {
 		return err
 	}
 	current, err := func() (*Deployment, error) {
@@ -1666,7 +1666,7 @@ func (c *deploymentMutations) Update(ctx context.Context, options ...DeploymentU
 			}
 		}
 	}
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Deployment.Update", []string{"basic-site", "deployments"}, []string{"deployments"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Deployment.Update", []string{"deployments"}, []string{"deployments"}); err != nil {
 		return err
 	}
 	current, err := func() (*Deployment, error) {

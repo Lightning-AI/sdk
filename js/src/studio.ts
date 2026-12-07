@@ -333,9 +333,9 @@ export class Studio {
         };
       }
     ).svc.transport.checkLockdown("Studio.run", [
-      ["basic-site", "studios"],
+      ["studios"],
       ["studio-commands"],
-      ["basic-site", "studio-commands"],
+      ["studio-commands"],
     ]);
     const instanceRecipeTransport = (
       this as unknown as { svc: { transport: Transport } }
@@ -491,9 +491,9 @@ export class Studio {
         };
       }
     ).svc.transport.checkLockdown("Studio.runAndDetach", [
-      ["basic-site", "studios"],
+      ["studios"],
       ["studio-commands"],
-      ["basic-site", "studio-commands"],
+      ["studio-commands"],
     ]);
     const instanceRecipeTransport = (
       this as unknown as { svc: { transport: Transport } }
@@ -658,9 +658,9 @@ export class Studio {
         };
       }
     ).svc.transport.checkLockdown("Studio.runWithExitCode", [
-      ["basic-site", "studios"],
+      ["studios"],
       ["studio-commands"],
-      ["basic-site", "studio-commands"],
+      ["studio-commands"],
     ]);
     const instanceRecipeTransport = (
       this as unknown as { svc: { transport: Transport } }
@@ -2264,9 +2264,9 @@ export class Studio {
     ).svc.transport.checkLockdown("Studio.duplicate", [
       ["teamspace-lookup"],
       [],
-      ["basic-site", "studios"],
       ["studios"],
-      ["basic-site", "studios"],
+      ["studios"],
+      ["studios"],
     ]);
     const sourceMembershipResponseRecipeTransport = (
       this as unknown as { svc: { transport: Transport } }
@@ -2821,7 +2821,7 @@ export class Studio {
         };
       }
     ).svc.transport.checkLockdown("Studio.start", [
-      ["basic-site", "studios"],
+      ["studios"],
       ["basic-site"],
     ]);
     const currentRecipeTransport = (
@@ -3663,10 +3663,7 @@ export class Studio {
           };
         };
       }
-    ).svc.transport.checkLockdown("Studio.stop", [
-      ["basic-site", "studios"],
-      ["studios"],
-    ]);
+    ).svc.transport.checkLockdown("Studio.stop", [["studios"], ["studios"]]);
     const currentRecipeTransport = (
       this as unknown as { svc: { transport: Transport } }
     ).svc.transport;
@@ -3790,7 +3787,7 @@ export class Studio {
         };
       }
     ).svc.transport.checkLockdown("Studio.switchMachine", [
-      ["basic-site", "studios"],
+      ["studios"],
       ["studio-switching"],
       ["studio-switching"],
     ]);
@@ -4131,7 +4128,7 @@ export class Studio {
         };
       }
     ).svc.transport.checkLockdown("Studio.deleteEnv", [
-      ["basic-site", "studios"],
+      ["studios"],
       ["studio-plugin-selection"],
     ]);
     const currentRecipeTransport = (
@@ -4454,7 +4451,7 @@ export class Studio {
         };
       }
     ).svc.transport.checkLockdown("Studio.rename", [
-      ["basic-site", "studios"],
+      ["studios"],
       ["studio-plugin-selection"],
     ]);
     const currentRecipeTransport = (
@@ -4745,7 +4742,7 @@ export class Studio {
       }
     ).svc.transport.checkLockdown("Studio.setAutoShutdown", [
       ["studio-sleep-config"],
-      ["basic-site", "studios"],
+      ["studios"],
     ]);
     const updatedRecipeTransport = (
       this as unknown as { svc: { transport: Transport } }
@@ -4813,7 +4810,7 @@ export class Studio {
       }
     ).svc.transport.checkLockdown("Studio.setAutoShutdownTime", [
       ["studio-sleep-config"],
-      ["basic-site", "studios"],
+      ["studios"],
     ]);
     const updatedRecipeTransport = (
       this as unknown as { svc: { transport: Transport } }
@@ -4880,7 +4877,7 @@ export class Studio {
       }
     ).svc.transport.checkLockdown("Studio.setAutoSleep", [
       ["studio-sleep-config"],
-      ["basic-site", "studios"],
+      ["studios"],
     ]);
     const updatedRecipeTransport = (
       this as unknown as { svc: { transport: Transport } }
@@ -4947,7 +4944,7 @@ export class Studio {
       }
     ).svc.transport.checkLockdown("Studio.setAutoSleepTime", [
       ["studio-sleep-config"],
-      ["basic-site", "studios"],
+      ["studios"],
     ]);
     const updatedRecipeTransport = (
       this as unknown as { svc: { transport: Transport } }
@@ -5035,7 +5032,7 @@ export class Studio {
         };
       }
     ).svc.transport.checkLockdown("Studio.setEnv", [
-      ["basic-site", "studios"],
+      ["studios"],
       ["studio-plugin-selection"],
     ]);
     const currentRecipeTransport = (

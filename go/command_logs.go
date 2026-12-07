@@ -43,7 +43,7 @@ func (c *commandLogs) Logs(ctx context.Context, options ...CommandLogsOptions) (
 	}
 	var query *string = o.Query
 	var severity *string = o.Severity
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Command.Logs", []string{"sandboxes"}, []string{"basic-site", "job-logs"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Command.Logs", []string{"sandboxes"}, []string{"job-logs"}); err != nil {
 		return nil, err
 	}
 	sandbox, err := GetSandbox(ctx, runtime.StringValue(runtime.AtPath(c.resource.data, []string{"sandbox_id"})))

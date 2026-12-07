@@ -40,7 +40,7 @@ func (c *studioMutations) DeleteEnv(ctx context.Context, key string) error {
 	if match := regexp.MustCompile("^[A-Za-z_][A-Za-z0-9_]*$").FindStringIndex(key); match == nil || match[0] != 0 || match[1] != len(key) {
 		return fmt.Errorf("%w: %s", ErrInvalidArgument, "Environment variable names must start with a letter or underscore and contain only letters, numbers, and underscores.")
 	}
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.DeleteEnv", []string{"basic-site", "studios"}, []string{"studio-plugin-selection"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.DeleteEnv", []string{"studios"}, []string{"studio-plugin-selection"}); err != nil {
 		return err
 	}
 	current, err := func() (*Studio, error) {
@@ -179,7 +179,7 @@ func (c *studioMutations) DeleteEnv(ctx context.Context, key string) error {
 //
 //   - newName: The new display name for the Studio.
 func (c *studioMutations) Rename(ctx context.Context, newName string) error {
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.Rename", []string{"basic-site", "studios"}, []string{"studio-plugin-selection"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.Rename", []string{"studios"}, []string{"studio-plugin-selection"}); err != nil {
 		return err
 	}
 	current, err := func() (*Studio, error) {
@@ -288,7 +288,7 @@ func (c *studioMutations) Rename(ctx context.Context, newName string) error {
 //
 // Deprecated: Studio.auto_shutdown is deprecated. Use Studio.auto_sleep instead.
 func (c *studioMutations) SetAutoShutdown(ctx context.Context, enabled bool) error {
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.SetAutoShutdown", []string{"studio-sleep-config"}, []string{"basic-site", "studios"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.SetAutoShutdown", []string{"studio-sleep-config"}, []string{"studios"}); err != nil {
 		return err
 	}
 	if _, err := func() (map[string]any, error) {
@@ -330,7 +330,7 @@ func (c *studioMutations) SetAutoShutdown(ctx context.Context, enabled bool) err
 //
 // Deprecated: Studio.auto_shutdown_time is deprecated. Use Studio.auto_sleep_time instead.
 func (c *studioMutations) SetAutoShutdownTime(ctx context.Context, seconds int32) error {
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.SetAutoShutdownTime", []string{"studio-sleep-config"}, []string{"basic-site", "studios"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.SetAutoShutdownTime", []string{"studio-sleep-config"}, []string{"studios"}); err != nil {
 		return err
 	}
 	if _, err := func() (map[string]any, error) {
@@ -370,7 +370,7 @@ func (c *studioMutations) SetAutoShutdownTime(ctx context.Context, seconds int32
 //
 //   - enabled: Whether the Studio stops automatically after its idle timeout.
 func (c *studioMutations) SetAutoSleep(ctx context.Context, enabled bool) error {
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.SetAutoSleep", []string{"studio-sleep-config"}, []string{"basic-site", "studios"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.SetAutoSleep", []string{"studio-sleep-config"}, []string{"studios"}); err != nil {
 		return err
 	}
 	if _, err := func() (map[string]any, error) {
@@ -410,7 +410,7 @@ func (c *studioMutations) SetAutoSleep(ctx context.Context, enabled bool) error 
 //
 //   - seconds: Idle time, in seconds, before the Studio stops automatically.
 func (c *studioMutations) SetAutoSleepTime(ctx context.Context, seconds int32) error {
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.SetAutoSleepTime", []string{"studio-sleep-config"}, []string{"basic-site", "studios"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.SetAutoSleepTime", []string{"studio-sleep-config"}, []string{"studios"}); err != nil {
 		return err
 	}
 	if _, err := func() (map[string]any, error) {
@@ -468,7 +468,7 @@ func (c *studioMutations) SetEnv(ctx context.Context, newEnv map[string]string, 
 			return fmt.Errorf("%w: %s", ErrInvalidArgument, "Environment variable names must start with a letter or underscore and contain only letters, numbers, and underscores.")
 		}
 	}
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.SetEnv", []string{"basic-site", "studios"}, []string{"studio-plugin-selection"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.SetEnv", []string{"studios"}, []string{"studio-plugin-selection"}); err != nil {
 		return err
 	}
 	current, err := func() (*Studio, error) {

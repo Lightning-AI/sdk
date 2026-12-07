@@ -230,8 +230,8 @@ export class Teamspace {
         };
       }
     ).svc.transport.checkLockdown("Teamspace.bucketCredentials", [
-      ["basic-site", "rw-filesystem"],
-      ["basic-site", "project-filesystem"],
+      ["rw-filesystem"],
+      ["project-filesystem"],
     ]);
     const foundResponseRecipeTransport = (
       this as unknown as { svc: { transport: Transport } }
@@ -1248,7 +1248,7 @@ export class Teamspace {
         };
       }
     ).svc.transport.checkLockdown("Teamspace.deleteSecret", [
-      ["basic-site", "teamspace-secrets"],
+      ["teamspace-secrets"],
       ["teamspace-secrets-write"],
     ]);
     let existing: Secret | undefined;
@@ -1490,14 +1490,6 @@ export class Teamspace {
       const ids: string[] = [];
       {
         const { Organization: OwnerClass } = await import("./organization.js");
-        try {
-          ids.push(String((await OwnerClass.get({ name: ownerName })).id));
-        } catch (error) {
-          if (!(error instanceof NotFoundError)) throw error;
-        }
-      }
-      {
-        const { User: OwnerClass } = await import("./user.js");
         try {
           ids.push(String((await OwnerClass.get({ name: ownerName })).id));
         } catch (error) {

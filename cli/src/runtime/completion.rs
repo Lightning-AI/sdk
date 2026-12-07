@@ -21,9 +21,12 @@
 //! completion-specific annotations are not required for the common case.
 
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use clap_complete::Shell;
+
+use crate::runtime::errors::{Error, Result};
 
 const DEADLINE: Duration = Duration::from_millis(250);
 
@@ -51,30 +54,6 @@ struct CommandSpec {
 }
 
 const COMMANDS: &[CommandSpec] = &[
-    CommandSpec {
-        group: "agent",
-        aliases: &["agents"],
-        name: "get",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
     CommandSpec {
         group: "cloud-account",
         aliases: &["cloud-accounts"],
@@ -1877,6 +1856,16 @@ pub fn print(candidates: &[Candidate]) {
 /// Write a shell adapter that delegates every tab press to `__complete`.
 /// Elvish falls back to clap's static generator until it has an adapter here.
 pub fn write_shell_script(shell: Shell, bin: &str) -> bool {
+    match shell_script(shell, bin) {
+        Some(script) => {
+            print!("{script}");
+            true
+        }
+        None => false,
+    }
+}
+
+fn shell_script(shell: Shell, bin: &str) -> Option<String> {
     let script = match shell {
         Shell::Bash => {
             r#"__BIN___completion() {
@@ -1920,10 +1909,362 @@ complete -c __BIN__ -f -a '(__BIN___completion)'"#
     }
 }"#
         }
-        _ => return false,
+        _ => return None,
     };
-    print!("{}", script.replace("__BIN__", bin));
-    true
+    Some(script.replace("__BIN__", bin))
+}
+
+/// A shell `completion install` configures.
+#[derive(clap::ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InstallShell {
+    Bash,
+    Zsh,
+    Fish,
+}
+
+impl InstallShell {
+    fn name(self) -> &'static str {
+        match self {
+            InstallShell::Bash => "bash",
+            InstallShell::Zsh => "zsh",
+            InstallShell::Fish => "fish",
+        }
+    }
+
+    fn title(self) -> &'static str {
+        match self {
+            InstallShell::Bash => "Bash",
+            InstallShell::Zsh => "Zsh",
+            InstallShell::Fish => "Fish",
+        }
+    }
+
+    fn clap(self) -> Shell {
+        match self {
+            InstallShell::Bash => Shell::Bash,
+            InstallShell::Zsh => Shell::Zsh,
+            InstallShell::Fish => Shell::Fish,
+        }
+    }
+}
+
+// The layout is the handwritten Python CLI's (lightning_sdk/cli/completion.py): the
+// same script paths, rc files, block markers and backup name, so each CLI finds and
+// replaces what the other installed.
+struct Install {
+    shell: InstallShell,
+    script: PathBuf,
+    /// None for fish, which loads its completions directory itself.
+    rc: Option<PathBuf>,
+    start: String,
+    end: String,
+    bin: String,
+}
+
+impl Install {
+    fn new(shell: Option<InstallShell>, bin: &str) -> Result<Self> {
+        let shell = match shell {
+            Some(shell) => shell,
+            None => detect_shell().ok_or_else(|| {
+                Error::new(
+                    "InvalidArgumentError",
+                    "Could not detect a supported shell. Pass --shell bash, --shell zsh, or --shell fish.",
+                )
+            })?,
+        };
+        let home = home();
+        let config = env_path("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config"));
+        let script = match shell {
+            InstallShell::Fish => config
+                .join("fish")
+                .join("completions")
+                .join(format!("{bin}.fish")),
+            _ => config
+                .join(bin)
+                .join("completions")
+                .join(format!("{bin}.{}", shell.name())),
+        };
+        let rc = match shell {
+            InstallShell::Fish => None,
+            InstallShell::Zsh => Some(
+                env_path("ZDOTDIR")
+                    .unwrap_or_else(|| home.clone())
+                    .join(".zshrc"),
+            ),
+            InstallShell::Bash => Some(home.join(".bashrc")),
+        };
+        Ok(Self {
+            shell,
+            script,
+            rc,
+            start: format!("# >>> {bin} completion >>>"),
+            end: format!("# <<< {bin} completion <<<"),
+            bin: bin.to_string(),
+        })
+    }
+
+    /// The managed rc block, byte for byte the handwritten CLI's.
+    fn block(&self) -> String {
+        let (setup, source) = match self.shell {
+            InstallShell::Zsh => (
+                "autoload -Uz compinit\n(( $+functions[compdef] )) || compinit\n",
+                "source",
+            ),
+            _ => ("", "."),
+        };
+        // Placeholders, as `@NAME@`, since the file is a Go template and braces
+        // can't be escaped for format! here.
+        let block = r#"@START@
+@SETUP@_@BIN@_completion_file="${XDG_CONFIG_HOME:-${HOME}/.config}/@BIN@/completions/@BIN@.@SHELL@"
+if [ -r "${_@BIN@_completion_file}" ]; then
+  @SOURCE@ "${_@BIN@_completion_file}"
+fi
+unset _@BIN@_completion_file
+@END@
+"#;
+        block
+            .replace("@START@", &self.start)
+            .replace("@END@", &self.end)
+            .replace("@SETUP@", setup)
+            .replace("@SOURCE@", source)
+            .replace("@SHELL@", self.shell.name())
+            .replace("@BIN@", &self.bin)
+    }
+
+    fn rc_contents(&self, rc: &Path) -> Result<Option<String>> {
+        match std::fs::read_to_string(rc) {
+            Ok(contents) => Ok(Some(contents)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(io_error("read", rc, e)),
+        }
+    }
+
+    /// Refuse an rc file holding one marker without the other: rewriting it could
+    /// drop the user's own lines.
+    fn validate(&self, rc: &Path, contents: &str, action: &str) -> Result<()> {
+        if contents.contains(&self.start) != contents.contains(&self.end) {
+            return Err(Error::new(
+                "LightningError",
+                format!(
+                    "Incomplete {} completion block in {}; repair it before {action}.",
+                    display_name(&self.bin),
+                    rc.display()
+                ),
+            ));
+        }
+        Ok(())
+    }
+
+    fn backup(&self, rc: &Path) -> Result<()> {
+        let mut backup = rc.as_os_str().to_owned();
+        backup.push(format!(".{}.bak", self.bin));
+        std::fs::copy(rc, PathBuf::from(backup)).map_err(|e| io_error("back up", rc, e))?;
+        Ok(())
+    }
+}
+
+fn detect_shell() -> Option<InstallShell> {
+    let shell = std::env::var_os("SHELL")?;
+    match Path::new(&shell).file_name()?.to_str()? {
+        "bash" => Some(InstallShell::Bash),
+        "zsh" => Some(InstallShell::Zsh),
+        "fish" => Some(InstallShell::Fish),
+        _ => None,
+    }
+}
+
+fn env_path(name: &str) -> Option<PathBuf> {
+    std::env::var_os(name)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+}
+
+fn home() -> PathBuf {
+    env_path("HOME")
+        .or_else(|| env_path("USERPROFILE"))
+        .unwrap_or_default()
+}
+
+fn io_error(action: &str, path: &Path, e: std::io::Error) -> Error {
+    Error::new(
+        "LightningError",
+        format!("Couldn't {action} {}: {e}", path.display()),
+    )
+}
+
+/// `completion install`: write the script, then add a block that sources it to the
+/// shell's rc file, unless one is already there.
+pub fn install(shell: Option<InstallShell>, bin: &str) -> Result<()> {
+    let install = Install::new(shell, bin)?;
+    let rc = match &install.rc {
+        Some(rc) => {
+            let contents = install.rc_contents(rc)?;
+            if let Some(contents) = &contents {
+                install.validate(rc, contents, "installing")?;
+            }
+            Some((rc, contents))
+        }
+        None => None,
+    };
+
+    let script = shell_script(install.shell.clap(), bin).unwrap_or_default();
+    if let Some(dir) = install.script.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| io_error("create", dir, e))?;
+    }
+    std::fs::write(&install.script, script).map_err(|e| io_error("write", &install.script, e))?;
+
+    if let Some((rc, contents)) = &rc {
+        let existing = contents.as_deref().unwrap_or_default();
+        if !existing.contains(&install.start) {
+            if let Some(dir) = rc.parent() {
+                std::fs::create_dir_all(dir).map_err(|e| io_error("create", dir, e))?;
+            }
+            if contents.is_some() {
+                install.backup(rc)?;
+            }
+            let prefix = existing.trim_end_matches('\n');
+            let block = install.block();
+            let updated = if prefix.is_empty() {
+                block
+            } else {
+                format!("{prefix}\n\n{block}")
+            };
+            std::fs::write(rc, updated).map_err(|e| io_error("write", rc, e))?;
+        }
+    }
+
+    println!(
+        "Installed {} completion for {}.",
+        display_name(bin),
+        install.shell.title()
+    );
+    println!("Completion script: {}", install.script.display());
+    if let Some((rc, _)) = &rc {
+        println!("Shell configuration: {}", rc.display());
+    }
+    println!("Restart your shell with: exec {}", install.shell.name());
+    Ok(())
+}
+
+/// `completion status`: succeed when the script and the rc block are both in place.
+pub fn status(shell: Option<InstallShell>, bin: &str) -> Result<()> {
+    let install = Install::new(shell, bin)?;
+    let script = std::fs::read_to_string(&install.script).ok();
+    let rc_installed = match &install.rc {
+        Some(rc) => install
+            .rc_contents(rc)
+            .ok()
+            .flatten()
+            .is_some_and(|contents| {
+                contents.contains(&install.start) && contents.contains(&install.end)
+            }),
+        None => true,
+    };
+    let name = display_name(bin);
+    if let (Some(script), true) = (&script, rc_installed) {
+        // The handwritten CLI's script calls an entry point this CLI doesn't have, so
+        // completion stays broken until it's replaced.
+        if !script.contains("__complete") {
+            return Err(Error::new(
+                "LightningError",
+                format!(
+                    "{name} completion for {} was installed by another version of {bin}. Run `{bin} completion install` to replace it.",
+                    install.shell.name()
+                ),
+            ));
+        }
+        println!(
+            "{name} completion is installed for {}.",
+            install.shell.title()
+        );
+        println!("Completion script: {}", install.script.display());
+        if let Some(rc) = &install.rc {
+            println!("Shell configuration: {}", rc.display());
+        }
+        return Ok(());
+    }
+    let mut missing = Vec::new();
+    if script.is_none() {
+        missing.push(format!("completion script {}", install.script.display()));
+    }
+    if let (false, Some(rc)) = (rc_installed, &install.rc) {
+        missing.push(format!("managed block in {}", rc.display()));
+    }
+    Err(Error::new(
+        "LightningError",
+        format!(
+            "{name} completion is not installed for {}: missing {}",
+            install.shell.name(),
+            missing.join(", ")
+        ),
+    ))
+}
+
+/// `completion uninstall`: remove the script and the rc block.
+pub fn uninstall(shell: Option<InstallShell>, bin: &str) -> Result<()> {
+    let install = Install::new(shell, bin)?;
+    let mut rewrite = None;
+    if let Some(rc) = &install.rc {
+        if let Some(contents) = install.rc_contents(rc)? {
+            install.validate(rc, &contents, "uninstalling")?;
+            if let (Some(start), Some(end)) =
+                (contents.find(&install.start), contents.find(&install.end))
+            {
+                if end < start {
+                    return Err(Error::new(
+                        "LightningError",
+                        format!(
+                            "Incomplete {} completion block in {}; repair it before uninstalling.",
+                            display_name(bin),
+                            rc.display()
+                        ),
+                    ));
+                }
+                let mut start = start;
+                let mut end = end + install.end.len();
+                if contents[end..].starts_with('\n') {
+                    end += 1;
+                }
+                if contents[..start].ends_with('\n') {
+                    start -= 1;
+                }
+                rewrite = Some((rc, format!("{}{}", &contents[..start], &contents[end..])));
+            }
+        }
+    }
+    let mut changed = false;
+    if install.script.is_file() {
+        std::fs::remove_file(&install.script)
+            .map_err(|e| io_error("delete", &install.script, e))?;
+        changed = true;
+    }
+    if let Some((rc, contents)) = rewrite {
+        install.backup(rc)?;
+        std::fs::write(rc, contents).map_err(|e| io_error("write", rc, e))?;
+        changed = true;
+    }
+    let name = display_name(bin);
+    if changed {
+        println!(
+            "Uninstalled {name} completion for {}.",
+            install.shell.title()
+        );
+    } else {
+        println!(
+            "{name} completion was not installed for {}.",
+            install.shell.title()
+        );
+    }
+    Ok(())
+}
+
+/// The binary's name as the handwritten CLI prints it: `lightning` as "Lightning".
+fn display_name(bin: &str) -> String {
+    let mut chars = bin.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => String::new(),
+    }
 }
 
 fn groups(prefix: &str) -> Vec<Candidate> {
@@ -2065,8 +2406,11 @@ async fn lightning_ai_cloud_account_candidates(
 ) -> Option<Vec<Candidate>> {
     let _ = words;
     let cfg = crate::runtime::config::Config::load();
-    let parent_name =
-        crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace")).ok()?;
+    let parent_name = crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace"))
+        .ok()
+        .or_else(|| {
+            crate::runtime::config::config_value("teamspace.name").filter(|name| !name.is_empty())
+        })?;
     let tr =
         crate::runtime::transport::Transport::new_with_component(cfg.clone(), Some("completion/1"))
             .ok()?;
@@ -2096,8 +2440,11 @@ async fn lightning_ai_deployment_candidates(
 ) -> Option<Vec<Candidate>> {
     let _ = words;
     let cfg = crate::runtime::config::Config::load();
-    let parent_name =
-        crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace")).ok()?;
+    let parent_name = crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace"))
+        .ok()
+        .or_else(|| {
+            crate::runtime::config::config_value("teamspace.name").filter(|name| !name.is_empty())
+        })?;
     let tr =
         crate::runtime::transport::Transport::new_with_component(cfg.clone(), Some("completion/1"))
             .ok()?;
@@ -2116,8 +2463,11 @@ async fn lightning_ai_deployment_candidates(
 async fn lightning_ai_job_candidates(words: &[String], prefix: &str) -> Option<Vec<Candidate>> {
     let _ = words;
     let cfg = crate::runtime::config::Config::load();
-    let parent_name =
-        crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace")).ok()?;
+    let parent_name = crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace"))
+        .ok()
+        .or_else(|| {
+            crate::runtime::config::config_value("teamspace.name").filter(|name| !name.is_empty())
+        })?;
     let tr =
         crate::runtime::transport::Transport::new_with_component(cfg.clone(), Some("completion/1"))
             .ok()?;
@@ -2199,8 +2549,11 @@ async fn lightning_ai_sandbox_snapshot_candidates(
 async fn lightning_ai_secret_candidates(words: &[String], prefix: &str) -> Option<Vec<Candidate>> {
     let _ = words;
     let cfg = crate::runtime::config::Config::load();
-    let parent_name =
-        crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace")).ok()?;
+    let parent_name = crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace"))
+        .ok()
+        .or_else(|| {
+            crate::runtime::config::config_value("teamspace.name").filter(|name| !name.is_empty())
+        })?;
     let tr =
         crate::runtime::transport::Transport::new_with_component(cfg.clone(), Some("completion/1"))
             .ok()?;
@@ -2218,8 +2571,11 @@ async fn lightning_ai_secret_candidates(words: &[String], prefix: &str) -> Optio
 async fn lightning_ai_studio_candidates(words: &[String], prefix: &str) -> Option<Vec<Candidate>> {
     let _ = words;
     let cfg = crate::runtime::config::Config::load();
-    let parent_name =
-        crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace")).ok()?;
+    let parent_name = crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace"))
+        .ok()
+        .or_else(|| {
+            crate::runtime::config::config_value("teamspace.name").filter(|name| !name.is_empty())
+        })?;
     let tr =
         crate::runtime::transport::Transport::new_with_component(cfg.clone(), Some("completion/1"))
             .ok()?;

@@ -108,6 +108,10 @@ export async function loginToken(
 
 const LOGIN_TOKEN_COMMAND = ["lightning", "auth", "token"] as const;
 const LOGIN_ENV = "LIGHTNING_LOGIN_PATH";
+const KEYCHAIN_UNRUNNABLE =
+  "The saved login is in the OS keychain, which the TypeScript SDK reads through `lightning auth token`, and that couldn't be run";
+const KEYCHAIN_UNRUNNABLE_ADVICE =
+  "Install lightning, or run `lightning login --no-keychain` to keep the login in a file instead.";
 const OTHER_SOURCE_ENVS = new Set<string>([
   "LIGHTNING_AUTH_TOKEN_FILE",
   "LIGHTNING_AUTH_TOKEN",
@@ -174,10 +178,19 @@ async function keychainToken(
     ));
   } catch (error) {
     // A command that ran and failed has a numeric exit code; one that couldn't start or timed out doesn't.
-    const failed = error as { code?: unknown; stderr?: unknown };
-    if (typeof failed.code !== "number")
+    const failed = error as {
+      code?: unknown;
+      stderr?: unknown;
+      killed?: unknown;
+    };
+    if (failed.killed === true)
       throw new LightningError(
         `Couldn't run \`${command}\` for the saved login's token: ${errorMessage(error)}`,
+      );
+    // Most likely the program isn't installed.
+    if (typeof failed.code !== "number")
+      throw unauthenticated(
+        `${KEYCHAIN_UNRUNNABLE}: ${errorMessage(error)}. ${KEYCHAIN_UNRUNNABLE_ADVICE}`,
       );
     const reason =
       (typeof failed.stderr === "string" && failed.stderr.trim()) ||

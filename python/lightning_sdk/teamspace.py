@@ -322,14 +322,8 @@ class Teamspace:
             self._transport,
             "Teamspace.bucket_credentials",
             (
-                (
-                    "basic-site",
-                    "rw-filesystem",
-                ),
-                (
-                    "basic-site",
-                    "project-filesystem",
-                ),
+                ("rw-filesystem",),
+                ("project-filesystem",),
             ),
         )
         found_response_transport = self._transport
@@ -1498,10 +1492,7 @@ class Teamspace:
             self._transport,
             "Teamspace.delete_secret",
             (
-                (
-                    "basic-site",
-                    "teamspace-secrets",
-                ),
+                ("teamspace-secrets",),
                 ("teamspace-secrets-write",),
             ),
         )
@@ -1824,12 +1815,6 @@ class Teamspace:
 
             try:
                 ids.append(str(Organization(owner_name).id))
-            except NotFoundError:
-                pass
-            from lightning_sdk.user import User
-
-            try:
-                ids.append(str(User(owner_name).id))
             except NotFoundError:
                 pass
             if not ids:

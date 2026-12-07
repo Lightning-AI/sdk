@@ -19,9 +19,10 @@
 //! Login is an OAuth 2.0 authorization code grant with PKCE S256 (RFC 7636) for the
 //! public `lightning-cli` client. In a browser the code returns to a callback on
 //! 127.0.0.1. Without one (`--no-browser`, or none could be opened) the platform
-//! shows the code and the user pastes it back. The access and refresh tokens are
-//! saved in the login file the login credential source reads and refreshes
-//! (`login_source::login_path`).
+//! shows the code and the user pastes it back. The login is saved in the login
+//! file the login credential source reads and refreshes
+//! (`login_source::login_path`), with its tokens in the OS keychain, or with
+//! `--no-keychain` in the file.
 
 use std::io::{BufRead, Read, Write};
 use std::time::Duration;
@@ -37,7 +38,6 @@ const AUTHORIZE_PATH: &str = "/oidc/authorize";
 const TOKEN_PATH: &str = "/oidc/token";
 const REVOKE_PATH: &str = "/v1/auth/logout";
 const REVOCATION_PATH: &str = "/oidc/revoke";
-const NO_KEYCHAIN: &str = "No OS keychain is available to store the login. Run `lightning login --no-keychain` to keep it in a file only you can read.";
 const CALLBACK_PATH: &str = "/callback";
 const PASTE_REDIRECT_PATH: &str = "/cli-login";
 const SUCCESS_PATH: &str = "/cli-login-successful";
@@ -54,13 +54,18 @@ pub async fn login(no_browser: bool, no_keychain: bool) -> Result<()> {
         println!("{ENVIRONMENT_CREDENTIALS}");
         return Ok(());
     }
-    // The tokens go in the OS keychain only once this CLI can write it.
-    if !no_keychain {
-        return Err(Error::new("LightningError", NO_KEYCHAIN));
-    }
+    // Checked before the browser opens, so a login isn't made that can't be kept.
+    let storage = if no_keychain {
+        "file"
+    } else if login_source::keychain_available() {
+        "keychain"
+    } else {
+        return Err(Error::new("LightningError", login_source::NO_KEYCHAIN));
+    };
     // Always start a fresh session: a saved one may have expired.
     clear_credentials()?;
-    let session = Session::new(&Config::load())?;
+    let mut session = Session::new(&Config::load())?;
+    session.storage = storage;
     let token = if no_browser {
         session.paste_login(&mut std::io::stdin().lock()).await?
     } else {
@@ -106,6 +111,8 @@ pub async fn logout() -> Result<()> {
 struct Session {
     origin: String,
     client: reqwest::Client,
+    /// Where the login's tokens are kept: `keychain` or `file`.
+    storage: &'static str,
 }
 
 /// Why the token endpoint returned no session.
@@ -127,6 +134,7 @@ impl Session {
         Ok(Self {
             origin: cfg.base_url.trim_end_matches('/').to_string(),
             client,
+            storage: "file",
         })
     }
 
@@ -146,7 +154,7 @@ impl Session {
             .ok_or_else(|| Error::new("LightningError", "no home directory for the login file"))?;
         let origin = login_source::origin_of(&self.origin)
             .ok_or_else(|| Error::new("LightningError", format!("{} is not a URL", self.origin)))?;
-        match login_source::save_signed_in(&path, &origin, token) {
+        match login_source::save_signed_in(&path, &origin, token, self.storage) {
             Ok(Some(replaced)) => {
                 if !self.revoke(&replaced.refresh_token).await {
                     eprintln!("The previous login couldn't be revoked, so it stays usable until it expires.");
@@ -208,7 +216,7 @@ impl Session {
             ("code", code),
             ("code_verifier", verifier),
             ("redirect_uri", redirect_uri),
-            ("storage", "file"),
+            ("storage", self.storage),
         ]);
         let response = self
             .client

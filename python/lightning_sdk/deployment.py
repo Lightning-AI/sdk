@@ -1504,10 +1504,7 @@ class Deployment:
             self._transport,
             "Deployment.delete_env",
             (
-                (
-                    "basic-site",
-                    "deployments",
-                ),
+                ("deployments",),
                 ("deployments",),
             ),
         )
@@ -1687,10 +1684,7 @@ class Deployment:
             self._transport,
             "Deployment.delete_secret",
             (
-                (
-                    "basic-site",
-                    "deployments",
-                ),
+                ("deployments",),
                 ("deployments",),
             ),
         )
@@ -1875,10 +1869,7 @@ class Deployment:
             self._transport,
             "Deployment.set_env",
             (
-                (
-                    "basic-site",
-                    "deployments",
-                ),
+                ("deployments",),
                 ("deployments",),
             ),
         )
@@ -2052,10 +2043,7 @@ class Deployment:
             self._transport,
             "Deployment.start",
             (
-                (
-                    "basic-site",
-                    "deployments",
-                ),
+                ("deployments",),
                 ("deployments",),
             ),
         )
@@ -2234,10 +2222,7 @@ class Deployment:
             self._transport,
             "Deployment.stop",
             (
-                (
-                    "basic-site",
-                    "deployments",
-                ),
+                ("deployments",),
                 ("deployments",),
             ),
         )
@@ -2465,10 +2450,7 @@ class Deployment:
             self._transport,
             "Deployment.update",
             (
-                (
-                    "basic-site",
-                    "deployments",
-                ),
+                ("deployments",),
                 ("deployments",),
             ),
         )

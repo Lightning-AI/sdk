@@ -285,11 +285,6 @@ func GetTeamspace(ctx context.Context, name string, opts ...TeamspaceOptions) (*
 			} else if !errors.Is(lookupErr, ErrNotFound) {
 				return nil, lookupErr
 			}
-			if owner, lookupErr := GetUser(ctx, ownerName); lookupErr == nil {
-				ids = append(ids, owner.ID())
-			} else if !errors.Is(lookupErr, ErrNotFound) {
-				return nil, lookupErr
-			}
 			if len(ids) == 0 {
 				return nil, &runtime.Error{Class: "NotFoundError", Message: "no owner named " + ownerName}
 			}

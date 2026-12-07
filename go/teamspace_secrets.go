@@ -36,7 +36,7 @@ func (c *teamspaceSecrets) DeleteSecret(ctx context.Context, key string) error {
 	if match := regexp.MustCompile("^[A-Za-z_][A-Za-z0-9_]*$").FindStringIndex(key); match == nil || match[0] != 0 || match[1] != len(key) {
 		return fmt.Errorf("%w: %s", ErrInvalidArgument, "Secret keys must only contain alphanumeric characters and underscores and not begin with a number.")
 	}
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Teamspace.DeleteSecret", []string{"basic-site", "teamspace-secrets"}, []string{"teamspace-secrets-write"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Teamspace.DeleteSecret", []string{"teamspace-secrets"}, []string{"teamspace-secrets-write"}); err != nil {
 		return err
 	}
 	var existing *Secret

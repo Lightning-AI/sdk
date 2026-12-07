@@ -38,7 +38,7 @@ type studioCommands struct {
 //
 //   - commands: The shell commands to run in sequence.
 func (c *studioCommands) Run(ctx context.Context, commands ...string) (string, error) {
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.Run", []string{"basic-site", "studios"}, []string{"studio-commands"}, []string{"basic-site", "studio-commands"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.Run", []string{"studios"}, []string{"studio-commands"}, []string{"studio-commands"}); err != nil {
 		return "", err
 	}
 	instance, err := func() (map[string]any, error) {
@@ -187,7 +187,7 @@ func (c *studioCommands) RunAndDetach(ctx context.Context, commands []string, op
 	if float64(checkInterval) > float64(timeout) {
 		return "", 0, fmt.Errorf("%w: %s", ErrInvalidArgument, "check_interval must be less than timeout")
 	}
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.RunAndDetach", []string{"basic-site", "studios"}, []string{"studio-commands"}, []string{"basic-site", "studio-commands"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.RunAndDetach", []string{"studios"}, []string{"studio-commands"}, []string{"studio-commands"}); err != nil {
 		return "", 0, err
 	}
 	instance, err := func() (map[string]any, error) {
@@ -327,7 +327,7 @@ func (c *studioCommands) RunAndDetach(ctx context.Context, commands []string, op
 //
 //   - commands: The shell commands to run in sequence.
 func (c *studioCommands) RunWithExitCode(ctx context.Context, commands ...string) (string, int, error) {
-	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.RunWithExitCode", []string{"basic-site", "studios"}, []string{"studio-commands"}, []string{"basic-site", "studio-commands"}); err != nil {
+	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.RunWithExitCode", []string{"studios"}, []string{"studio-commands"}, []string{"studio-commands"}); err != nil {
 		return "", 0, err
 	}
 	instance, err := func() (map[string]any, error) {

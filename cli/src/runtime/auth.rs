@@ -99,11 +99,11 @@ pub async fn whoami(as_json: bool) -> Result<()> {
 }
 
 const STATUS_NOT_SIGNED_IN: &str = "You are not logged in. Run `lightning login`.";
-const STATUS_PATH: &str = "/v1/auth/whoami";
+const STATUS_PATH: &str = "/v1/auth/user";
 const STATUS_FIELDS: &[(&str, &str, &str, &[(&str, &str)], Option<&str>, bool)] = &[
     ("User", "username", "", &[], Some("unknown"), false),
     ("Email", "email", "", &[], None, true),
-    ("User ID", "user_id", "", &[], None, true),
+    ("User ID", "id", "", &[], None, true),
 ];
 const STATUS_SOURCE_LABEL: &str = "Source";
 /// Where a credential comes from, by the kind of source that gave it.

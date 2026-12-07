@@ -16,7 +16,6 @@
 //
 //! Generated command groups.
 
-pub mod agent;
 pub mod cloud_account;
 pub mod command;
 pub mod deployment;

@@ -188,8 +188,6 @@ export { VolumeState } from "./enums.js";
 export { WeightSource } from "./enums.js";
 export { XidErrorBehavior } from "./enums.js";
 
-export { Agent } from "./agent.js";
-export type { GetAgentParams } from "./agent.js";
 export { CloudAccount } from "./cloud-account.js";
 export type {
   GetCloudAccountParams,
