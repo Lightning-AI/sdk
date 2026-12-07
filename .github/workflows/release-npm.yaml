@@ -5,14 +5,11 @@
 name: npm Release
 
 on:
+  # On release/generated, releasing is release.yml's job ("Run workflow" there,
+  # one approval for every package). Pushes still build here as a check; tags
+  # and releases publish nothing from this workflow.
   push:
     branches: [main, "release/*"]
-    # On release/generated a release candidate publishes from its tag: dist
-    # (dist-workspace.toml) creates the GitHub Release on the tag push, and a
-    # release created by a workflow token triggers no other workflow.
-    tags: ["v*"]
-  release:
-    types: [published]
 
 jobs:
   build-package:

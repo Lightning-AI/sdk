@@ -52,3 +52,8 @@ allow-dirty = ["ci"]
 # commit has the versions written in (.github/scripts/cut_release.sh), so a
 # separate tarball would only repeat them.
 source-tarball = false
+# Releases start from "Run workflow" on the Release workflow, with the tag to
+# create; dist creates the tag and the GitHub Release once approved (RELEASE.md).
+dispatch-releases = true
+# The Python wheel and npm tarball, which dist attaches.
+global-artifacts-jobs = ["./build-packages"]
