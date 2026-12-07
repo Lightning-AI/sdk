@@ -1,1 +1,0 @@
-"""Teamspace CLI tests."""

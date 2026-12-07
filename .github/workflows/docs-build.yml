@@ -4,6 +4,9 @@ on:
   push:
     branches: ["main"]
   pull_request:
+    # release/generated holds the generated SDK, which grid tests; these suites
+    # cover the handwritten SDK on main.
+    branches: [main]
     types: [opened, reopened, ready_for_review, synchronize]
 
 jobs:

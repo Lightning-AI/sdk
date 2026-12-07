@@ -7,6 +7,10 @@ name: npm Release
 on:
   push:
     branches: [main, "release/*"]
+    # On release/generated a release candidate publishes from its tag: dist
+    # (dist-workspace.toml) creates the GitHub Release on the tag push, and a
+    # release created by a workflow token triggers no other workflow.
+    tags: ["v*"]
   release:
     types: [published]
 
@@ -22,43 +26,53 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: js/package-lock.json
 
+      # The generated package carries its version in package.json and has no
+      # lockfile: it is copied in whole from grid's sdk/generated/typescript.
       - name: Install and build
         working-directory: js
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm run build
-          if [ "$GITHUB_EVENT_NAME" = "release" ]; then
-            npm run pack:scm -- --release --output package
-          else
-            npm run pack:scm -- --output package
-          fi
+          mkdir -p package
+          npm pack --pack-destination package
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-packages-${{ github.sha }}
           path: js/package/*.tgz
 
-  upload-package:
+  # dist creates the tag's GitHub Release partway through its own run, so wait
+  # for it, then attach the npm tarball.
+  attach-to-release:
     needs: build-package
     if: startsWith(github.event.ref, 'refs/tags') || github.event_name == 'release'
     runs-on: ubuntu-22.04
-    timeout-minutes: 5
+    timeout-minutes: 50
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: npm-packages-${{ github.sha }}
-          path: package
+          path: dist
 
-      - run: ls -lh package/
-
-      - name: Upload to release
-        uses: AButler/upload-release-assets@3d6774fae0ed91407dc5ae29d576b166536d1777 # v3.0
-        with:
-          files: "package/*.tgz"
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Wait for the release, then upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 90); do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release upload "$TAG" dist/*.tgz --clobber
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::No GitHub Release for ${TAG} after 45 minutes."
+          exit 1
 
   publish-package:
     needs: build-package
@@ -97,4 +111,8 @@ jobs:
             echo "${NAME}@${VER} already published; skipping."
             exit 0
           fi
-          npm publish "$TARBALL" --access public --ignore-scripts --tag latest
+          # A release candidate (a version with a pre-release part) goes to the
+          # `next` dist-tag, so `npm install @lightningai/sdk` keeps the release.
+          DIST_TAG=latest
+          case "$VER" in *-*) DIST_TAG=next ;; esac
+          npm publish "$TARBALL" --access public --ignore-scripts --tag "$DIST_TAG"

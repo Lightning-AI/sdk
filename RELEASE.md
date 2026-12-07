@@ -39,3 +39,32 @@ Publishing the GitHub Release triggers the existing automation:
 
 The GitHub Release is the publishing mechanism; normal releases do not require
 manual uploads to PyPI or npm, or manual Go tags.
+
+## Release candidates of the generated SDK (`release/generated`)
+
+`release/generated` holds the SDKs and CLI generated in
+[gridai/grid](https://github.com/gridai/grid) (`sdk/generated`), copied in over
+`python/`, `go/` and `js/`, with the CLI crate in `cli/`. It only publishes
+release candidates; `main` keeps the handwritten SDK and its releases.
+
+1. Vendor: copy grid's `sdk/generated/{python,go,typescript,rust-cli}` to
+   `python/`, `go/`, `js/` and `cli/` with `rsync -a --delete --exclude
+   node_modules`, move `cli/dist-workspace.toml` to the root, and open a pull
+   request into `release/generated` naming the grid commit. Generate with
+   grid's `sdk/VERSION` set to the candidate's version, such as `2026.12.7-rc.1`
+   (no leading zeros), so every package carries it.
+2. After internal integration testing, push the tag `v<version>`, such as
+   `v2026.12.7-rc.1`, at the merged commit. The tag must equal the version, or
+   dist does not release it.
+
+The tag push publishes:
+
+- the CLI binaries and installers, and the GitHub Release, marked as a
+  pre-release, by dist (`.github/workflows/release.yml`);
+- `lightning-sdk` to PyPI as a pre-release (`2026.12.7rc1`), which pip installs
+  only with `--pre` or an exact version;
+- `@lightningai/sdk` to npm under the `next` dist-tag;
+- the Go module as `go/v0.YYYYMMDD.0-rc.N`.
+
+`lightning.ai/cli/install.sh` follows the latest full release, so install a
+candidate's CLI from `lightning.ai/cli/<version>/install.sh`.

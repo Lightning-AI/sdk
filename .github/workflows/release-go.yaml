@@ -8,6 +8,10 @@ name: Go Release
 on:
   push:
     branches: [main, "release/*"]
+    # On release/generated a release candidate publishes from its tag: dist
+    # (dist-workspace.toml) creates the GitHub Release on the tag push, and a
+    # release created by a workflow token triggers no other workflow.
+    tags: ["v*"]
   release:
     types: [published]
 
