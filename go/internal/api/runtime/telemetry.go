@@ -21,14 +21,21 @@ import (
 	"encoding/hex"
 	"net/http"
 	"os"
+	"regexp"
 	goruntime "runtime"
+	"runtime/debug"
+	"strconv"
 	"strings"
 )
 
-const userAgentTemplate = "lightning-go/2026.12.7-rc.1 (go/{lang_version}; {os}/{arch})"
+const userAgentTemplate = "lightning-go/{version} (go/{lang_version}; {os}/{arch})"
 
-// clientVersion is stamped at generation from the declared release version.
-const clientVersion = "2026.12.7-rc.1"
+const modulePath = "github.com/lightning-ai/sdk/go"
+
+var clientVersion = packageVersion()
+
+// ClientVersion is the version read from the module's build info.
+func ClientVersion() string { return clientVersion }
 
 var (
 	// clientID is the product token, repeated in X-Lightning-Client.
@@ -59,6 +66,115 @@ func ApplyClientHeaders(headers http.Header, component string) {
 	headers.Set("User-Agent", UserAgent(component))
 	headers.Set("X-Lightning-Client", clientID)
 	headers.Set("X-Lightning-Session", sessionID)
+}
+
+// devVersion is reported by a build that is not a release and records no
+// commit, such as a test binary.
+const devVersion = "0.0.0-dev"
+
+func packageVersion() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return devVersion
+	}
+	return buildVersion(info)
+}
+
+// buildVersion is the version the build info gives this module: the release
+// its module version was tagged from, or, for any other build,
+// 0.0.0-dev+<commit> where the build records the commit and 0.0.0-dev where it
+// doesn't.
+func buildVersion(info *debug.BuildInfo) string {
+	if info.Main.Path == modulePath {
+		if version := moduleVersion(info.Main.Version); version != devVersion {
+			return version
+		}
+		return checkoutVersion(info.Settings)
+	}
+	for _, dependency := range info.Deps {
+		if dependency.Path != modulePath {
+			continue
+		}
+		// A replacement by a local directory has no version.
+		if dependency.Replace != nil {
+			return moduleVersion(dependency.Replace.Version)
+		}
+		return moduleVersion(dependency.Version)
+	}
+	return devVersion
+}
+
+// checkoutVersion is the version of a build from a checkout, which the go
+// command stamps with the commit and whether the tree had changes.
+func checkoutVersion(settings []debug.BuildSetting) string {
+	var revision string
+	var modified bool
+	for _, setting := range settings {
+		switch setting.Key {
+		case "vcs.revision":
+			revision = setting.Value
+		case "vcs.modified":
+			modified = setting.Value == "true"
+		}
+	}
+	if len(revision) < 12 {
+		return devVersion
+	}
+	version := devVersion + "+" + revision[:12]
+	if modified {
+		version += ".dirty"
+	}
+	return version
+}
+
+var (
+	moduleRelease   = regexp.MustCompile(`^v0\.([0-9]{4})([0-9]{2})([0-9]{2})\.(0|[1-9][0-9]*)$`)
+	moduleCandidate = regexp.MustCompile(`^v0\.([0-9]{4})([0-9]{2})([0-9]{2})\.0-rc\.(0|[1-9][0-9]*)$`)
+	// modulePseudo matches each pseudo-version form, vX.0.0-yyyymmddhhmmss-<commit>,
+	// vX.Y.Z-pre.0.yyyymmddhhmmss-<commit> and vX.Y.(Z+1)-0.yyyymmddhhmmss-<commit>.
+	modulePseudo = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+-(?:[0-9A-Za-z.-]*\.)?[0-9]{14}-([0-9a-f]{12})$`)
+)
+
+// moduleVersion turns a module version back into the release it was tagged
+// from. Go reads only semantic versions, so release YYYY.M.D is tagged
+// v0.YYYYMMDD.0, its .postN v0.YYYYMMDD.(N+1), and candidate YYYY.M.D-rc.N
+// v0.YYYYMMDD.0-rc.N. A pseudo-version names a commit, not a release, and is
+// reported as 0.0.0-dev+<commit>, with .dirty for the go command's +dirty.
+// Anything else, such as (devel) or a release tag with changes on top, is
+// devVersion.
+func moduleVersion(value string) string {
+	value, build, _ := strings.Cut(value, "+")
+	if build == "" {
+		if m := moduleRelease.FindStringSubmatch(value); m != nil {
+			release := calendarVersion(m[1], m[2], m[3])
+			post, _ := strconv.Atoi(m[4])
+			if post == 0 {
+				return release
+			}
+			return release + ".post" + strconv.Itoa(post-1)
+		}
+		if m := moduleCandidate.FindStringSubmatch(value); m != nil {
+			return calendarVersion(m[1], m[2], m[3]) + "-rc." + m[4]
+		}
+	}
+	if m := modulePseudo.FindStringSubmatch(value); m != nil {
+		version := devVersion + "+" + m[1]
+		if build == "dirty" {
+			version += ".dirty"
+		}
+		return version
+	}
+	return devVersion
+}
+
+// calendarVersion drops the leading zeros the module version pads with.
+func calendarVersion(year, month, day string) string {
+	parts := []string{year, month, day}
+	for i, part := range parts {
+		n, _ := strconv.Atoi(part)
+		parts[i] = strconv.Itoa(n)
+	}
+	return strings.Join(parts, ".")
 }
 
 func newSessionID() string {

@@ -44,6 +44,104 @@ fn mapped_to_wire(value: &str, mapping: &[(&str, &str)]) -> String {
 }
 
 #[derive(Args, Debug)]
+pub struct DeploymentMutationsCreateArgs {
+    /// The name of the deployment.
+    pub name: String,
+    /// The ports to reach your replica services.
+    #[arg(long = "ports", num_args = 0..)]
+    pub ports: Option<Vec<String>>,
+    /// The machine used by the deployment replicas. Defaults to CPU.
+    #[arg(long = "machine")]
+    pub machine: Option<String>,
+    /// The docker image the replicas run.
+    #[arg(long = "image")]
+    pub image: Option<String>,
+    /// Connect the deployment to a Studio, and run in its cloud account.
+    #[arg(long = "studio")]
+    pub studio: Option<String>,
+    /// The cloud account to run replicas on.
+    #[arg(long = "cloud-account")]
+    pub cloud_account: Option<String>,
+    /// The docker container entrypoint.
+    #[arg(long = "entrypoint")]
+    pub entrypoint: Option<String>,
+    /// The docker container command.
+    #[arg(long = "command")]
+    pub command: Option<String>,
+    /// The environment variables and secrets the replicas get, as a map of names to values. The SDKs also take a list of Env and Secret.
+    #[arg(long = "env", value_name = "JSON", value_parser = parse_json)]
+    pub env: Option<serde_json::Value>,
+    /// Whether to use spot instances for the replicas.
+    #[arg(long = "spot", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
+    pub spot: Option<bool>,
+    /// The number of replicas to deploy with.
+    #[arg(long = "replicas", default_value = "1")]
+    pub replicas: u64,
+    /// How to autoscale the replicas. Defaults to between 0 and 1 replicas on CPU at a 90% target.; JSON of the mapped request
+    #[arg(skip)]
+    pub autoscale: Option<serde_json::Value>,
+    /// How a new release replaces the running replicas.; JSON of the mapped request
+    #[arg(skip)]
+    pub release_strategy: Option<serde_json::Value>,
+    /// The check that tells whether a replica is ready to receive traffic.; JSON of the mapped request
+    #[arg(skip)]
+    pub health_check: Option<serde_json::Value>,
+    /// How callers authenticate to reach the deployment.; JSON of the mapped request
+    #[arg(skip)]
+    pub auth: Option<serde_json::Value>,
+    /// The fewest replicas the autoscaler keeps. Defaults to 0.
+    #[arg(long = "min-replicas")]
+    pub min_replicas: Option<i64>,
+    /// The most replicas the autoscaler starts. Defaults to 1.
+    #[arg(long = "max-replicas")]
+    pub max_replicas: Option<i64>,
+    /// The metric to autoscale on at a 90% target: CPU or GPU. Defaults to CPU.
+    #[arg(long = "autoscale-metric")]
+    pub autoscale_metric: Option<String>,
+    /// The HTTP path that answers when a replica is ready.
+    #[arg(long = "health-check-path")]
+    pub health_check_path: Option<String>,
+    /// The port the HTTP health check calls.
+    #[arg(long = "health-check-port")]
+    pub health_check_port: Option<i64>,
+    /// A token callers must send to reach the deployment.
+    #[arg(long = "auth-token")]
+    pub auth_token: Option<String>,
+    /// The basic-auth username callers must send.
+    #[arg(long = "auth-username")]
+    pub auth_username: Option<String>,
+    /// The basic-auth password callers must send.
+    #[arg(long = "auth-password")]
+    pub auth_password: Option<String>,
+    /// A custom domain to serve the deployment under.
+    #[arg(long = "custom-domain")]
+    pub custom_domain: Option<String>,
+    /// The number of machines per replica.
+    #[arg(long = "quantity")]
+    pub quantity: Option<u64>,
+    /// Whether to give replicas the environment variables the SDK authenticates with.
+    #[arg(long = "include-credentials", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true", default_value = "true")]
+    pub include_credentials: bool,
+    /// The duration in seconds for which to allocate the machine.
+    #[arg(long = "max-runtime")]
+    pub max_runtime: Option<u64>,
+    /// The teamspace to create the deployment in, by name or as owner/name; the current teamspace when omitted.
+    #[arg(long = "teamspace")]
+    pub teamspace: Option<String>,
+    /// The user or organization that owns the teamspace, by name; looked up as an organization first, then as a user.
+    #[arg(long = "owner")]
+    pub owner: Option<String>,
+    /// Deprecated: the organization that owns the teamspace. Pass owner, or the teamspace as owner/name, instead.
+    #[arg(hide = true)]
+    #[arg(long = "org")]
+    pub org: Option<String>,
+    /// Deprecated: the user who owns the teamspace. Pass owner, or the teamspace as owner/name, instead.
+    #[arg(hide = true)]
+    #[arg(long = "user")]
+    pub user: Option<String>,
+}
+
+#[derive(Args, Debug)]
 pub struct DeploymentMutationsDeleteEnvArgs {
     /// NAME of the deployment
     pub deployment: String,
@@ -75,12 +173,15 @@ pub struct DeploymentMutationsStartArgs {
     /// The number of replicas to start.
     #[arg(long = "replicas", default_value = "1")]
     pub replicas: u64,
-    /// The fewest replicas the autoscaler keeps.
-    #[arg(long = "min-replicas", default_value = "0")]
-    pub min_replicas: i64,
-    /// The most replicas the autoscaler starts.
-    #[arg(long = "max-replicas", default_value = "1")]
-    pub max_replicas: i64,
+    /// How to autoscale the replicas. Defaults to between 0 and 1 replicas.; JSON of the mapped request
+    #[arg(skip)]
+    pub autoscale: Option<serde_json::Value>,
+    /// The fewest replicas the autoscaler keeps. Defaults to 0.
+    #[arg(long = "min-replicas")]
+    pub min_replicas: Option<i64>,
+    /// The most replicas the autoscaler starts. Defaults to 1.
+    #[arg(long = "max-replicas")]
+    pub max_replicas: Option<i64>,
 }
 
 #[derive(Args, Debug)]
@@ -111,12 +212,15 @@ pub struct DeploymentMutationsUpdateArgs {
     /// The docker container command.
     #[arg(long = "command")]
     pub command: Option<String>,
-    /// Replaces every environment variable and secret reference.
+    /// Replaces every environment variable and secret reference, as a map of names to values. The SDKs also take a list of Env and Secret.
     #[arg(long = "env", value_name = "JSON", value_parser = parse_json)]
     pub env: Option<serde_json::Value>,
     /// Whether to use spot instances.
     #[arg(long = "spot", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
     pub spot: Option<bool>,
+    /// The check that tells whether a replica is ready to receive traffic.; JSON of the mapped request
+    #[arg(skip)]
+    pub health_check: Option<serde_json::Value>,
     /// The HTTP path that answers when a replica is ready.
     #[arg(long = "health-check-path")]
     pub health_check_path: Option<String>,
@@ -147,6 +251,544 @@ pub struct DeploymentMutationsUpdateArgs {
     /// The duration in seconds for which to allocate the machine.
     #[arg(long = "max-runtime")]
     pub max_runtime: Option<u64>,
+    /// How a new release replaces the running replicas.; JSON of the mapped request
+    #[arg(skip)]
+    pub release_strategy: Option<serde_json::Value>,
+    /// How callers authenticate to reach the deployment.; JSON of the mapped request
+    #[arg(skip)]
+    pub auth: Option<serde_json::Value>,
+}
+
+/// Dispatch the inline `create` operation.
+pub async fn run_create(a: DeploymentMutationsCreateArgs, format: OutputFormat) -> Result<()> {
+    let cfg = Config::load();
+    let tr = Transport::new(cfg.clone())?;
+    let _ = &cfg;
+    let _ = format;
+    let _ = &a;
+    if a.org.is_some() {
+        eprintln!(
+            "warning: {}",
+            "Pass owner, or the owner as part of the name (\"owner/teamspace\"), instead."
+        );
+    }
+    if a.user.is_some() {
+        eprintln!(
+            "warning: {}",
+            "Pass owner, or the owner as part of the name (\"owner/teamspace\"), instead."
+        );
+    }
+    if let Some(value) = &a.env {
+        for key in value.as_object().expect("validated JSON object").keys() {
+            if !matches!(regex::Regex::new("^[A-Za-z_][A-Za-z0-9_]*$").expect("validated recipe regex").find(key), Some(found) if found.start() == 0 && found.end() == key.len())
+            {
+                return Err(crate::runtime::errors::Error::new("InvalidArgumentError", "Environment variable names must start with a letter or underscore and contain only letters, numbers, and underscores."));
+            }
+        }
+    }
+    if (a.name.clone()) == ("".to_string()) {
+        return Err(crate::runtime::errors::Error::new(
+            "InvalidArgumentError",
+            ["A deployment needs to have a name!".to_string()].concat(),
+        ));
+    }
+    if (a.ports.clone()).is_none() {
+        return Err(crate::runtime::errors::Error::new(
+            "InvalidArgumentError",
+            ["At least one port is required to reach your deployment.".to_string()].concat(),
+        ));
+    }
+    if (a.auth_token.clone()).is_some() && (a.auth_username.clone()).is_some() {
+        return Err(crate::runtime::errors::Error::new(
+            "InvalidArgumentError",
+            ["Pass either auth_token or auth_username and auth_password, not both.".to_string()]
+                .concat(),
+        ));
+    }
+    if (a.auth_username.clone()).is_some() && (a.auth_password.clone()).is_none() {
+        return Err(crate::runtime::errors::Error::new(
+            "InvalidArgumentError",
+            ["Basic auth needs both auth_username and auth_password.".to_string()].concat(),
+        ));
+    }
+    if (a.auth_username.clone()).is_none() && (a.auth_password.clone()).is_some() {
+        return Err(crate::runtime::errors::Error::new(
+            "InvalidArgumentError",
+            ["Basic auth needs both auth_username and auth_password.".to_string()].concat(),
+        ));
+    }
+    if (a.teamspace.clone()).is_some() && (a.teamspace.clone()).is_none() {
+        return Err(crate::runtime::errors::Error::new("InvalidArgumentError", ["The teamspace passed has no name. Pass its name, or a Teamspace from Teamspace.from_id.".to_string()].concat()));
+    }
+    let resolved_teamspace = {
+        let lookup_svc = crate::api::projects_service::ProjectsServiceClient::new(&tr);
+        let lookup_parent: String = String::new();
+        let lookup_name: String = (match match match a.teamspace.clone() {
+            Some(value) => Some(value),
+            None => std::env::var("LIGHTNING_TEAMSPACE").ok(),
+        } {
+            Some(value) => Some(value),
+            None => crate::runtime::config::config_value("teamspace.name"),
+        } {
+            Some(value) => value,
+            None => "".to_string(),
+        })
+        .to_string();
+        let _ = &lookup_svc;
+        let lookup_owner_0: Option<String> = a.owner.clone();
+        let lookup_owner_1: Option<String> = a.org.clone();
+        let lookup_owner_2: Option<String> = a.user.clone();
+        let mut lookup_owners: Vec<(&str, &str)> = Vec::new();
+        if let Some(owner) = lookup_owner_0.as_deref() {
+            lookup_owners.push(("owner", owner));
+        }
+        if let Some(owner) = lookup_owner_1.as_deref() {
+            lookup_owners.push(("org", owner));
+        }
+        if let Some(owner) = lookup_owner_2.as_deref() {
+            lookup_owners.push(("user", owner));
+        }
+        crate::commands::teamspace::resolve_owned(&tr, &lookup_parent, &lookup_name, &lookup_owners)
+            .await?
+    };
+    let _ = &resolved_teamspace;
+    let mut named_studio: Option<serde_json::Value> = None;
+    if (a.studio.clone()).is_some() {
+        let named_studio_value = {
+            let lookup_svc = crate::api::cloud_space_service::CloudSpaceServiceClient::new(&tr);
+            let lookup_parent: String =
+                (crate::runtime::output::value_at_path(&resolved_teamspace, "id")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or_default())
+                .to_string();
+            let lookup_name: String =
+                ((a.studio.clone()).expect("validated recipe step presence")).to_string();
+            crate::commands::studio::resolve(&tr, &lookup_svc, &lookup_parent, &lookup_name).await?
+        };
+        let _ = &named_studio_value;
+        named_studio = Some(named_studio_value);
+    }
+    let created_svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
+    let mut created_body = serde_json::Map::new();
+    set_path(
+        &mut created_body,
+        &["name"],
+        serde_json::json!(a.name.clone()),
+    );
+    set_path(
+        &mut created_body,
+        &["replicas"],
+        serde_json::json!(a.replicas),
+    );
+    if let Some(value) = &(a.image.clone()) {
+        set_path(
+            &mut created_body,
+            &["spec", "image"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.command.clone()) {
+        set_path(
+            &mut created_body,
+            &["spec", "command"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.entrypoint.clone()) {
+        set_path(
+            &mut created_body,
+            &["spec", "entrypoint"],
+            serde_json::json!(value),
+        );
+    }
+    set_path(
+        &mut created_body,
+        &["spec", "instance_name"],
+        serde_json::json!(match a.machine.as_ref().map(|value| mapped_to_wire(
+            &(value).to_string(),
+            &[
+                ("A100", "lit-a100-1"),
+                ("A100_40GB", "lit-a100-40gb-1"),
+                ("A100_40GB_X_2", "lit-a100-40gb-2"),
+                ("A100_40GB_X_4", "lit-a100-40gb-4"),
+                ("A100_40GB_X_8", "lit-a100-40gb-8"),
+                ("A100_80GB", "lit-a100-80gb-1"),
+                ("A100_80GB_X_2", "lit-a100-80gb-2"),
+                ("A100_80GB_X_4", "lit-a100-80gb-4"),
+                ("A100_80GB_X_8", "lit-a100-80gb-8"),
+                ("A100_X_2", "lit-a100-2"),
+                ("A100_X_4", "lit-a100-4"),
+                ("A100_X_8", "lit-a100-8"),
+                ("A10G", "lit-a10g-1"),
+                ("B200", "lit-b200-1"),
+                ("B200_X_8", "lit-b200-8"),
+                ("CPU", "cpu-4"),
+                ("CPU_SMALL", "cpu-2"),
+                ("CPU_X_16", "cpu-16"),
+                ("CPU_X_2", "cpu-2"),
+                ("CPU_X_4", "cpu-4"),
+                ("CPU_X_8", "cpu-8"),
+                ("DATA_PREP", "data-prep-mid"),
+                ("DATA_PREP_MAX", "data-prep-max-large"),
+                ("DATA_PREP_ULTRA", "data-prep-ultra-extra-large"),
+                ("H100", "lit-h100-1"),
+                ("H100_X_2", "lit-h100-2"),
+                ("H100_X_4", "lit-h100-4"),
+                ("H100_X_8", "lit-h100-8"),
+                ("H200", "lit-h200-1"),
+                ("H200_X_2", "lit-h200-2"),
+                ("H200_X_4", "lit-h200-4"),
+                ("H200_X_8", "lit-h200-8"),
+                ("L4", "lit-l4-1"),
+                ("L40S", "lit-l40s-1"),
+                ("L40S_X_2", "lit-l40s-2"),
+                ("L40S_X_4", "lit-l40s-4"),
+                ("L40S_X_8", "lit-l40s-8"),
+                ("L4_X_2", "lit-l4-2"),
+                ("L4_X_4", "lit-l4-4"),
+                ("L4_X_8", "lit-l4-8"),
+                ("RTXP_6000", "lit-rtx-6000-pro-1"),
+                ("RTXP_6000_X_2", "lit-rtx-6000-pro-2"),
+                ("RTXP_6000_X_4", "lit-rtx-6000-pro-4"),
+                ("RTXP_6000_X_8", "lit-rtx-6000-pro-8"),
+                ("T4", "lit-t4-1"),
+                ("T4_SMALL", "lit-t4-1-small"),
+                ("T4_X_2", "lit-t4-2"),
+                ("T4_X_4", "lit-t4-4"),
+                ("T4_X_8", "lit-t4-8"),
+                ("a100 x 1", "lit-a100-1"),
+                ("a100 x 2", "lit-a100-2"),
+                ("a100 x 4", "lit-a100-4"),
+                ("a100 x 8", "lit-a100-8"),
+                ("a10g x 1", "lit-a10g-1"),
+                ("cpu x 16", "cpu-16"),
+                ("cpu x 2", "cpu-2"),
+                ("cpu x 4", "cpu-4"),
+                ("cpu x 8", "cpu-8"),
+                ("cpu-16", "cpu-16"),
+                ("cpu-2", "cpu-2"),
+                ("cpu-4", "cpu-4"),
+                ("cpu-8", "cpu-8"),
+                ("data-large", "data-prep-mid"),
+                ("data-prep-max-large", "data-prep-max-large"),
+                ("data-prep-mid", "data-prep-mid"),
+                ("data-prep-ultra-extra-large", "data-prep-ultra-extra-large"),
+                ("g2-standard-8", "lit-l4-1"),
+                ("g4dn.2xlarge", "lit-t4-1"),
+                ("g6.4xlarge", "lit-l4-1"),
+                ("h100 x 1", "lit-h100-1"),
+                ("h100 x 2", "lit-h100-2"),
+                ("h100 x 4", "lit-h100-4"),
+                ("h100 x 8", "lit-h100-8"),
+                ("lit-a100-1", "lit-a100-1"),
+                ("lit-a100-2", "lit-a100-2"),
+                ("lit-a100-4", "lit-a100-4"),
+                ("lit-a100-40gb-1", "lit-a100-40gb-1"),
+                ("lit-a100-40gb-2", "lit-a100-40gb-2"),
+                ("lit-a100-40gb-4", "lit-a100-40gb-4"),
+                ("lit-a100-40gb-8", "lit-a100-40gb-8"),
+                ("lit-a100-8", "lit-a100-8"),
+                ("lit-a100-80gb-1", "lit-a100-80gb-1"),
+                ("lit-a100-80gb-2", "lit-a100-80gb-2"),
+                ("lit-a100-80gb-4", "lit-a100-80gb-4"),
+                ("lit-a100-80gb-8", "lit-a100-80gb-8"),
+                ("lit-a10g-1", "lit-a10g-1"),
+                ("lit-b200-1", "lit-b200-1"),
+                ("lit-b200-180gb-8", "lit-b200-8"),
+                ("lit-b200-8", "lit-b200-8"),
+                ("lit-b200x-1", "lit-b200-1"),
+                ("lit-b200x-8", "lit-b200-8"),
+                ("lit-h100-1", "lit-h100-1"),
+                ("lit-h100-2", "lit-h100-2"),
+                ("lit-h100-4", "lit-h100-4"),
+                ("lit-h100-8", "lit-h100-8"),
+                ("lit-h200-1", "lit-h200-1"),
+                ("lit-h200-141gb-1", "lit-h200-1"),
+                ("lit-h200-141gb-2", "lit-h200-2"),
+                ("lit-h200-141gb-4", "lit-h200-4"),
+                ("lit-h200-141gb-8", "lit-h200-8"),
+                ("lit-h200-2", "lit-h200-2"),
+                ("lit-h200-4", "lit-h200-4"),
+                ("lit-h200-8", "lit-h200-8"),
+                ("lit-h200x-1", "lit-h200-1"),
+                ("lit-h200x-2", "lit-h200-2"),
+                ("lit-h200x-4", "lit-h200-4"),
+                ("lit-h200x-8", "lit-h200-8"),
+                ("lit-l4-1", "lit-l4-1"),
+                ("lit-l4-2", "lit-l4-2"),
+                ("lit-l4-4", "lit-l4-4"),
+                ("lit-l4-8", "lit-l4-8"),
+                ("lit-l40s-1", "lit-l40s-1"),
+                ("lit-l40s-2", "lit-l40s-2"),
+                ("lit-l40s-4", "lit-l40s-4"),
+                ("lit-l40s-8", "lit-l40s-8"),
+                ("lit-rtx-6000-pro-1", "lit-rtx-6000-pro-1"),
+                ("lit-rtx-6000-pro-2", "lit-rtx-6000-pro-2"),
+                ("lit-rtx-6000-pro-4", "lit-rtx-6000-pro-4"),
+                ("lit-rtx-6000-pro-8", "lit-rtx-6000-pro-8"),
+                ("lit-t4-1", "lit-t4-1"),
+                ("lit-t4-1-small", "lit-t4-1-small"),
+                ("lit-t4-2", "lit-t4-2"),
+                ("lit-t4-4", "lit-t4-4"),
+                ("lit-t4-8", "lit-t4-8"),
+                ("n1-standard-8", "lit-t4-1")
+            ]
+        )) {
+            Some(value) => value,
+            None => "cpu-4".to_string(),
+        }),
+    );
+    if let Some(value) = &(match match match match a.cloud_account.clone() {
+        Some(value) => Some(value),
+        None => named_studio
+            .as_ref()
+            .and_then(|value| crate::runtime::output::value_at_path(value, "cluster_id"))
+            .and_then(serde_json::Value::as_str)
+            .filter(|value| !value.is_empty())
+            .map(str::to_string),
+    } {
+        Some(value) => Some(value),
+        None => crate::runtime::config::config_value("cloud_account.name"),
+    } {
+        Some(value) => Some(value),
+        None => std::env::var("LIGHTNING_CLUSTER_ID").ok(),
+    } {
+        Some(value) => Some(value),
+        None => crate::runtime::output::value_at_path(
+            &resolved_teamspace,
+            "project_settings.preferred_cluster",
+        )
+        .and_then(serde_json::Value::as_str)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string),
+    }) {
+        set_path(
+            &mut created_body,
+            &["spec", "cluster_id"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(match a.env.as_ref() {
+        Some(value) => {
+            let object = value.as_object().expect("validated JSON object");
+            Some({
+                let mut keys = object.keys().collect::<Vec<_>>();
+                keys.sort();
+                keys.into_iter().map(|key| serde_json::json!({"name": key, "value": object.get(key).and_then(serde_json::Value::as_str).unwrap_or_default()})).collect::<Vec<_>>()
+            })
+        }
+        None => None,
+    }) {
+        set_path(
+            &mut created_body,
+            &["spec", "env"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.spot) {
+        set_path(
+            &mut created_body,
+            &["spec", "spot"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.quantity) {
+        set_path(
+            &mut created_body,
+            &["spec", "quantity"],
+            serde_json::json!(value),
+        );
+    }
+    set_path(
+        &mut created_body,
+        &["spec", "include_credentials"],
+        serde_json::json!(a.include_credentials),
+    );
+    if let Some(value) = &(named_studio
+        .as_ref()
+        .and_then(|value| crate::runtime::output::value_at_path(value, "id"))
+        .and_then(serde_json::Value::as_str)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string))
+    {
+        set_path(
+            &mut created_body,
+            &["cloudspace_id"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(named_studio
+        .as_ref()
+        .and_then(|value| crate::runtime::output::value_at_path(value, "id"))
+        .and_then(serde_json::Value::as_str)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string))
+    {
+        set_path(
+            &mut created_body,
+            &["spec", "cloudspace_id"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.max_runtime) {
+        set_path(
+            &mut created_body,
+            &["spec", "requested_run_duration_seconds"],
+            serde_json::json!(value),
+        );
+    }
+    set_path(
+        &mut created_body,
+        &["spec", "readiness_probe", "failure_threshold"],
+        serde_json::json!(3600),
+    );
+    set_path(
+        &mut created_body,
+        &["spec", "readiness_probe", "initial_delay_seconds"],
+        serde_json::json!(0),
+    );
+    set_path(
+        &mut created_body,
+        &["spec", "readiness_probe", "interval_seconds"],
+        serde_json::json!(1),
+    );
+    set_path(
+        &mut created_body,
+        &["spec", "readiness_probe", "timeout_seconds"],
+        serde_json::json!(60),
+    );
+    if let Some(value) = &(a.health_check_path.clone()) {
+        set_path(
+            &mut created_body,
+            &["spec", "readiness_probe", "http_get", "path"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.health_check_port) {
+        set_path(
+            &mut created_body,
+            &["spec", "readiness_probe", "http_get", "port"],
+            serde_json::json!(value),
+        );
+    }
+    set_path(
+        &mut created_body,
+        &["autoscaling", "enabled"],
+        serde_json::json!(true),
+    );
+    set_path(
+        &mut created_body,
+        &["autoscaling", "min_replicas"],
+        serde_json::json!(match a.min_replicas {
+            Some(value) => value,
+            None => 0,
+        }),
+    );
+    set_path(
+        &mut created_body,
+        &["autoscaling", "max_replicas"],
+        serde_json::json!(match a.max_replicas {
+            Some(value) => value,
+            None => 1,
+        }),
+    );
+    set_path(
+        &mut created_body,
+        &["autoscaling", "target_metric"],
+        serde_json::json!(vec![
+            serde_json::json!({"name": match a.autoscale_metric.clone() { Some(value) => value, None => "CPU".to_string() }, "target": "90".to_string()})
+        ]),
+    );
+    if let Some(value) = &(a.ports.clone()) {
+        set_path(
+            &mut created_body,
+            &["endpoint", "ports"],
+            serde_json::json!(value),
+        );
+    }
+    set_path(
+        &mut created_body,
+        &["endpoint", "auth", "enabled"],
+        serde_json::json!(if a.auth_token.is_some() {
+            true
+        } else {
+            if a.auth_username.is_some() {
+                true
+            } else {
+                false
+            }
+        }),
+    );
+    if let Some(value) = &(a.auth_token.clone()) {
+        set_path(
+            &mut created_body,
+            &["endpoint", "auth", "token"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.auth_username.clone()) {
+        set_path(
+            &mut created_body,
+            &["endpoint", "auth", "username"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.auth_password.clone()) {
+        set_path(
+            &mut created_body,
+            &["endpoint", "auth", "password"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.custom_domain.clone()) {
+        set_path(
+            &mut created_body,
+            &["endpoint", "custom_domain"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.autoscale) {
+        set_path(
+            &mut created_body,
+            &["autoscaling"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.release_strategy) {
+        set_path(&mut created_body, &["strategy"], serde_json::json!(value));
+    }
+    if let Some(value) = &(a.health_check) {
+        set_path(
+            &mut created_body,
+            &["spec", "readiness_probe"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.auth) {
+        set_path(
+            &mut created_body,
+            &["endpoint", "auth"],
+            serde_json::json!(value),
+        );
+    }
+    let created = created_svc
+        .create_deployment(
+            &(crate::runtime::output::at_path(&resolved_teamspace, "id"))
+                .to_string()
+                .clone(),
+            &[],
+            Some(serde_json::Value::Object(created_body)),
+        )
+        .await?;
+    let _ = &created;
+    crate::runtime::output::print_resource(
+        format,
+        crate::commands::deployment::COLUMNS,
+        crate::commands::deployment::SUMMARY,
+        &[],
+        &created,
+    );
+    Ok(())
 }
 
 /// Dispatch the inline `delete-env` operation.
@@ -1167,13 +1809,26 @@ pub async fn run_start(a: DeploymentMutationsStartArgs, format: OutputFormat) ->
     set_path(
         &mut updated_body,
         &["autoscaling", "min_replicas"],
-        serde_json::json!(a.min_replicas),
+        serde_json::json!(match a.min_replicas {
+            Some(value) => value,
+            None => 0,
+        }),
     );
     set_path(
         &mut updated_body,
         &["autoscaling", "max_replicas"],
-        serde_json::json!(a.max_replicas),
+        serde_json::json!(match a.max_replicas {
+            Some(value) => value,
+            None => 1,
+        }),
     );
+    if let Some(value) = &(a.autoscale) {
+        set_path(
+            &mut updated_body,
+            &["autoscaling"],
+            serde_json::json!(value),
+        );
+    }
     let updated = updated_svc
         .update_deployment(
             &crate::runtime::output::at_path(parent, "project_id"),
@@ -1902,6 +2557,23 @@ pub async fn run_update(a: DeploymentMutationsUpdateArgs, format: OutputFormat) 
         set_path(
             &mut updated_body,
             &["endpoint", "custom_domain"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.release_strategy) {
+        set_path(&mut updated_body, &["strategy"], serde_json::json!(value));
+    }
+    if let Some(value) = &(a.health_check) {
+        set_path(
+            &mut updated_body,
+            &["spec", "readiness_probe"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.auth) {
+        set_path(
+            &mut updated_body,
+            &["endpoint", "auth"],
             serde_json::json!(value),
         );
     }

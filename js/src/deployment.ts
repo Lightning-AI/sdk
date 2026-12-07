@@ -188,6 +188,327 @@ function removeMessageMapKey<T>(
     .filter((item) => globalThis.String(item[keyField] ?? "") !== key)
     .map(fromWire);
 }
+/** The base auth class, of BasicAuth and TokenAuth. */
+export class Auth {
+  constructor() {}
+}
+/** The AutoScaleConfig determines how to autoscale your deployment. */
+export class AutoScaleConfig {
+  readonly minReplicas?: number;
+  readonly maxReplicas?: number;
+  readonly metric?: string;
+  readonly threshold?: string;
+  readonly targetMetrics?: AutoScalingMetric[];
+  readonly idleThresholdSeconds?: number;
+  readonly scaleDownCooldownSeconds?: number;
+  readonly scaleUpCooldownSeconds?: number;
+  constructor(
+    minReplicas: number = 0,
+    maxReplicas: number = 1,
+    metric: string = "CPU",
+    threshold: string = "90",
+    targetMetrics?: AutoScalingMetric[],
+    idleThresholdSeconds?: number,
+    scaleDownCooldownSeconds?: number,
+    scaleUpCooldownSeconds?: number,
+  ) {
+    this.minReplicas = minReplicas;
+    this.maxReplicas = maxReplicas;
+    this.metric = metric;
+    this.threshold = threshold;
+    this.targetMetrics = targetMetrics;
+    this.idleThresholdSeconds = idleThresholdSeconds;
+    this.scaleDownCooldownSeconds = scaleDownCooldownSeconds;
+    this.scaleUpCooldownSeconds = scaleUpCooldownSeconds;
+  }
+  toWire(): Record<string, unknown> {
+    const data: Record<string, unknown> = {};
+    {
+      const value = true;
+      if (value !== undefined && value !== null) data["enabled"] = value;
+    }
+    {
+      const value = this.idleThresholdSeconds;
+      if (value !== undefined && value !== null)
+        data["idle_threshold_seconds"] = value;
+    }
+    {
+      const value = this.maxReplicas;
+      if (value !== undefined && value !== null) data["max_replicas"] = value;
+    }
+    {
+      const value = this.minReplicas;
+      if (value !== undefined && value !== null) data["min_replicas"] = value;
+    }
+    {
+      const value = this.scaleDownCooldownSeconds;
+      if (value !== undefined && value !== null)
+        data["scale_down_cooldown_seconds"] = value;
+    }
+    {
+      const value = this.scaleUpCooldownSeconds;
+      if (value !== undefined && value !== null)
+        data["scale_up_cooldown_seconds"] = value;
+    }
+    {
+      const value = [
+        this.targetMetrics?.map((item) =>
+          (item as { toWire(): Record<string, unknown> }).toWire(),
+        ),
+        [{ name: this.metric, target: this.threshold }],
+      ].find((item) => item !== undefined && item !== null);
+      if (value !== undefined && value !== null) data["target_metric"] = value;
+    }
+    return data;
+  }
+}
+/** The AutoScalingMetric determines the metric used to decide whether we should autoscale. */
+export class AutoScalingMetric {
+  readonly name: string;
+  readonly target: string;
+  constructor(name: string, target: string) {
+    this.name = name;
+    this.target = target;
+  }
+  toWire(): Record<string, unknown> {
+    const data: Record<string, unknown> = {};
+    {
+      const value = this.name;
+      if (value !== undefined && value !== null) data["name"] = value;
+    }
+    {
+      const value = this.target;
+      if (value !== undefined && value !== null) data["target"] = value;
+    }
+    return data;
+  }
+}
+/** The BasicAuth describes the basic auth mechanism where a username and password are required to authenticate. */
+export class BasicAuth extends Auth {
+  readonly username: string;
+  readonly password: string;
+  constructor(username: string, password: string) {
+    super();
+    this.username = username;
+    this.password = password;
+  }
+  toWire(): Record<string, unknown> {
+    const data: Record<string, unknown> = {};
+    {
+      const value = true;
+      if (value !== undefined && value !== null) data["enabled"] = value;
+    }
+    {
+      const value = this.password;
+      if (value !== undefined && value !== null) data["password"] = value;
+    }
+    {
+      const value = this.username;
+      if (value !== undefined && value !== null) data["username"] = value;
+    }
+    return data;
+  }
+}
+/** The Secret describes a protected environment variable, read from a Lightning secret. */
+export class DeploymentSecret {
+  readonly name: string;
+  readonly envName?: string;
+  constructor(name: string, envName?: string) {
+    this.name = name;
+    this.envName = envName;
+  }
+  toWire(): Record<string, unknown> {
+    const data: Record<string, unknown> = {};
+    {
+      const value = this.name;
+      if (value !== undefined && value !== null) data["fromSecret"] = value;
+    }
+    {
+      const value = [this.envName, this.name].find(
+        (item) => item !== undefined && item !== null,
+      );
+      if (value !== undefined && value !== null) data["name"] = value;
+    }
+    return data;
+  }
+}
+/** The Env describes an environment variable. */
+export class Env {
+  readonly name: string;
+  readonly value: string;
+  constructor(name: string, value: string) {
+    this.name = name;
+    this.value = value;
+  }
+  toWire(): Record<string, unknown> {
+    const data: Record<string, unknown> = {};
+    {
+      const value = this.name;
+      if (value !== undefined && value !== null) data["name"] = value;
+    }
+    {
+      const value = this.value;
+      if (value !== undefined && value !== null) data["value"] = value;
+    }
+    return data;
+  }
+}
+/** The base class for health checks, of HttpHealthCheck and ExecHealthCheck. */
+export class HealthCheck {
+  constructor() {}
+}
+/** The ExecHealthCheck determines whether your service is ready using exec command in the container. */
+export class ExecHealthCheck extends HealthCheck {
+  readonly command: string;
+  readonly initialDelaySeconds?: number;
+  readonly failureThreshold?: number;
+  readonly intervalSeconds?: number;
+  readonly timeoutSeconds?: number;
+  constructor(
+    command: string,
+    initialDelaySeconds: number = 0,
+    failureThreshold: number = 3600,
+    intervalSeconds: number = 1,
+    timeoutSeconds: number = 30,
+  ) {
+    super();
+    this.command = command;
+    this.initialDelaySeconds = initialDelaySeconds;
+    this.failureThreshold = failureThreshold;
+    this.intervalSeconds = intervalSeconds;
+    this.timeoutSeconds = timeoutSeconds;
+  }
+  toWire(): Record<string, unknown> {
+    const data: Record<string, unknown> = {};
+    {
+      const value = { command: this.command };
+      if (value !== undefined && value !== null) data["exec"] = value;
+    }
+    {
+      const value = this.failureThreshold;
+      if (value !== undefined && value !== null)
+        data["failure_threshold"] = value;
+    }
+    {
+      const value = this.initialDelaySeconds;
+      if (value !== undefined && value !== null)
+        data["initial_delay_seconds"] = value;
+    }
+    {
+      const value = this.intervalSeconds;
+      if (value !== undefined && value !== null)
+        data["interval_seconds"] = value;
+    }
+    {
+      const value = this.timeoutSeconds;
+      if (value !== undefined && value !== null)
+        data["timeout_seconds"] = value;
+    }
+    return data;
+  }
+}
+/** The HttpHealthCheck determines whether your service is ready using http request. */
+export class HttpHealthCheck extends HealthCheck {
+  readonly path: string;
+  readonly port: number;
+  readonly initialDelaySeconds?: number;
+  readonly failureThreshold?: number;
+  readonly intervalSeconds?: number;
+  readonly timeoutSeconds?: number;
+  constructor(
+    path: string,
+    port: number,
+    initialDelaySeconds: number = 0,
+    failureThreshold: number = 3600,
+    intervalSeconds: number = 1,
+    timeoutSeconds: number = 30,
+  ) {
+    super();
+    this.path = path;
+    this.port = port;
+    this.initialDelaySeconds = initialDelaySeconds;
+    this.failureThreshold = failureThreshold;
+    this.intervalSeconds = intervalSeconds;
+    this.timeoutSeconds = timeoutSeconds;
+  }
+  toWire(): Record<string, unknown> {
+    const data: Record<string, unknown> = {};
+    {
+      const value = this.failureThreshold;
+      if (value !== undefined && value !== null)
+        data["failure_threshold"] = value;
+    }
+    {
+      const value = { path: this.path, port: this.port };
+      if (value !== undefined && value !== null) data["http_get"] = value;
+    }
+    {
+      const value = this.initialDelaySeconds;
+      if (value !== undefined && value !== null)
+        data["initial_delay_seconds"] = value;
+    }
+    {
+      const value = this.intervalSeconds;
+      if (value !== undefined && value !== null)
+        data["interval_seconds"] = value;
+    }
+    {
+      const value = this.timeoutSeconds;
+      if (value !== undefined && value !== null)
+        data["timeout_seconds"] = value;
+    }
+    return data;
+  }
+}
+/** The base class for release strategy, of RollingUpdateReleaseStrategy. */
+export class ReleaseStrategy {
+  constructor() {}
+}
+/** The RollingUpdateReleaseStrategy describes the rolling update strategy. */
+export class RollingUpdateReleaseStrategy extends ReleaseStrategy {
+  readonly maxSurge?: number;
+  readonly maxUnavailable?: number;
+  constructor(maxSurge: number = 1, maxUnavailable: number = 0) {
+    super();
+    this.maxSurge = maxSurge;
+    this.maxUnavailable = maxUnavailable;
+  }
+  toWire(): Record<string, unknown> {
+    const data: Record<string, unknown> = {};
+    {
+      const value = {
+        max_surge: this.maxSurge,
+        max_unavailable: this.maxUnavailable,
+      };
+      if (value !== undefined && value !== null) data["rolling_update"] = value;
+    }
+    {
+      const value = "rolling_update";
+      if (value !== undefined && value !== null) data["type"] = value;
+    }
+    return data;
+  }
+}
+/** The TokenAuth describes the token auth mechanism where a token is required to authenticate. */
+export class TokenAuth extends Auth {
+  readonly token: string;
+  constructor(token: string) {
+    super();
+    this.token = token;
+  }
+  toWire(): Record<string, unknown> {
+    const data: Record<string, unknown> = {};
+    {
+      const value = true;
+      if (value !== undefined && value !== null) data["enabled"] = value;
+    }
+    {
+      const value = this.token;
+      if (value !== undefined && value !== null) data["token"] = value;
+    }
+    return data;
+  }
+}
 export interface DeploymentCreateOptions {
   ports?: string[];
   machine?: Machine | string;
@@ -196,17 +517,13 @@ export interface DeploymentCreateOptions {
   cloudAccount?: string;
   entrypoint?: string;
   command?: string;
-  env?: Record<string, string>;
+  env?: Record<string, string> | (Env | DeploymentSecret)[];
   spot?: boolean;
   replicas?: number;
-  minReplicas?: number;
-  maxReplicas?: number;
-  autoscaleMetric?: string;
-  healthCheckPath?: string;
-  healthCheckPort?: number;
-  authToken?: string;
-  authUsername?: string;
-  authPassword?: string;
+  autoscale?: AutoScaleConfig;
+  releaseStrategy?: RollingUpdateReleaseStrategy;
+  healthCheck?: HttpHealthCheck | ExecHealthCheck;
+  auth?: BasicAuth | TokenAuth;
   customDomain?: string;
   quantity?: number;
   includeCredentials?: boolean;
@@ -216,8 +533,7 @@ export interface DeploymentCreateOptions {
 }
 export interface DeploymentStartOptions {
   replicas?: number;
-  minReplicas?: number;
-  maxReplicas?: number;
+  autoscale?: AutoScaleConfig;
 }
 export interface DeploymentUpdateOptions {
   name?: string;
@@ -226,10 +542,9 @@ export interface DeploymentUpdateOptions {
   image?: string;
   entrypoint?: string;
   command?: string;
-  env?: Record<string, string>;
+  env?: Record<string, string> | (Env | DeploymentSecret)[];
   spot?: boolean;
-  healthCheckPath?: string;
-  healthCheckPort?: number;
+  healthCheck?: HttpHealthCheck | ExecHealthCheck;
   minReplicas?: number;
   maxReplicas?: number;
   ports?: string[];
@@ -238,6 +553,8 @@ export interface DeploymentUpdateOptions {
   quantity?: number;
   includeCredentials?: boolean;
   maxRuntime?: number;
+  releaseStrategy?: RollingUpdateReleaseStrategy;
+  auth?: BasicAuth | TokenAuth;
 }
 
 /** Inputs to Deployment.get. */
@@ -284,6 +601,7 @@ export class Deployment {
   ): globalThis.Promise<Deployment> {
     if (
       options.env !== undefined &&
+      !globalThis.Array.isArray(options.env) &&
       globalThis.Object.keys(options.env).some(
         (key) =>
           !((value: string) => {
@@ -316,22 +634,25 @@ export class Deployment {
         "At least one port is required to reach your deployment.",
       );
     }
-    if (options.authToken !== undefined && options.authUsername !== undefined) {
+    if (
+      (undefined as string | undefined) !== undefined &&
+      (undefined as string | undefined) !== undefined
+    ) {
       throw new InvalidArgumentError(
         "Pass either auth_token or auth_username and auth_password, not both.",
       );
     }
     if (
-      options.authUsername !== undefined &&
-      options.authPassword === undefined
+      (undefined as string | undefined) !== undefined &&
+      (undefined as string | undefined) === undefined
     ) {
       throw new InvalidArgumentError(
         "Basic auth needs both auth_username and auth_password.",
       );
     }
     if (
-      options.authUsername === undefined &&
-      options.authPassword !== undefined
+      (undefined as string | undefined) === undefined &&
+      (undefined as string | undefined) !== undefined
     ) {
       throw new InvalidArgumentError(
         "Basic auth needs both auth_username and auth_password.",
@@ -557,15 +878,15 @@ export class Deployment {
     const createdRecipeArgument8 =
       options.env === undefined
         ? undefined
-        : Object.entries(options.env)
-            .sort(([left], [right]) => left.localeCompare(right))
-            .map(([key, value]) => ({ name: key, value: value }));
+        : globalThis.Array.isArray(options.env)
+          ? options.env.map((item) =>
+              (item as { toWire(): Record<string, unknown> }).toWire(),
+            )
+          : globalThis.Object.entries(options.env)
+              .sort(([left], [right]) => left.localeCompare(right))
+              .map(([key, value]) => ({ name: key, value: value }));
     if (createdRecipeArgument8 !== undefined) {
-      setPath(
-        createdRecipeBody,
-        ["spec", "env"],
-        createdRecipeArgument8?.map((item) => toEnvVarWire(item)),
-      );
+      setPath(createdRecipeBody, ["spec", "env"], createdRecipeArgument8);
     }
     if (options.spot !== undefined) {
       setPath(createdRecipeBody, ["spec", "spot"], options.spot);
@@ -629,35 +950,29 @@ export class Deployment {
       ["spec", "readiness_probe", "timeout_seconds"],
       60,
     );
-    if (options.healthCheckPath !== undefined) {
+    const createdRecipeArgument19 = undefined as string | undefined;
+    if (createdRecipeArgument19 !== undefined) {
       setPath(
         createdRecipeBody,
         ["spec", "readiness_probe", "http_get", "path"],
-        options.healthCheckPath,
+        createdRecipeArgument19,
       );
     }
-    if (options.healthCheckPort !== undefined) {
+    const createdRecipeArgument20 = undefined as number | undefined;
+    if (createdRecipeArgument20 !== undefined) {
       setPath(
         createdRecipeBody,
         ["spec", "readiness_probe", "http_get", "port"],
-        options.healthCheckPort,
+        createdRecipeArgument20,
       );
     }
     setPath(createdRecipeBody, ["autoscaling", "enabled"], true);
-    setPath(
-      createdRecipeBody,
-      ["autoscaling", "min_replicas"],
-      options.minReplicas ?? 0,
-    );
-    setPath(
-      createdRecipeBody,
-      ["autoscaling", "max_replicas"],
-      options.maxReplicas ?? 1,
-    );
+    setPath(createdRecipeBody, ["autoscaling", "min_replicas"], 0n);
+    setPath(createdRecipeBody, ["autoscaling", "max_replicas"], 1n);
     setPath(
       createdRecipeBody,
       ["autoscaling", "target_metric"],
-      [{ name: options.autoscaleMetric ?? "CPU", target: "90" }]?.map((item) =>
+      [{ name: "CPU", target: "90" }]?.map((item) =>
         toAutoscalingTargetMetricWire(item),
       ),
     );
@@ -667,31 +982,34 @@ export class Deployment {
     setPath(
       createdRecipeBody,
       ["endpoint", "auth", "enabled"],
-      options.authToken !== undefined
+      (undefined as string | undefined) !== undefined
         ? true
-        : options.authUsername !== undefined
+        : (undefined as string | undefined) !== undefined
           ? true
           : false,
     );
-    if (options.authToken !== undefined) {
+    const createdRecipeArgument27 = undefined as string | undefined;
+    if (createdRecipeArgument27 !== undefined) {
       setPath(
         createdRecipeBody,
         ["endpoint", "auth", "token"],
-        options.authToken,
+        createdRecipeArgument27,
       );
     }
-    if (options.authUsername !== undefined) {
+    const createdRecipeArgument28 = undefined as string | undefined;
+    if (createdRecipeArgument28 !== undefined) {
       setPath(
         createdRecipeBody,
         ["endpoint", "auth", "username"],
-        options.authUsername,
+        createdRecipeArgument28,
       );
     }
-    if (options.authPassword !== undefined) {
+    const createdRecipeArgument29 = undefined as string | undefined;
+    if (createdRecipeArgument29 !== undefined) {
       setPath(
         createdRecipeBody,
         ["endpoint", "auth", "password"],
-        options.authPassword,
+        createdRecipeArgument29,
       );
     }
     if (options.customDomain !== undefined) {
@@ -700,6 +1018,35 @@ export class Deployment {
         ["endpoint", "custom_domain"],
         options.customDomain,
       );
+    }
+    const createdRecipeArgument33 = (
+      options.autoscale as { toWire(): Record<string, unknown> } | undefined
+    )?.toWire();
+    if (createdRecipeArgument33 !== undefined) {
+      setPath(createdRecipeBody, ["autoscaling"], createdRecipeArgument33);
+    }
+    const createdRecipeArgument34 = (
+      options.releaseStrategy as
+        { toWire(): Record<string, unknown> } | undefined
+    )?.toWire();
+    if (createdRecipeArgument34 !== undefined) {
+      setPath(createdRecipeBody, ["strategy"], createdRecipeArgument34);
+    }
+    const createdRecipeArgument35 = (
+      options.healthCheck as { toWire(): Record<string, unknown> } | undefined
+    )?.toWire();
+    if (createdRecipeArgument35 !== undefined) {
+      setPath(
+        createdRecipeBody,
+        ["spec", "readiness_probe"],
+        createdRecipeArgument35,
+      );
+    }
+    const createdRecipeArgument36 = (
+      options.auth as { toWire(): Record<string, unknown> } | undefined
+    )?.toWire();
+    if (createdRecipeArgument36 !== undefined) {
+      setPath(createdRecipeBody, ["endpoint", "auth"], createdRecipeArgument36);
     }
     const createdRecipeData = await createdRecipeClient.createDeployment(
       String(
@@ -2340,16 +2687,14 @@ export class Deployment {
     }
     setPath(updatedRecipeBody, ["desired_state"], "DEPLOYMENT_STATE_RUNNING");
     setPath(updatedRecipeBody, ["replicas"], options.replicas ?? 1);
-    setPath(
-      updatedRecipeBody,
-      ["autoscaling", "min_replicas"],
-      options.minReplicas ?? 0,
-    );
-    setPath(
-      updatedRecipeBody,
-      ["autoscaling", "max_replicas"],
-      options.maxReplicas ?? 1,
-    );
+    setPath(updatedRecipeBody, ["autoscaling", "min_replicas"], 0n);
+    setPath(updatedRecipeBody, ["autoscaling", "max_replicas"], 1n);
+    const updatedRecipeArgument20 = (
+      options.autoscale as { toWire(): Record<string, unknown> } | undefined
+    )?.toWire();
+    if (updatedRecipeArgument20 !== undefined) {
+      setPath(updatedRecipeBody, ["autoscaling"], updatedRecipeArgument20);
+    }
     const updatedRecipeData = await updatedRecipeClient.updateDeployment(
       String(
         (this as unknown as { data: Record<string, unknown> }).data[
@@ -2780,6 +3125,7 @@ export class Deployment {
   ): globalThis.Promise<void> {
     if (
       options.env !== undefined &&
+      !globalThis.Array.isArray(options.env) &&
       globalThis.Object.keys(options.env).some(
         (key) =>
           !((value: string) => {
@@ -3307,15 +3653,15 @@ export class Deployment {
     const updatedRecipeArgument9 =
       options.env === undefined
         ? undefined
-        : Object.entries(options.env)
-            .sort(([left], [right]) => left.localeCompare(right))
-            .map(([key, value]) => ({ name: key, value: value }));
+        : globalThis.Array.isArray(options.env)
+          ? options.env.map((item) =>
+              (item as { toWire(): Record<string, unknown> }).toWire(),
+            )
+          : globalThis.Object.entries(options.env)
+              .sort(([left], [right]) => left.localeCompare(right))
+              .map(([key, value]) => ({ name: key, value: value }));
     if (updatedRecipeArgument9 !== undefined) {
-      setPath(
-        updatedRecipeBody,
-        ["spec", "env"],
-        updatedRecipeArgument9?.map((item) => toEnvVarWire(item)),
-      );
+      setPath(updatedRecipeBody, ["spec", "env"], updatedRecipeArgument9);
     }
     if (options.spot !== undefined) {
       setPath(updatedRecipeBody, ["spec", "spot"], options.spot);
@@ -3337,18 +3683,20 @@ export class Deployment {
         options.maxRuntime,
       );
     }
-    if (options.healthCheckPath !== undefined) {
+    const updatedRecipeArgument14 = undefined as string | undefined;
+    if (updatedRecipeArgument14 !== undefined) {
       setPath(
         updatedRecipeBody,
         ["spec", "readiness_probe", "http_get", "path"],
-        options.healthCheckPath,
+        updatedRecipeArgument14,
       );
     }
-    if (options.healthCheckPort !== undefined) {
+    const updatedRecipeArgument15 = undefined as number | undefined;
+    if (updatedRecipeArgument15 !== undefined) {
       setPath(
         updatedRecipeBody,
         ["spec", "readiness_probe", "http_get", "port"],
-        options.healthCheckPort,
+        updatedRecipeArgument15,
       );
     }
     if (options.minReplicas !== undefined) {
@@ -3374,6 +3722,29 @@ export class Deployment {
         ["endpoint", "custom_domain"],
         options.customDomain,
       );
+    }
+    const updatedRecipeArgument21 = (
+      options.releaseStrategy as
+        { toWire(): Record<string, unknown> } | undefined
+    )?.toWire();
+    if (updatedRecipeArgument21 !== undefined) {
+      setPath(updatedRecipeBody, ["strategy"], updatedRecipeArgument21);
+    }
+    const updatedRecipeArgument22 = (
+      options.healthCheck as { toWire(): Record<string, unknown> } | undefined
+    )?.toWire();
+    if (updatedRecipeArgument22 !== undefined) {
+      setPath(
+        updatedRecipeBody,
+        ["spec", "readiness_probe"],
+        updatedRecipeArgument22,
+      );
+    }
+    const updatedRecipeArgument23 = (
+      options.auth as { toWire(): Record<string, unknown> } | undefined
+    )?.toWire();
+    if (updatedRecipeArgument23 !== undefined) {
+      setPath(updatedRecipeBody, ["endpoint", "auth"], updatedRecipeArgument23);
     }
     const updatedRecipeData = await updatedRecipeClient.updateDeployment(
       String(

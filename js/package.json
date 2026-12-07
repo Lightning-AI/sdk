@@ -1,6 +1,6 @@
 {
   "name": "@lightningai/sdk",
-  "version": "2026.12.7-rc.1",
+  "version": "0.0.0",
   "description": "The Lightning AI SDK, to create and manage Studios, Jobs, Deployments and more on Lightning AI.",
   "keywords": [
     "lightning",

@@ -21,10 +21,10 @@ from __future__ import annotations
 import os
 import platform
 import uuid
+from importlib.metadata import PackageNotFoundError, version
 
-_USER_AGENT_TEMPLATE = (
-    "lightning-python/2026.12.7-rc.1 (python/{lang_version}; {os}/{arch})"
-)
+_USER_AGENT_TEMPLATE = "lightning-python/{version} (python/{lang_version}; {os}/{arch})"
+_PACKAGE = "lightning-sdk"
 _SESSION = (os.getpid(), str(uuid.uuid4()))
 _CI_ENVIRONMENT_VARIABLES = (
     "CI",
@@ -45,8 +45,16 @@ def _reset_session() -> None:
 
 if hasattr(os, "register_at_fork"):
     os.register_at_fork(after_in_child=_reset_session)
-# Stamped at generation: generated packages carry no metadata to read it from.
-CLIENT_VERSION = "2026.12.7-rc.1"
+
+
+def _package_version() -> str:
+    try:
+        return version(_PACKAGE)
+    except PackageNotFoundError:
+        return "0.0.0-dev"
+
+
+CLIENT_VERSION = _package_version()
 # Platform names follow Go's GOOS/GOARCH vocabulary in every generated client.
 _OS_NAMES: dict[str, str] = {}
 _ARCH_NAMES: dict[str, str] = {

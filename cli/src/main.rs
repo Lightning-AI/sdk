@@ -35,7 +35,7 @@ use crate::runtime::output::OutputFormat;
 #[command(
     name = "lightning",
     about = "Lightning AI command line interface",
-    version,
+    version = env!("LITGEN_CLI_VERSION"),
     // Subcommands are grouped by resource, so a bare invocation should show them.
     arg_required_else_help = true
 )]

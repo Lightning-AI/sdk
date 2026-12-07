@@ -19,7 +19,7 @@
 use std::fmt::Write;
 use std::sync::OnceLock;
 
-const USER_AGENT_TEMPLATE: &str = "lightning-cli/2026.12.7-rc.1 (rust/{lang_version}; {os}/{arch})";
+const USER_AGENT_TEMPLATE: &str = "lightning-cli/{version} (rust/{lang_version}; {os}/{arch})";
 const CI_ENVIRONMENT_VARIABLES: &[&str] = &[
     "CI",
     "GITHUB_ACTIONS",
@@ -61,7 +61,7 @@ pub fn session_id() -> &'static str {
 
 pub fn user_agent(component: Option<&str>) -> String {
     let mut value = USER_AGENT_TEMPLATE
-        .replace("{version}", env!("CARGO_PKG_VERSION"))
+        .replace("{version}", env!("LITGEN_CLI_VERSION"))
         .replace("{lang_version}", env!("LITGEN_RUST_VERSION"))
         .replace("{os}", platform_name(std::env::consts::OS, OS_NAMES))
         .replace("{arch}", platform_name(std::env::consts::ARCH, ARCH_NAMES));

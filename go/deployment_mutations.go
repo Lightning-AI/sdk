@@ -19,6 +19,7 @@ package lit
 import (
 	"context"
 	"fmt"
+	"os"
 	"regexp"
 	"sort"
 	"time"
@@ -30,6 +31,717 @@ import (
 // deploymentMutations exposes operations composed over one Deployment.
 type deploymentMutations struct {
 	resource *Deployment
+}
+
+// Auth is the base auth class, of BasicAuth and TokenAuth.
+type Auth struct {
+}
+
+// AutoScaleConfig is the AutoScaleConfig determines how to autoscale your deployment.
+type AutoScaleConfig struct {
+	MinReplicas              *int64        `json:"min_replicas"`                // The minimum number of replicas. When set to 0, the replicas stop when there is no traffic left.
+	MaxReplicas              *int64        `json:"max_replicas"`                // The maximum number of replicas.
+	Metric                   *string       `json:"metric"`                      // The metric used to decide whether we should autoscale: GPU, CPU or RPM.
+	Threshold                *string       `json:"threshold"`                   // The metric threshold to decide whether we should autoscale.
+	TargetMetrics            []InputRecord `json:"target_metrics"`              // Multiple target metrics to autoscale the deployment. They replace metric and threshold.
+	IdleThresholdSeconds     *int64        `json:"idle_threshold_seconds"`      // The amount of time to wait before stopping a replica after the latest seen request.
+	ScaleDownCooldownSeconds *int64        `json:"scale_down_cooldown_seconds"` // The time to wait after scaling down before scaling down again.
+	ScaleUpCooldownSeconds   *int64        `json:"scale_up_cooldown_seconds"`   // The time to wait after scaling up before scaling up again.
+}
+
+func (a AutoScaleConfig) toWire() map[string]any {
+	data := map[string]any{}
+	data["enabled"] = true
+	if value := func(value *int64) any {
+		if value == nil {
+			return nil
+		}
+		return *value
+	}(a.IdleThresholdSeconds); value != nil {
+		data["idle_threshold_seconds"] = value
+	}
+	if value := func(value *int64) any {
+		if value == nil {
+			return int64(1)
+		}
+		return *value
+	}(a.MaxReplicas); value != nil {
+		data["max_replicas"] = value
+	}
+	if value := func(value *int64) any {
+		if value == nil {
+			return int64(0)
+		}
+		return *value
+	}(a.MinReplicas); value != nil {
+		data["min_replicas"] = value
+	}
+	if value := func(value *int64) any {
+		if value == nil {
+			return nil
+		}
+		return *value
+	}(a.ScaleDownCooldownSeconds); value != nil {
+		data["scale_down_cooldown_seconds"] = value
+	}
+	if value := func(value *int64) any {
+		if value == nil {
+			return nil
+		}
+		return *value
+	}(a.ScaleUpCooldownSeconds); value != nil {
+		data["scale_up_cooldown_seconds"] = value
+	}
+	if value := func(values ...any) any {
+		for _, value := range values {
+			if value != nil {
+				return value
+			}
+		}
+		return nil
+	}(func(items []InputRecord) any {
+		if items == nil {
+			return nil
+		}
+		out := []map[string]any{}
+		for _, item := range items {
+			out = append(out, item.toWire())
+		}
+		return out
+	}(a.TargetMetrics), []any{map[string]any{"name": func(value *string) any {
+		if value == nil {
+			return string("CPU")
+		}
+		return *value
+	}(a.Metric), "target": func(value *string) any {
+		if value == nil {
+			return string("90")
+		}
+		return *value
+	}(a.Threshold)}}); value != nil {
+		data["target_metric"] = value
+	}
+	return data
+}
+
+// AutoScalingMetric is the AutoScalingMetric determines the metric used to decide whether we should autoscale.
+type AutoScalingMetric struct {
+	Name   string `json:"name"`   // The name of the metric used to decide whether we should autoscale: GPU, CPU or RPM.
+	Target string `json:"target"` // The metric threshold to decide whether we should autoscale.
+}
+
+func (a AutoScalingMetric) toWire() map[string]any {
+	data := map[string]any{}
+	data["name"] = a.Name
+	data["target"] = a.Target
+	return data
+}
+
+// BasicAuth is the BasicAuth describes the basic auth mechanism where a username and password are required to authenticate.
+type BasicAuth struct {
+	Username string `json:"username"` // The username callers must send.
+	Password string `json:"password"` // The password callers must send.
+}
+
+func (b BasicAuth) toWire() map[string]any {
+	data := map[string]any{}
+	data["enabled"] = true
+	data["password"] = b.Password
+	data["username"] = b.Username
+	return data
+}
+
+// DeploymentSecret is the Secret describes a protected environment variable, read from a Lightning secret.
+type DeploymentSecret struct {
+	Name    string  `json:"name"`     // Name of the Lightning secret to read the value from.
+	EnvName *string `json:"env_name"` // Environment variable name to inject the secret under. Defaults to name.
+}
+
+func (d DeploymentSecret) toWire() map[string]any {
+	data := map[string]any{}
+	data["fromSecret"] = d.Name
+	if value := func(values ...any) any {
+		for _, value := range values {
+			if value != nil {
+				return value
+			}
+		}
+		return nil
+	}(func(value *string) any {
+		if value == nil {
+			return nil
+		}
+		return *value
+	}(d.EnvName), d.Name); value != nil {
+		data["name"] = value
+	}
+	return data
+}
+
+// Env is the Env describes an environment variable.
+type Env struct {
+	Name  string `json:"name"`  // The environment variable name.
+	Value string `json:"value"` // The environment variable value.
+}
+
+func (e Env) toWire() map[string]any {
+	data := map[string]any{}
+	data["name"] = e.Name
+	data["value"] = e.Value
+	return data
+}
+
+// ExecHealthCheck is the ExecHealthCheck determines whether your service is ready using exec command in the container.
+type ExecHealthCheck struct {
+	Command             string `json:"command"`               // The command to be executed within your container to decide whether the service is ready.
+	InitialDelaySeconds *int32 `json:"initial_delay_seconds"` // The amount of time to wait before starting to execute the command.
+	FailureThreshold    *int32 `json:"failure_threshold"`     // The total number of retries to do before declaring the service as unhealthy.
+	IntervalSeconds     *int32 `json:"interval_seconds"`      // The amount of time between retries.
+	TimeoutSeconds      *int32 `json:"timeout_seconds"`       // The total time to wait before declaring the service as unhealthy.
+}
+
+func (e ExecHealthCheck) toWire() map[string]any {
+	data := map[string]any{}
+	data["exec"] = map[string]any{"command": e.Command}
+	if value := func(value *int32) any {
+		if value == nil {
+			return int32(3600)
+		}
+		return *value
+	}(e.FailureThreshold); value != nil {
+		data["failure_threshold"] = value
+	}
+	if value := func(value *int32) any {
+		if value == nil {
+			return int32(0)
+		}
+		return *value
+	}(e.InitialDelaySeconds); value != nil {
+		data["initial_delay_seconds"] = value
+	}
+	if value := func(value *int32) any {
+		if value == nil {
+			return int32(1)
+		}
+		return *value
+	}(e.IntervalSeconds); value != nil {
+		data["interval_seconds"] = value
+	}
+	if value := func(value *int32) any {
+		if value == nil {
+			return int32(30)
+		}
+		return *value
+	}(e.TimeoutSeconds); value != nil {
+		data["timeout_seconds"] = value
+	}
+	return data
+}
+
+// HealthCheck is the base class for health checks, of HttpHealthCheck and ExecHealthCheck.
+type HealthCheck struct {
+}
+
+// HTTPHealthCheck is the HttpHealthCheck determines whether your service is ready using http request.
+type HTTPHealthCheck struct {
+	Path                string `json:"path"`                  // The server path to hit to check whether the server is healthy.
+	Port                int32  `json:"port"`                  // The server port to hit to check whether the server is healthy.
+	InitialDelaySeconds *int32 `json:"initial_delay_seconds"` // The amount of time to wait before starting to call the server.
+	FailureThreshold    *int32 `json:"failure_threshold"`     // The total number of retries to do before declaring the service as unhealthy.
+	IntervalSeconds     *int32 `json:"interval_seconds"`      // The amount of time between retries.
+	TimeoutSeconds      *int32 `json:"timeout_seconds"`       // The total time to wait before declaring the service as unhealthy.
+}
+
+func (h HTTPHealthCheck) toWire() map[string]any {
+	data := map[string]any{}
+	if value := func(value *int32) any {
+		if value == nil {
+			return int32(3600)
+		}
+		return *value
+	}(h.FailureThreshold); value != nil {
+		data["failure_threshold"] = value
+	}
+	data["http_get"] = map[string]any{"path": h.Path, "port": h.Port}
+	if value := func(value *int32) any {
+		if value == nil {
+			return int32(0)
+		}
+		return *value
+	}(h.InitialDelaySeconds); value != nil {
+		data["initial_delay_seconds"] = value
+	}
+	if value := func(value *int32) any {
+		if value == nil {
+			return int32(1)
+		}
+		return *value
+	}(h.IntervalSeconds); value != nil {
+		data["interval_seconds"] = value
+	}
+	if value := func(value *int32) any {
+		if value == nil {
+			return int32(30)
+		}
+		return *value
+	}(h.TimeoutSeconds); value != nil {
+		data["timeout_seconds"] = value
+	}
+	return data
+}
+
+// ReleaseStrategy is the base class for release strategy, of RollingUpdateReleaseStrategy.
+type ReleaseStrategy struct {
+}
+
+// RollingUpdateReleaseStrategy is the RollingUpdateReleaseStrategy describes the rolling update strategy.
+type RollingUpdateReleaseStrategy struct {
+	MaxSurge       *int64 `json:"max_surge"`       // The maximum number of replicas a rolling update can create above the desired replica count.
+	MaxUnavailable *int64 `json:"max_unavailable"` // The maximum number of replicas that can be unavailable during a rolling update.
+}
+
+func (r RollingUpdateReleaseStrategy) toWire() map[string]any {
+	data := map[string]any{}
+	data["rolling_update"] = map[string]any{"max_surge": func(value *int64) any {
+		if value == nil {
+			return int64(1)
+		}
+		return *value
+	}(r.MaxSurge), "max_unavailable": func(value *int64) any {
+		if value == nil {
+			return int64(0)
+		}
+		return *value
+	}(r.MaxUnavailable)}
+	data["type"] = string("rolling_update")
+	return data
+}
+
+// TokenAuth is the TokenAuth describes the token auth mechanism where a token is required to authenticate.
+type TokenAuth struct {
+	Token string `json:"token"` // The token callers must send.
+}
+
+func (t TokenAuth) toWire() map[string]any {
+	data := map[string]any{}
+	data["enabled"] = true
+	data["token"] = t.Token
+	return data
+}
+
+// DeploymentCreateOptions configures Create.
+type DeploymentCreateOptions struct {
+	Ports              *[]string          // The ports to reach your replica services.
+	Machine            *Machine           // The machine used by the deployment replicas. Defaults to CPU.
+	Image              *string            // The docker image the replicas run.
+	Studio             *Studio            // Connect the deployment to a Studio, and run in its cloud account.
+	CloudAccount       *string            // The cloud account to run replicas on.
+	Entrypoint         *string            // The docker container entrypoint.
+	Command            *string            // The docker container command.
+	Env                *map[string]string // The environment variables and secrets the replicas get, as a map of names to values. The SDKs also take a list of Env and Secret.
+	EnvRecords         []InputRecord      // Env as records, sent after Env's entries.
+	Spot               *bool              // Whether to use spot instances for the replicas.
+	Replicas           *uint32            // The number of replicas to deploy with.
+	Autoscale          InputRecord        // How to autoscale the replicas. Defaults to between 0 and 1 replicas on CPU at a 90% target.
+	ReleaseStrategy    InputRecord        // How a new release replaces the running replicas.
+	HealthCheck        InputRecord        // The check that tells whether a replica is ready to receive traffic.
+	Auth               InputRecord        // How callers authenticate to reach the deployment.
+	CustomDomain       *string            // A custom domain to serve the deployment under.
+	Quantity           *uint32            // The number of machines per replica.
+	IncludeCredentials *bool              // Whether to give replicas the environment variables the SDK authenticates with.
+	MaxRuntime         *uint64            // The duration in seconds for which to allocate the machine.
+	Teamspace          *Teamspace         // The teamspace to create the deployment in, by name or as owner/name; the current teamspace when omitted.
+	Owner              *string            // The user or organization that owns the teamspace, by name; looked up as an organization first, then as a user.
+	OwnerRef           Owner              // Owner as an object; it must agree with Owner when both are set.
+}
+
+// CreateDeployment runs the composed Create operation.
+//
+// Parameters:
+//
+//   - name: The name of the deployment.
+func CreateDeployment(ctx context.Context, name string, options ...DeploymentCreateOptions) (*Deployment, error) {
+	o := DeploymentCreateOptions{}
+	if len(options) > 0 {
+		o = options[0]
+	}
+	var ports *[]string = o.Ports
+	var machine *Machine = o.Machine
+	var image *string = o.Image
+	var studio *Studio = o.Studio
+	var cloudAccount *string = o.CloudAccount
+	var entrypoint *string = o.Entrypoint
+	var command *string = o.Command
+	var env *map[string]string = o.Env
+	var envRecords []InputRecord = o.EnvRecords
+	var spot *bool = o.Spot
+	var replicas uint32 = uint32(1)
+	if o.Replicas != nil {
+		replicas = *o.Replicas
+	}
+	var autoscale InputRecord = o.Autoscale
+	var releaseStrategy InputRecord = o.ReleaseStrategy
+	var healthCheck InputRecord = o.HealthCheck
+	var auth InputRecord = o.Auth
+	var customDomain *string = o.CustomDomain
+	var quantity *uint32 = o.Quantity
+	var includeCredentials bool = true
+	if o.IncludeCredentials != nil {
+		includeCredentials = *o.IncludeCredentials
+	}
+	var maxRuntime *uint64 = o.MaxRuntime
+	var teamspace *Teamspace = o.Teamspace
+	var owner *string = o.Owner
+	var ownerRef Owner = o.OwnerRef
+	var minReplicas *int64
+	_ = minReplicas
+	var maxReplicas *int64
+	_ = maxReplicas
+	var autoscaleMetric *string
+	_ = autoscaleMetric
+	var healthCheckPath *string
+	_ = healthCheckPath
+	var healthCheckPort *int32
+	_ = healthCheckPort
+	var authToken *string
+	_ = authToken
+	var authUsername *string
+	_ = authUsername
+	var authPassword *string
+	_ = authPassword
+	var org *string
+	_ = org
+	var user *string
+	_ = user
+	if env != nil {
+		for key := range *env {
+			if match := regexp.MustCompile("^[A-Za-z_][A-Za-z0-9_]*$").FindStringIndex(key); match == nil || match[0] != 0 || match[1] != len(key) {
+				return nil, fmt.Errorf("%w: %s", ErrInvalidArgument, "Environment variable names must start with a letter or underscore and contain only letters, numbers, and underscores.")
+			}
+		}
+	}
+	if err := func() *runtime.Transport { tr, _ := session(); return tr }().CheckLockdown(ctx, "Deployment.Create", []string{"teamspace-lookup"}, []string{"deployments"}); err != nil {
+		return nil, err
+	}
+	if name == string("") {
+		return nil, &Error{Class: "InvalidArgumentError", Message: "A deployment needs to have a name!"}
+	}
+	if !(ports != nil) {
+		return nil, &Error{Class: "InvalidArgumentError", Message: "At least one port is required to reach your deployment."}
+	}
+	if authToken != nil && authUsername != nil {
+		return nil, &Error{Class: "InvalidArgumentError", Message: "Pass either auth_token or auth_username and auth_password, not both."}
+	}
+	if authUsername != nil && !(authPassword != nil) {
+		return nil, &Error{Class: "InvalidArgumentError", Message: "Basic auth needs both auth_username and auth_password."}
+	}
+	if !(authUsername != nil) && authPassword != nil {
+		return nil, &Error{Class: "InvalidArgumentError", Message: "Basic auth needs both auth_username and auth_password."}
+	}
+	if teamspace != nil && !(teamspace != nil) {
+		return nil, &Error{Class: "InvalidArgumentError", Message: "The teamspace passed has no name. Pass its name, or a Teamspace from Teamspace.from_id."}
+	}
+	var recipeValue3 string
+	var recipeValue3Present bool
+	if !recipeValue3Present {
+		if teamspace != nil {
+			recipeValue3 = func(value *Teamspace) string {
+				if value == nil {
+					return ""
+				}
+				return value.Name()
+			}(teamspace)
+			recipeValue3Present = true
+		}
+	}
+	if !recipeValue3Present {
+		recipeEnvironment1, recipeEnvironment1Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
+		if recipeEnvironment1Present {
+			recipeValue3 = recipeEnvironment1
+			recipeValue3Present = true
+		}
+	}
+	if !recipeValue3Present {
+		recipeConfig2, recipeConfig2Present := runtime.ConfigValue("teamspace.name")
+		if recipeConfig2Present {
+			recipeValue3 = recipeConfig2
+			recipeValue3Present = true
+		}
+	}
+	if !recipeValue3Present {
+		recipeValue3 = string("")
+		recipeValue3Present = true
+	}
+	resolvedTeamspace, err := GetTeamspace(ctx, recipeValue3, TeamspaceOptions{Owner: func() string {
+		if owner == nil {
+			return ""
+		}
+		return *owner
+	}(), OwnerRef: ownerRef})
+	if err != nil {
+		return nil, err
+	}
+	_ = studio != nil
+	var namedStudio *Studio
+	if studio != nil {
+		var err error
+		namedStudio, err = GetStudio(ctx, func(value *Studio) string {
+			if value == nil {
+				return ""
+			}
+			return value.Name()
+		}(studio), StudioOptions{Teamspace: resolvedTeamspace})
+		if err != nil {
+			return nil, err
+		}
+	}
+	var recipeValue5 bool
+	if authToken != nil {
+		recipeValue5 = true
+	}
+	if !(authToken != nil) {
+		var recipeValue4 bool
+		if authUsername != nil {
+			recipeValue4 = true
+		}
+		if !(authUsername != nil) {
+			recipeValue4 = false
+		}
+		recipeValue5 = recipeValue4
+	}
+	var recipeValue11 string
+	var recipeValue11Present bool
+	if !recipeValue11Present {
+		if cloudAccount != nil {
+			recipeValue11 = *cloudAccount
+			recipeValue11Present = true
+		}
+	}
+	if !recipeValue11Present {
+		var recipeStepData6 map[string]any
+		if namedStudio != nil {
+			recipeStepData6 = namedStudio.data
+		}
+		recipeStepField7Raw := runtime.AtPath(recipeStepData6, []string{"cluster_id"})
+		recipeStepField7, recipeStepField7Present := recipeStepField7Raw.(string)
+		recipeStepField7Present = recipeStepField7Present && recipeStepField7 != ""
+		if recipeStepField7Present {
+			recipeValue11 = recipeStepField7
+			recipeValue11Present = true
+		}
+	}
+	if !recipeValue11Present {
+		recipeConfig8, recipeConfig8Present := runtime.ConfigValue("cloud_account.name")
+		if recipeConfig8Present {
+			recipeValue11 = recipeConfig8
+			recipeValue11Present = true
+		}
+	}
+	if !recipeValue11Present {
+		recipeEnvironment9, recipeEnvironment9Present := os.LookupEnv("LIGHTNING_CLUSTER_ID")
+		if recipeEnvironment9Present {
+			recipeValue11 = recipeEnvironment9
+			recipeValue11Present = true
+		}
+	}
+	if !recipeValue11Present {
+		recipeStepField10Raw := runtime.AtPath(resolvedTeamspace.data, []string{"project_settings", "preferred_cluster"})
+		recipeStepField10, recipeStepField10Present := recipeStepField10Raw.(string)
+		recipeStepField10Present = recipeStepField10Present && recipeStepField10 != ""
+		if recipeStepField10Present {
+			recipeValue11 = recipeStepField10
+			recipeValue11Present = true
+		}
+	}
+	var recipeValue12 []map[string]any
+	if env != nil {
+		recipeValue12Keys := make([]string, 0, len((*env)))
+		for key := range *env {
+			recipeValue12Keys = append(recipeValue12Keys, key)
+		}
+		sort.Strings(recipeValue12Keys)
+		for _, key := range recipeValue12Keys {
+			recipeValue12 = append(recipeValue12, map[string]any{"name": key, "value": (*env)[key]})
+		}
+	}
+	for _, item := range envRecords {
+		recipeValue12 = append(recipeValue12, item.toWire())
+	}
+	var recipeValue13 string
+	var recipeValue13Present bool
+	if !recipeValue13Present {
+		if machine != nil {
+			recipeValue13 = runtime.MappedToWire(string(*machine), map[string]string{"A100": "lit-a100-1", "A100_40GB": "lit-a100-40gb-1", "A100_40GB_X_2": "lit-a100-40gb-2", "A100_40GB_X_4": "lit-a100-40gb-4", "A100_40GB_X_8": "lit-a100-40gb-8", "A100_80GB": "lit-a100-80gb-1", "A100_80GB_X_2": "lit-a100-80gb-2", "A100_80GB_X_4": "lit-a100-80gb-4", "A100_80GB_X_8": "lit-a100-80gb-8", "A100_X_2": "lit-a100-2", "A100_X_4": "lit-a100-4", "A100_X_8": "lit-a100-8", "A10G": "lit-a10g-1", "B200": "lit-b200-1", "B200_X_8": "lit-b200-8", "CPU": "cpu-4", "CPU_SMALL": "cpu-2", "CPU_X_16": "cpu-16", "CPU_X_2": "cpu-2", "CPU_X_4": "cpu-4", "CPU_X_8": "cpu-8", "DATA_PREP": "data-prep-mid", "DATA_PREP_MAX": "data-prep-max-large", "DATA_PREP_ULTRA": "data-prep-ultra-extra-large", "H100": "lit-h100-1", "H100_X_2": "lit-h100-2", "H100_X_4": "lit-h100-4", "H100_X_8": "lit-h100-8", "H200": "lit-h200-1", "H200_X_2": "lit-h200-2", "H200_X_4": "lit-h200-4", "H200_X_8": "lit-h200-8", "L4": "lit-l4-1", "L40S": "lit-l40s-1", "L40S_X_2": "lit-l40s-2", "L40S_X_4": "lit-l40s-4", "L40S_X_8": "lit-l40s-8", "L4_X_2": "lit-l4-2", "L4_X_4": "lit-l4-4", "L4_X_8": "lit-l4-8", "RTXP_6000": "lit-rtx-6000-pro-1", "RTXP_6000_X_2": "lit-rtx-6000-pro-2", "RTXP_6000_X_4": "lit-rtx-6000-pro-4", "RTXP_6000_X_8": "lit-rtx-6000-pro-8", "T4": "lit-t4-1", "T4_SMALL": "lit-t4-1-small", "T4_X_2": "lit-t4-2", "T4_X_4": "lit-t4-4", "T4_X_8": "lit-t4-8", "a100 x 1": "lit-a100-1", "a100 x 2": "lit-a100-2", "a100 x 4": "lit-a100-4", "a100 x 8": "lit-a100-8", "a10g x 1": "lit-a10g-1", "cpu x 16": "cpu-16", "cpu x 2": "cpu-2", "cpu x 4": "cpu-4", "cpu x 8": "cpu-8", "cpu-16": "cpu-16", "cpu-2": "cpu-2", "cpu-4": "cpu-4", "cpu-8": "cpu-8", "data-large": "data-prep-mid", "data-prep-max-large": "data-prep-max-large", "data-prep-mid": "data-prep-mid", "data-prep-ultra-extra-large": "data-prep-ultra-extra-large", "g2-standard-8": "lit-l4-1", "g4dn.2xlarge": "lit-t4-1", "g6.4xlarge": "lit-l4-1", "h100 x 1": "lit-h100-1", "h100 x 2": "lit-h100-2", "h100 x 4": "lit-h100-4", "h100 x 8": "lit-h100-8", "lit-a100-1": "lit-a100-1", "lit-a100-2": "lit-a100-2", "lit-a100-4": "lit-a100-4", "lit-a100-40gb-1": "lit-a100-40gb-1", "lit-a100-40gb-2": "lit-a100-40gb-2", "lit-a100-40gb-4": "lit-a100-40gb-4", "lit-a100-40gb-8": "lit-a100-40gb-8", "lit-a100-8": "lit-a100-8", "lit-a100-80gb-1": "lit-a100-80gb-1", "lit-a100-80gb-2": "lit-a100-80gb-2", "lit-a100-80gb-4": "lit-a100-80gb-4", "lit-a100-80gb-8": "lit-a100-80gb-8", "lit-a10g-1": "lit-a10g-1", "lit-b200-1": "lit-b200-1", "lit-b200-180gb-8": "lit-b200-8", "lit-b200-8": "lit-b200-8", "lit-b200x-1": "lit-b200-1", "lit-b200x-8": "lit-b200-8", "lit-h100-1": "lit-h100-1", "lit-h100-2": "lit-h100-2", "lit-h100-4": "lit-h100-4", "lit-h100-8": "lit-h100-8", "lit-h200-1": "lit-h200-1", "lit-h200-141gb-1": "lit-h200-1", "lit-h200-141gb-2": "lit-h200-2", "lit-h200-141gb-4": "lit-h200-4", "lit-h200-141gb-8": "lit-h200-8", "lit-h200-2": "lit-h200-2", "lit-h200-4": "lit-h200-4", "lit-h200-8": "lit-h200-8", "lit-h200x-1": "lit-h200-1", "lit-h200x-2": "lit-h200-2", "lit-h200x-4": "lit-h200-4", "lit-h200x-8": "lit-h200-8", "lit-l4-1": "lit-l4-1", "lit-l4-2": "lit-l4-2", "lit-l4-4": "lit-l4-4", "lit-l4-8": "lit-l4-8", "lit-l40s-1": "lit-l40s-1", "lit-l40s-2": "lit-l40s-2", "lit-l40s-4": "lit-l40s-4", "lit-l40s-8": "lit-l40s-8", "lit-rtx-6000-pro-1": "lit-rtx-6000-pro-1", "lit-rtx-6000-pro-2": "lit-rtx-6000-pro-2", "lit-rtx-6000-pro-4": "lit-rtx-6000-pro-4", "lit-rtx-6000-pro-8": "lit-rtx-6000-pro-8", "lit-t4-1": "lit-t4-1", "lit-t4-1-small": "lit-t4-1-small", "lit-t4-2": "lit-t4-2", "lit-t4-4": "lit-t4-4", "lit-t4-8": "lit-t4-8", "n1-standard-8": "lit-t4-1"})
+			recipeValue13Present = true
+		}
+	}
+	if !recipeValue13Present {
+		recipeValue13 = string("cpu-4")
+		recipeValue13Present = true
+	}
+	var recipeValue14 int64
+	var recipeValue14Present bool
+	if !recipeValue14Present {
+		if maxReplicas != nil {
+			recipeValue14 = *maxReplicas
+			recipeValue14Present = true
+		}
+	}
+	if !recipeValue14Present {
+		recipeValue14 = int64(1)
+		recipeValue14Present = true
+	}
+	var recipeValue15 int64
+	var recipeValue15Present bool
+	if !recipeValue15Present {
+		if minReplicas != nil {
+			recipeValue15 = *minReplicas
+			recipeValue15Present = true
+		}
+	}
+	if !recipeValue15Present {
+		recipeValue15 = int64(0)
+		recipeValue15Present = true
+	}
+	var recipeStepData16 map[string]any
+	if namedStudio != nil {
+		recipeStepData16 = namedStudio.data
+	}
+	recipeStepField17Raw := runtime.AtPath(recipeStepData16, []string{"id"})
+	recipeStepField17, recipeStepField17Present := recipeStepField17Raw.(string)
+	recipeStepField17Present = recipeStepField17Present && recipeStepField17 != ""
+	var recipeStepData18 map[string]any
+	if namedStudio != nil {
+		recipeStepData18 = namedStudio.data
+	}
+	recipeStepField19Raw := runtime.AtPath(recipeStepData18, []string{"id"})
+	recipeStepField19, recipeStepField19Present := recipeStepField19Raw.(string)
+	recipeStepField19Present = recipeStepField19Present && recipeStepField19 != ""
+	var recipeValue20 string
+	var recipeValue20Present bool
+	if !recipeValue20Present {
+		if autoscaleMetric != nil {
+			recipeValue20 = *autoscaleMetric
+			recipeValue20Present = true
+		}
+	}
+	if !recipeValue20Present {
+		recipeValue20 = string("CPU")
+		recipeValue20Present = true
+	}
+	recipeStepField21Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
+	recipeStepField21, _ := recipeStepField21Raw.(string)
+	created, err := func() (*Deployment, error) {
+		tr, ctxv := session()
+		svc := api.NewJobsServiceClient(tr)
+		requestQuery := map[string]string{}
+		requestBody := map[string]any{}
+		runtime.SetPath(requestBody, []string{"name"}, name)
+		runtime.SetPath(requestBody, []string{"replicas"}, replicas)
+		if image != nil {
+			runtime.SetPath(requestBody, []string{"spec", "image"}, *image)
+		}
+		if command != nil {
+			runtime.SetPath(requestBody, []string{"spec", "command"}, *command)
+		}
+		if entrypoint != nil {
+			runtime.SetPath(requestBody, []string{"spec", "entrypoint"}, *entrypoint)
+		}
+		runtime.SetPath(requestBody, []string{"spec", "instance_name"}, recipeValue13)
+		if recipeValue11Present {
+			runtime.SetPath(requestBody, []string{"spec", "cluster_id"}, recipeValue11)
+		}
+		if env != nil || len(envRecords) > 0 {
+			runtime.SetPath(requestBody, []string{"spec", "env"}, recipeValue12)
+		}
+		if spot != nil {
+			runtime.SetPath(requestBody, []string{"spec", "spot"}, *spot)
+		}
+		if quantity != nil {
+			runtime.SetPath(requestBody, []string{"spec", "quantity"}, *quantity)
+		}
+		runtime.SetPath(requestBody, []string{"spec", "include_credentials"}, includeCredentials)
+		if recipeStepField19Present {
+			runtime.SetPath(requestBody, []string{"cloudspace_id"}, recipeStepField19)
+		}
+		if recipeStepField17Present {
+			runtime.SetPath(requestBody, []string{"spec", "cloudspace_id"}, recipeStepField17)
+		}
+		if maxRuntime != nil {
+			runtime.SetPath(requestBody, []string{"spec", "requested_run_duration_seconds"}, *maxRuntime)
+		}
+		runtime.SetPath(requestBody, []string{"spec", "readiness_probe", "failure_threshold"}, int32(3600))
+		runtime.SetPath(requestBody, []string{"spec", "readiness_probe", "initial_delay_seconds"}, int32(0))
+		runtime.SetPath(requestBody, []string{"spec", "readiness_probe", "interval_seconds"}, int32(1))
+		runtime.SetPath(requestBody, []string{"spec", "readiness_probe", "timeout_seconds"}, int32(60))
+		if healthCheckPath != nil {
+			runtime.SetPath(requestBody, []string{"spec", "readiness_probe", "http_get", "path"}, *healthCheckPath)
+		}
+		if healthCheckPort != nil {
+			runtime.SetPath(requestBody, []string{"spec", "readiness_probe", "http_get", "port"}, *healthCheckPort)
+		}
+		runtime.SetPath(requestBody, []string{"autoscaling", "enabled"}, true)
+		runtime.SetPath(requestBody, []string{"autoscaling", "min_replicas"}, recipeValue15)
+		runtime.SetPath(requestBody, []string{"autoscaling", "max_replicas"}, recipeValue14)
+		runtime.SetPath(requestBody, []string{"autoscaling", "target_metric"}, []*AutoscalingTargetMetric{&AutoscalingTargetMetric{Name: recipeValue20, Target: string("90")}})
+		if ports != nil {
+			runtime.SetPath(requestBody, []string{"endpoint", "ports"}, *ports)
+		}
+		runtime.SetPath(requestBody, []string{"endpoint", "auth", "enabled"}, recipeValue5)
+		if authToken != nil {
+			runtime.SetPath(requestBody, []string{"endpoint", "auth", "token"}, *authToken)
+		}
+		if authUsername != nil {
+			runtime.SetPath(requestBody, []string{"endpoint", "auth", "username"}, *authUsername)
+		}
+		if authPassword != nil {
+			runtime.SetPath(requestBody, []string{"endpoint", "auth", "password"}, *authPassword)
+		}
+		if customDomain != nil {
+			runtime.SetPath(requestBody, []string{"endpoint", "custom_domain"}, *customDomain)
+		}
+		if autoscale != nil {
+			runtime.SetPath(requestBody, []string{"autoscaling"}, func(value InputRecord) map[string]any {
+				if value == nil {
+					return nil
+				}
+				return value.toWire()
+			}(autoscale))
+		}
+		if releaseStrategy != nil {
+			runtime.SetPath(requestBody, []string{"strategy"}, func(value InputRecord) map[string]any {
+				if value == nil {
+					return nil
+				}
+				return value.toWire()
+			}(releaseStrategy))
+		}
+		if healthCheck != nil {
+			runtime.SetPath(requestBody, []string{"spec", "readiness_probe"}, func(value InputRecord) map[string]any {
+				if value == nil {
+					return nil
+				}
+				return value.toWire()
+			}(healthCheck))
+		}
+		if auth != nil {
+			runtime.SetPath(requestBody, []string{"endpoint", "auth"}, func(value InputRecord) map[string]any {
+				if value == nil {
+					return nil
+				}
+				return value.toWire()
+			}(auth))
+		}
+		data, err := svc.CreateDeployment(ctx, recipeStepField21, requestQuery, requestBody)
+		if err != nil {
+			return nil, err
+		}
+		return &Deployment{svc: api.NewJobsServiceClient(tr), ctxv: ctxv, data: data}, nil
+	}()
+	if err != nil {
+		return nil, err
+	}
+	return created, nil
 }
 
 // DeleteEnv Delete one environment variable.
@@ -550,9 +1262,8 @@ func (c *deploymentMutations) SetEnv(ctx context.Context, newEnv map[string]stri
 
 // DeploymentStartOptions configures Start.
 type DeploymentStartOptions struct {
-	Replicas    *uint32 // The number of replicas to start.
-	MinReplicas *int64  // The fewest replicas the autoscaler keeps.
-	MaxReplicas *int64  // The most replicas the autoscaler starts.
+	Replicas  *uint32     // The number of replicas to start.
+	Autoscale InputRecord // How to autoscale the replicas. Defaults to between 0 and 1 replicas.
 }
 
 // Start Start a stopped deployment, with one replica that can autoscale between 0 and 1 unless told otherwise. Create a new deployment with Deployment.create.
@@ -565,14 +1276,11 @@ func (c *deploymentMutations) Start(ctx context.Context, options ...DeploymentSt
 	if o.Replicas != nil {
 		replicas = *o.Replicas
 	}
-	var minReplicas int64 = int64(0)
-	if o.MinReplicas != nil {
-		minReplicas = *o.MinReplicas
-	}
-	var maxReplicas int64 = int64(1)
-	if o.MaxReplicas != nil {
-		maxReplicas = *o.MaxReplicas
-	}
+	var autoscale InputRecord = o.Autoscale
+	var minReplicas *int64
+	_ = minReplicas
+	var maxReplicas *int64
+	_ = maxReplicas
 	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Deployment.Start", []string{"basic-site", "deployments"}, []string{"deployments"}); err != nil {
 		return err
 	}
@@ -589,9 +1297,33 @@ func (c *deploymentMutations) Start(ctx context.Context, options ...DeploymentSt
 	if err != nil {
 		return err
 	}
-	recipeStepField1Raw := runtime.AtPath(current.data, []string{"name"})
-	recipeStepField1, recipeStepField1Present := recipeStepField1Raw.(string)
-	recipeStepField1Present = recipeStepField1Present && recipeStepField1 != ""
+	var recipeValue1 int64
+	var recipeValue1Present bool
+	if !recipeValue1Present {
+		if maxReplicas != nil {
+			recipeValue1 = *maxReplicas
+			recipeValue1Present = true
+		}
+	}
+	if !recipeValue1Present {
+		recipeValue1 = int64(1)
+		recipeValue1Present = true
+	}
+	var recipeValue2 int64
+	var recipeValue2Present bool
+	if !recipeValue2Present {
+		if minReplicas != nil {
+			recipeValue2 = *minReplicas
+			recipeValue2Present = true
+		}
+	}
+	if !recipeValue2Present {
+		recipeValue2 = int64(0)
+		recipeValue2Present = true
+	}
+	recipeStepField3Raw := runtime.AtPath(current.data, []string{"name"})
+	recipeStepField3, recipeStepField3Present := recipeStepField3Raw.(string)
+	recipeStepField3Present = recipeStepField3Present && recipeStepField3 != ""
 	updated, err := func() (*Deployment, error) {
 		tr, ctxv := session()
 		svc := api.NewJobsServiceClient(tr)
@@ -690,13 +1422,21 @@ func (c *deploymentMutations) Start(ctx context.Context, options ...DeploymentSt
 		if value := runtime.AtPath(current.data, []string{"weight_version"}); value != nil {
 			runtime.SetPath(requestBody, []string{"weight_version"}, runtime.CloneJSONValue(value))
 		}
-		if recipeStepField1Present {
-			runtime.SetPath(requestBody, []string{"name"}, recipeStepField1)
+		if recipeStepField3Present {
+			runtime.SetPath(requestBody, []string{"name"}, recipeStepField3)
 		}
 		runtime.SetPath(requestBody, []string{"desired_state"}, DeploymentState("DEPLOYMENT_STATE_RUNNING"))
 		runtime.SetPath(requestBody, []string{"replicas"}, replicas)
-		runtime.SetPath(requestBody, []string{"autoscaling", "min_replicas"}, minReplicas)
-		runtime.SetPath(requestBody, []string{"autoscaling", "max_replicas"}, maxReplicas)
+		runtime.SetPath(requestBody, []string{"autoscaling", "min_replicas"}, recipeValue2)
+		runtime.SetPath(requestBody, []string{"autoscaling", "max_replicas"}, recipeValue1)
+		if autoscale != nil {
+			runtime.SetPath(requestBody, []string{"autoscaling"}, func(value InputRecord) map[string]any {
+				if value == nil {
+					return nil
+				}
+				return value.toWire()
+			}(autoscale))
+		}
 		data, err := svc.UpdateDeployment(ctx, runtime.String(c.resource.data, "project_id"), c.resource.ID(), requestQuery, requestBody)
 		if err != nil {
 			return nil, err
@@ -873,10 +1613,10 @@ type DeploymentUpdateOptions struct {
 	Image              *string            // The docker image the replicas run.
 	Entrypoint         *string            // The docker container entrypoint.
 	Command            *string            // The docker container command.
-	Env                *map[string]string // Replaces every environment variable and secret reference.
+	Env                *map[string]string // Replaces every environment variable and secret reference, as a map of names to values. The SDKs also take a list of Env and Secret.
+	EnvRecords         []InputRecord      // Env as records, sent after Env's entries.
 	Spot               *bool              // Whether to use spot instances.
-	HealthCheckPath    *string            // The HTTP path that answers when a replica is ready.
-	HealthCheckPort    *int32             // The port the HTTP health check calls.
+	HealthCheck        InputRecord        // The check that tells whether a replica is ready to receive traffic.
 	MinReplicas        *int64             // The fewest replicas the autoscaler keeps.
 	MaxReplicas        *int64             // The most replicas the autoscaler starts.
 	Ports              *[]string          // The ports to reach your replica services.
@@ -885,6 +1625,8 @@ type DeploymentUpdateOptions struct {
 	Quantity           *uint32            // The number of machines per replica.
 	IncludeCredentials *bool              // Whether to give replicas the environment variables the SDK authenticates with.
 	MaxRuntime         *uint64            // The duration in seconds for which to allocate the machine.
+	ReleaseStrategy    InputRecord        // How a new release replaces the running replicas.
+	Auth               InputRecord        // How callers authenticate to reach the deployment.
 }
 
 // Update Update the deployment. Changing the machine, image, entrypoint, command, env, spot, cloud account or health check creates a new release; the other options apply in place.
@@ -900,9 +1642,9 @@ func (c *deploymentMutations) Update(ctx context.Context, options ...DeploymentU
 	var entrypoint *string = o.Entrypoint
 	var command *string = o.Command
 	var env *map[string]string = o.Env
+	var envRecords []InputRecord = o.EnvRecords
 	var spot *bool = o.Spot
-	var healthCheckPath *string = o.HealthCheckPath
-	var healthCheckPort *int32 = o.HealthCheckPort
+	var healthCheck InputRecord = o.HealthCheck
 	var minReplicas *int64 = o.MinReplicas
 	var maxReplicas *int64 = o.MaxReplicas
 	var ports *[]string = o.Ports
@@ -911,6 +1653,12 @@ func (c *deploymentMutations) Update(ctx context.Context, options ...DeploymentU
 	var quantity *uint32 = o.Quantity
 	var includeCredentials *bool = o.IncludeCredentials
 	var maxRuntime *uint64 = o.MaxRuntime
+	var releaseStrategy InputRecord = o.ReleaseStrategy
+	var auth InputRecord = o.Auth
+	var healthCheckPath *string
+	_ = healthCheckPath
+	var healthCheckPort *int32
+	_ = healthCheckPort
 	if env != nil {
 		for key := range *env {
 			if match := regexp.MustCompile("^[A-Za-z_][A-Za-z0-9_]*$").FindStringIndex(key); match == nil || match[0] != 0 || match[1] != len(key) {
@@ -934,17 +1682,19 @@ func (c *deploymentMutations) Update(ctx context.Context, options ...DeploymentU
 	if err != nil {
 		return err
 	}
-	var recipeValue1 []EnvVar
+	var recipeValue1 []map[string]any
 	if env != nil {
 		recipeValue1Keys := make([]string, 0, len((*env)))
 		for key := range *env {
 			recipeValue1Keys = append(recipeValue1Keys, key)
 		}
 		sort.Strings(recipeValue1Keys)
-		recipeValue1 = make([]EnvVar, 0, len((*env)))
 		for _, key := range recipeValue1Keys {
-			recipeValue1 = append(recipeValue1, EnvVar{Name: key, Value: (*env)[key]})
+			recipeValue1 = append(recipeValue1, map[string]any{"name": key, "value": (*env)[key]})
 		}
+	}
+	for _, item := range envRecords {
+		recipeValue1 = append(recipeValue1, item.toWire())
 	}
 	var recipeValue3 string
 	var recipeValue3Present bool
@@ -1082,7 +1832,7 @@ func (c *deploymentMutations) Update(ctx context.Context, options ...DeploymentU
 		if cloudAccount != nil {
 			runtime.SetPath(requestBody, []string{"spec", "cluster_id"}, *cloudAccount)
 		}
-		if env != nil {
+		if env != nil || len(envRecords) > 0 {
 			runtime.SetPath(requestBody, []string{"spec", "env"}, recipeValue1)
 		}
 		if spot != nil {
@@ -1114,6 +1864,30 @@ func (c *deploymentMutations) Update(ctx context.Context, options ...DeploymentU
 		}
 		if customDomain != nil {
 			runtime.SetPath(requestBody, []string{"endpoint", "custom_domain"}, *customDomain)
+		}
+		if releaseStrategy != nil {
+			runtime.SetPath(requestBody, []string{"strategy"}, func(value InputRecord) map[string]any {
+				if value == nil {
+					return nil
+				}
+				return value.toWire()
+			}(releaseStrategy))
+		}
+		if healthCheck != nil {
+			runtime.SetPath(requestBody, []string{"spec", "readiness_probe"}, func(value InputRecord) map[string]any {
+				if value == nil {
+					return nil
+				}
+				return value.toWire()
+			}(healthCheck))
+		}
+		if auth != nil {
+			runtime.SetPath(requestBody, []string{"endpoint", "auth"}, func(value InputRecord) map[string]any {
+				if value == nil {
+					return nil
+				}
+				return value.toWire()
+			}(auth))
 		}
 		data, err := svc.UpdateDeployment(ctx, runtime.String(c.resource.data, "project_id"), c.resource.ID(), requestQuery, requestBody)
 		if err != nil {

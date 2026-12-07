@@ -819,10 +819,10 @@ pub enum DeploymentCommand {
     PendingReplicas(PendingReplicasDeploymentArgs),
     /// Read the current running replicas of a deployment
     RunningReplicas(RunningReplicasDeploymentArgs),
-    /// Run create
-    Create(crate::commands::deployment_creation::DeploymentCreationCreateArgs),
     /// Send HTTP requests to a running Deployment
     Request(crate::commands::deployment_endpoint::DeploymentEndpointArgs),
+    /// Run create
+    Create(crate::commands::deployment_mutations::DeploymentMutationsCreateArgs),
     /// Delete one environment variable
     DeleteEnv(crate::commands::deployment_mutations::DeploymentMutationsDeleteEnvArgs),
     /// Stop giving the replicas a secret
@@ -1049,11 +1049,11 @@ pub async fn run(args: DeploymentArgs, format: OutputFormat) -> Result<()> {
             print_member(format, COLUMNS, "running_replicas", &current);
             Ok(())
         }
-        DeploymentCommand::Create(args) => {
-            crate::commands::deployment_creation::run_create(args, format).await
-        }
         DeploymentCommand::Request(args) => {
             crate::commands::deployment_endpoint::run(args, format).await
+        }
+        DeploymentCommand::Create(args) => {
+            crate::commands::deployment_mutations::run_create(args, format).await
         }
         DeploymentCommand::DeleteEnv(args) => {
             crate::commands::deployment_mutations::run_delete_env(args, format).await

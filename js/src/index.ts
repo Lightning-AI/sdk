@@ -202,6 +202,20 @@ export type {
   GetDeploymentParams,
   ListDeploymentParams,
 } from "./deployment.js";
+export type {
+  Auth,
+  AutoScaleConfig,
+  AutoScalingMetric,
+  BasicAuth,
+  DeploymentSecret,
+  Env,
+  HealthCheck,
+  ExecHealthCheck,
+  HttpHealthCheck,
+  ReleaseStrategy,
+  RollingUpdateReleaseStrategy,
+  TokenAuth,
+} from "./deployment.js";
 export { Job } from "./job.js";
 export { MMT } from "./job.js";
 export { MMTMachine } from "./job.js";

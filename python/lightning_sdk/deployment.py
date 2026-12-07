@@ -23,6 +23,7 @@ import os
 import re
 import warnings
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Iterator, cast
 
@@ -119,6 +120,263 @@ def _remove_message_map_key(
         for item in base
         if str(item.get(key_field) or "") != key
     ]
+
+
+@dataclass
+class Auth:
+    """The base auth class, of BasicAuth and TokenAuth."""
+
+    pass
+
+
+@dataclass
+class AutoScaleConfig:
+    """The AutoScaleConfig determines how to autoscale your deployment."""
+
+    min_replicas: int | None = 0
+    max_replicas: int | None = 1
+    metric: str | None = "CPU"
+    threshold: str | None = "90"
+    target_metrics: list[AutoScalingMetric] | None = None
+    idle_threshold_seconds: int | None = None
+    scale_down_cooldown_seconds: int | None = None
+    scale_up_cooldown_seconds: int | None = None
+
+    def _to_wire(self) -> dict[str, Any]:
+        data: dict[str, Any] = {}
+        value: Any
+        value = True
+        if value is not None:
+            data["enabled"] = value
+        value = self.idle_threshold_seconds
+        if value is not None:
+            data["idle_threshold_seconds"] = value
+        value = self.max_replicas
+        if value is not None:
+            data["max_replicas"] = value
+        value = self.min_replicas
+        if value is not None:
+            data["min_replicas"] = value
+        value = self.scale_down_cooldown_seconds
+        if value is not None:
+            data["scale_down_cooldown_seconds"] = value
+        value = self.scale_up_cooldown_seconds
+        if value is not None:
+            data["scale_up_cooldown_seconds"] = value
+        value = next(
+            (
+                item
+                for item in [
+                    None
+                    if self.target_metrics is None
+                    else [item._to_wire() for item in self.target_metrics],
+                    [{"name": self.metric, "target": self.threshold}],
+                ]
+                if item is not None
+            ),
+            None,
+        )
+        if value is not None:
+            data["target_metric"] = value
+        return data
+
+
+@dataclass
+class AutoScalingMetric:
+    """The AutoScalingMetric determines the metric used to decide whether we should autoscale."""
+
+    name: str
+    target: str
+
+    def _to_wire(self) -> dict[str, Any]:
+        data: dict[str, Any] = {}
+        value: Any
+        value = self.name
+        if value is not None:
+            data["name"] = value
+        value = self.target
+        if value is not None:
+            data["target"] = value
+        return data
+
+
+@dataclass
+class BasicAuth(Auth):
+    """The BasicAuth describes the basic auth mechanism where a username and password are required to authenticate."""
+
+    username: str
+    password: str
+
+    def _to_wire(self) -> dict[str, Any]:
+        data: dict[str, Any] = {}
+        value: Any
+        value = True
+        if value is not None:
+            data["enabled"] = value
+        value = self.password
+        if value is not None:
+            data["password"] = value
+        value = self.username
+        if value is not None:
+            data["username"] = value
+        return data
+
+
+@dataclass
+class DeploymentSecret:
+    """The Secret describes a protected environment variable, read from a Lightning secret."""
+
+    name: str
+    env_name: str | None = None
+
+    def _to_wire(self) -> dict[str, Any]:
+        data: dict[str, Any] = {}
+        value: Any
+        value = self.name
+        if value is not None:
+            data["fromSecret"] = value
+        value = next(
+            (item for item in [self.env_name, self.name] if item is not None), None
+        )
+        if value is not None:
+            data["name"] = value
+        return data
+
+
+Secret = DeploymentSecret
+
+
+@dataclass
+class Env:
+    """The Env describes an environment variable."""
+
+    name: str
+    value: str
+
+    def _to_wire(self) -> dict[str, Any]:
+        data: dict[str, Any] = {}
+        value: Any
+        value = self.name
+        if value is not None:
+            data["name"] = value
+        value = self.value
+        if value is not None:
+            data["value"] = value
+        return data
+
+
+@dataclass
+class HealthCheck:
+    """The base class for health checks, of HttpHealthCheck and ExecHealthCheck."""
+
+    pass
+
+
+@dataclass
+class ExecHealthCheck(HealthCheck):
+    """The ExecHealthCheck determines whether your service is ready using exec command in the container."""
+
+    command: str
+    initial_delay_seconds: int | None = 0
+    failure_threshold: int | None = 3600
+    interval_seconds: int | None = 1
+    timeout_seconds: int | None = 30
+
+    def _to_wire(self) -> dict[str, Any]:
+        data: dict[str, Any] = {}
+        value: Any
+        value = {"command": self.command}
+        if value is not None:
+            data["exec"] = value
+        value = self.failure_threshold
+        if value is not None:
+            data["failure_threshold"] = value
+        value = self.initial_delay_seconds
+        if value is not None:
+            data["initial_delay_seconds"] = value
+        value = self.interval_seconds
+        if value is not None:
+            data["interval_seconds"] = value
+        value = self.timeout_seconds
+        if value is not None:
+            data["timeout_seconds"] = value
+        return data
+
+
+@dataclass
+class HttpHealthCheck(HealthCheck):
+    """The HttpHealthCheck determines whether your service is ready using http request."""
+
+    path: str
+    port: int
+    initial_delay_seconds: int | None = 0
+    failure_threshold: int | None = 3600
+    interval_seconds: int | None = 1
+    timeout_seconds: int | None = 30
+
+    def _to_wire(self) -> dict[str, Any]:
+        data: dict[str, Any] = {}
+        value: Any
+        value = self.failure_threshold
+        if value is not None:
+            data["failure_threshold"] = value
+        value = {"path": self.path, "port": self.port}
+        if value is not None:
+            data["http_get"] = value
+        value = self.initial_delay_seconds
+        if value is not None:
+            data["initial_delay_seconds"] = value
+        value = self.interval_seconds
+        if value is not None:
+            data["interval_seconds"] = value
+        value = self.timeout_seconds
+        if value is not None:
+            data["timeout_seconds"] = value
+        return data
+
+
+@dataclass
+class ReleaseStrategy:
+    """The base class for release strategy, of RollingUpdateReleaseStrategy."""
+
+    pass
+
+
+@dataclass
+class RollingUpdateReleaseStrategy(ReleaseStrategy):
+    """The RollingUpdateReleaseStrategy describes the rolling update strategy."""
+
+    max_surge: int | None = 1
+    max_unavailable: int | None = 0
+
+    def _to_wire(self) -> dict[str, Any]:
+        data: dict[str, Any] = {}
+        value: Any
+        value = {"max_surge": self.max_surge, "max_unavailable": self.max_unavailable}
+        if value is not None:
+            data["rolling_update"] = value
+        value = "rolling_update"
+        if value is not None:
+            data["type"] = value
+        return data
+
+
+@dataclass
+class TokenAuth(Auth):
+    """The TokenAuth describes the token auth mechanism where a token is required to authenticate."""
+
+    token: str
+
+    def _to_wire(self) -> dict[str, Any]:
+        data: dict[str, Any] = {}
+        value: Any
+        value = True
+        if value is not None:
+            data["enabled"] = value
+        value = self.token
+        if value is not None:
+            data["token"] = value
+        return data
 
 
 class Deployment:
@@ -698,17 +956,13 @@ class Deployment:
         cloud_account: str | None = None,
         entrypoint: str | None = None,
         command: str | None = None,
-        env: builtins.dict[str, str] | None = None,
+        env: builtins.dict[str, str] | list[Env | DeploymentSecret] | None = None,
         spot: bool | None = None,
         replicas: int = 1,
-        min_replicas: int = 0,
-        max_replicas: int = 1,
-        autoscale_metric: str = "CPU",
-        health_check_path: str | None = None,
-        health_check_port: int | None = None,
-        auth_token: str | None = None,
-        auth_username: str | None = None,
-        auth_password: str | None = None,
+        autoscale: AutoScaleConfig | None = None,
+        release_strategy: RollingUpdateReleaseStrategy | None = None,
+        health_check: HttpHealthCheck | ExecHealthCheck | None = None,
+        auth: BasicAuth | TokenAuth | None = None,
         custom_domain: str | None = None,
         quantity: int | None = None,
         include_credentials: bool = True,
@@ -729,17 +983,15 @@ class Deployment:
             cloud_account: The cloud account to run replicas on.
             entrypoint: The docker container entrypoint.
             command: The docker container command.
-            env: Environment variables for the replicas.
+            env: The environment variables and secrets the replicas get, as a map of
+                names to values. The SDKs also take a list of Env and Secret.
             spot: Whether to use spot instances for the replicas.
             replicas: The number of replicas to deploy with.
-            min_replicas: The fewest replicas the autoscaler keeps.
-            max_replicas: The most replicas the autoscaler starts.
-            autoscale_metric: The metric to autoscale on at a 90% target: CPU or GPU.
-            health_check_path: The HTTP path that answers when a replica is ready.
-            health_check_port: The port the HTTP health check calls.
-            auth_token: A token callers must send to reach the deployment.
-            auth_username: The basic-auth username callers must send.
-            auth_password: The basic-auth password callers must send.
+            autoscale: How to autoscale the replicas. Defaults to between 0 and 1 replicas on
+                CPU at a 90% target.
+            release_strategy: How a new release replaces the running replicas.
+            health_check: The check that tells whether a replica is ready to receive traffic.
+            auth: How callers authenticate to reach the deployment.
             custom_domain: A custom domain to serve the deployment under.
             quantity: The number of machines per replica.
             include_credentials: Whether to give replicas the environment variables the SDK authenticates
@@ -766,7 +1018,15 @@ class Deployment:
                 DeprecationWarning,
                 stacklevel=2,
             )
-        if env is not None:
+        min_replicas: int | None = None
+        max_replicas: int | None = None
+        autoscale_metric: str | None = None
+        health_check_path: str | None = None
+        health_check_port: int | None = None
+        auth_token: str | None = None
+        auth_username: str | None = None
+        auth_password: str | None = None
+        if isinstance(env, dict):
             for key in env:
                 if re.fullmatch("^[A-Za-z_][A-Za-z0-9_]*$", key) is None:
                     raise InvalidArgumentError(
@@ -1075,12 +1335,14 @@ class Deployment:
                 created_body, "spec.cluster_id", _to_wire(created_arg_cloud_account)
             )
         created_arg_env = (
-            [
-                EnvVar(name=key, value=item_value)
+            None
+            if env is None
+            else [item._to_wire() for item in env]
+            if isinstance(env, list)
+            else [
+                {"name": key, "value": item_value}
                 for key, item_value in sorted(env.items())
             ]
-            if env is not None
-            else None
         )
         if created_arg_env is not None:
             set_path(created_body, "spec.env", _to_wire(created_arg_env))
@@ -1140,12 +1402,43 @@ class Deployment:
                 _to_wire(health_check_port),
             )
         set_path(created_body, "autoscaling.enabled", _to_wire(True))
-        set_path(created_body, "autoscaling.min_replicas", _to_wire(min_replicas))
-        set_path(created_body, "autoscaling.max_replicas", _to_wire(max_replicas))
+        set_path(
+            created_body,
+            "autoscaling.min_replicas",
+            _to_wire(
+                (
+                    __litgen_fallback_11
+                    if (__litgen_fallback_11 := min_replicas) is not None
+                    else 0
+                )
+            ),
+        )
+        set_path(
+            created_body,
+            "autoscaling.max_replicas",
+            _to_wire(
+                (
+                    __litgen_fallback_10
+                    if (__litgen_fallback_10 := max_replicas) is not None
+                    else 1
+                )
+            ),
+        )
         set_path(
             created_body,
             "autoscaling.target_metric",
-            _to_wire([{"name": autoscale_metric, "target": "90"}]),
+            _to_wire(
+                [
+                    {
+                        "name": (
+                            __litgen_fallback_12
+                            if (__litgen_fallback_12 := autoscale_metric) is not None
+                            else "CPU"
+                        ),
+                        "target": "90",
+                    }
+                ]
+            ),
         )
         if ports is not None:
             set_path(created_body, "endpoint.ports", _to_wire(ports))
@@ -1168,6 +1461,24 @@ class Deployment:
             set_path(created_body, "endpoint.auth.password", _to_wire(auth_password))
         if custom_domain is not None:
             set_path(created_body, "endpoint.custom_domain", _to_wire(custom_domain))
+        created_arg_autoscale = None if autoscale is None else autoscale._to_wire()
+        if created_arg_autoscale is not None:
+            set_path(created_body, "autoscaling", _to_wire(created_arg_autoscale))
+        created_arg_release_strategy = (
+            None if release_strategy is None else release_strategy._to_wire()
+        )
+        if created_arg_release_strategy is not None:
+            set_path(created_body, "strategy", _to_wire(created_arg_release_strategy))
+        created_arg_health_check = (
+            None if health_check is None else health_check._to_wire()
+        )
+        if created_arg_health_check is not None:
+            set_path(
+                created_body, "spec.readiness_probe", _to_wire(created_arg_health_check)
+            )
+        created_arg_auth = None if auth is None else auth._to_wire()
+        if created_arg_auth is not None:
+            set_path(created_body, "endpoint.auth", _to_wire(created_arg_auth))
         created_data = created_client.create_deployment(
             project_id=str(str(get_path(resolved_teamspace._data, "id") or "")),
             query=created_query,
@@ -1727,16 +2038,16 @@ class Deployment:
         self,
         *,
         replicas: int = 1,
-        min_replicas: int = 0,
-        max_replicas: int = 1,
+        autoscale: AutoScaleConfig | None = None,
     ) -> None:
         """Start a stopped deployment, with one replica that can autoscale between 0 and 1 unless told otherwise. Create a new deployment with Deployment.create.
 
         Args:
             replicas: The number of replicas to start.
-            min_replicas: The fewest replicas the autoscaler keeps.
-            max_replicas: The most replicas the autoscaler starts.
+            autoscale: How to autoscale the replicas. Defaults to between 0 and 1 replicas.
         """
+        min_replicas: int | None = None
+        max_replicas: int | None = None
         lockdown.check(
             self._transport,
             "Deployment.start",
@@ -1881,8 +2192,31 @@ class Deployment:
             _to_wire(DeploymentState("DEPLOYMENT_STATE_RUNNING")),
         )
         set_path(updated_body, "replicas", _to_wire(replicas))
-        set_path(updated_body, "autoscaling.min_replicas", _to_wire(min_replicas))
-        set_path(updated_body, "autoscaling.max_replicas", _to_wire(max_replicas))
+        set_path(
+            updated_body,
+            "autoscaling.min_replicas",
+            _to_wire(
+                (
+                    __litgen_fallback_14
+                    if (__litgen_fallback_14 := min_replicas) is not None
+                    else 0
+                )
+            ),
+        )
+        set_path(
+            updated_body,
+            "autoscaling.max_replicas",
+            _to_wire(
+                (
+                    __litgen_fallback_13
+                    if (__litgen_fallback_13 := max_replicas) is not None
+                    else 1
+                )
+            ),
+        )
+        updated_arg_autoscale = None if autoscale is None else autoscale._to_wire()
+        if updated_arg_autoscale is not None:
+            set_path(updated_body, "autoscaling", _to_wire(updated_arg_autoscale))
         updated_data = updated_client.update_deployment(
             project_id=str((self._data.get("project_id") or "")),
             id=str(self.id),
@@ -2080,10 +2414,9 @@ class Deployment:
         image: str | None = None,
         entrypoint: str | None = None,
         command: str | None = None,
-        env: builtins.dict[str, str] | None = None,
+        env: builtins.dict[str, str] | list[Env | DeploymentSecret] | None = None,
         spot: bool | None = None,
-        health_check_path: str | None = None,
-        health_check_port: int | None = None,
+        health_check: HttpHealthCheck | ExecHealthCheck | None = None,
         min_replicas: int | None = None,
         max_replicas: int | None = None,
         ports: list[str] | None = None,
@@ -2092,6 +2425,8 @@ class Deployment:
         quantity: int | None = None,
         include_credentials: bool | None = None,
         max_runtime: int | None = None,
+        release_strategy: RollingUpdateReleaseStrategy | None = None,
+        auth: BasicAuth | TokenAuth | None = None,
     ) -> None:
         """Update the deployment. Changing the machine, image, entrypoint, command, env, spot, cloud account or health check creates a new release; the other options apply in place.
 
@@ -2102,10 +2437,10 @@ class Deployment:
             image: The docker image the replicas run.
             entrypoint: The docker container entrypoint.
             command: The docker container command.
-            env: Replaces every environment variable and secret reference.
+            env: Replaces every environment variable and secret reference, as a map of
+                names to values. The SDKs also take a list of Env and Secret.
             spot: Whether to use spot instances.
-            health_check_path: The HTTP path that answers when a replica is ready.
-            health_check_port: The port the HTTP health check calls.
+            health_check: The check that tells whether a replica is ready to receive traffic.
             min_replicas: The fewest replicas the autoscaler keeps.
             max_replicas: The most replicas the autoscaler starts.
             ports: The ports to reach your replica services.
@@ -2115,8 +2450,12 @@ class Deployment:
             include_credentials: Whether to give replicas the environment variables the SDK authenticates
                 with.
             max_runtime: The duration in seconds for which to allocate the machine.
+            release_strategy: How a new release replaces the running replicas.
+            auth: How callers authenticate to reach the deployment.
         """
-        if env is not None:
+        health_check_path: str | None = None
+        health_check_port: int | None = None
+        if isinstance(env, dict):
             for key in env:
                 if re.fullmatch("^[A-Za-z_][A-Za-z0-9_]*$", key) is None:
                     raise InvalidArgumentError(
@@ -2258,8 +2597,8 @@ class Deployment:
         if updated_body_value_31 is not None:
             set_path(updated_body, "weight_version", clone_value(updated_body_value_31))
         updated_arg_name = (
-            __litgen_fallback_1
-            if (__litgen_fallback_1 := name) is not None
+            __litgen_fallback_15
+            if (__litgen_fallback_15 := name) is not None
             else (cast(str | None, get_path(current._data, "name")) or None)
         )
         if updated_arg_name is not None:
@@ -2412,12 +2751,14 @@ class Deployment:
         if cloud_account is not None:
             set_path(updated_body, "spec.cluster_id", _to_wire(cloud_account))
         updated_arg_env = (
-            [
-                EnvVar(name=key, value=item_value)
+            None
+            if env is None
+            else [item._to_wire() for item in env]
+            if isinstance(env, list)
+            else [
+                {"name": key, "value": item_value}
                 for key, item_value in sorted(env.items())
             ]
-            if env is not None
-            else None
         )
         if updated_arg_env is not None:
             set_path(updated_body, "spec.env", _to_wire(updated_arg_env))
@@ -2455,6 +2796,21 @@ class Deployment:
             set_path(updated_body, "endpoint.ports", _to_wire(ports))
         if custom_domain is not None:
             set_path(updated_body, "endpoint.custom_domain", _to_wire(custom_domain))
+        updated_arg_release_strategy = (
+            None if release_strategy is None else release_strategy._to_wire()
+        )
+        if updated_arg_release_strategy is not None:
+            set_path(updated_body, "strategy", _to_wire(updated_arg_release_strategy))
+        updated_arg_health_check = (
+            None if health_check is None else health_check._to_wire()
+        )
+        if updated_arg_health_check is not None:
+            set_path(
+                updated_body, "spec.readiness_probe", _to_wire(updated_arg_health_check)
+            )
+        updated_arg_auth = None if auth is None else auth._to_wire()
+        if updated_arg_auth is not None:
+            set_path(updated_body, "endpoint.auth", _to_wire(updated_arg_auth))
         updated_data = updated_client.update_deployment(
             project_id=str((self._data.get("project_id") or "")),
             id=str(self.id),

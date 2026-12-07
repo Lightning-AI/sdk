@@ -17,9 +17,10 @@
 /** Passive client identity attached to every generated request. */
 
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 const USER_AGENT_TEMPLATE =
-  "lightning-typescript/2026.12.7-rc.1 (node/{lang_version}; {os}/{arch})";
+  "lightning-typescript/{version} (node/{lang_version}; {os}/{arch})";
 const SESSION_ID = randomUUID();
 const CI_ENVIRONMENT_VARIABLES = [
   "CI",
@@ -30,8 +31,27 @@ const CI_ENVIRONMENT_VARIABLES = [
   "JENKINS_URL",
   "TF_BUILD",
 ] as const;
-/** Stamped at generation from the declared release version. */
-export const CLIENT_VERSION = "2026.12.7-rc.1";
+/**
+ * The package's own version, which a release writes into package.json when it
+ * packs it. Unpacked, package.json holds the placeholder 0.0.0.
+ */
+function packageVersion(): string {
+  try {
+    const packageURL = new URL("../../package.json", import.meta.url);
+    const parsed = JSON.parse(readFileSync(packageURL, "utf8")) as {
+      version?: unknown;
+    };
+    return typeof parsed.version === "string" &&
+      parsed.version &&
+      parsed.version !== "0.0.0"
+      ? parsed.version
+      : "0.0.0-dev";
+  } catch {
+    return "0.0.0-dev";
+  }
+}
+
+export const CLIENT_VERSION = packageVersion();
 
 /** Platform names follow Go's GOOS/GOARCH vocabulary in every generated client. */
 const OS_NAMES: Record<string, string> = {

@@ -16,5 +16,9 @@
 
 package lit
 
-// Version is the release this client reports in its user agent.
-const Version = "2026.12.7-rc.1"
+import "github.com/lightning-ai/sdk/go/internal/api/runtime"
+
+// Version is the release this client reports in its user agent, read from the
+// module's build info. A build that is not a release reports
+// 0.0.0-dev+<commit>, or 0.0.0-dev when the build records no commit.
+var Version = runtime.ClientVersion()

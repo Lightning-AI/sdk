@@ -30,7 +30,6 @@ pub mod teamspace;
 pub mod user;
 
 pub mod command_logs;
-pub mod deployment_creation;
 pub mod deployment_endpoint;
 pub mod deployment_mutations;
 pub mod file_system;

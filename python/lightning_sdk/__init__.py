@@ -29,7 +29,21 @@ from lightning_sdk._api.runtime.telemetry import CLIENT_VERSION as __version__
 from lightning_sdk.agent import Agent
 from lightning_sdk.cloud_account import CloudAccount
 from lightning_sdk.command import Command
-from lightning_sdk.deployment import Deployment
+from lightning_sdk.deployment import (
+    Auth,
+    AutoScaleConfig,
+    AutoScalingMetric,
+    BasicAuth,
+    Deployment,
+    DeploymentSecret,
+    Env,
+    ExecHealthCheck,
+    HealthCheck,
+    HttpHealthCheck,
+    ReleaseStrategy,
+    RollingUpdateReleaseStrategy,
+    TokenAuth,
+)
 from lightning_sdk.enums import (
     AlertMethod,
     AutoscalingOverflowPolicy,
@@ -212,6 +226,18 @@ __all__ = [
     "PtyResult",
     "PtySessionInfo",
     "PtySize",
+    "Auth",
+    "AutoScaleConfig",
+    "AutoScalingMetric",
+    "BasicAuth",
+    "DeploymentSecret",
+    "Env",
+    "HealthCheck",
+    "ExecHealthCheck",
+    "HttpHealthCheck",
+    "ReleaseStrategy",
+    "RollingUpdateReleaseStrategy",
+    "TokenAuth",
     "BillingActivity",
     "BillingActivityCursor",
     "BillingActivityFilterValues",

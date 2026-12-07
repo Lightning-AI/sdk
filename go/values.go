@@ -24,6 +24,10 @@ import (
 	"time"
 )
 
+// InputRecord is a configuration value an SDK caller builds, such as a record
+// a recipe parameter takes; the package converts it to its wire message.
+type InputRecord interface{ toWire() map[string]any }
+
 func enumJSON(value string) json.RawMessage {
 	data, _ := json.Marshal(value)
 	return data

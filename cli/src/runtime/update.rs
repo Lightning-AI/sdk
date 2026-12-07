@@ -45,9 +45,9 @@ const CHECK_INTERVAL: Duration = Duration::from_secs(86400);
 const API_URL: &str = "https://api.github.com";
 const DOWNLOAD_URL: &str = "https://github.com";
 
-/// The running binary's version.
+/// The running binary's version: a release's, or 0.0.0-dev for any other build.
 pub fn current_version() -> &'static str {
-    env!("CARGO_PKG_VERSION")
+    env!("LITGEN_CLI_VERSION")
 }
 
 /// How the running binary was installed, which decides how it is updated.
@@ -72,11 +72,17 @@ pub enum Decision {
     Brew { to: Option<String> },
     /// Nothing here can update this install.
     Unmanaged { to: Option<String> },
+    /// A development build, which no release replaces: its code may be newer
+    /// than the latest release.
+    Development,
 }
 
 /// Decide what `update` does, from how the binary was installed, its version,
 /// and the latest release's version, when one was found.
 pub fn decide(install: &Install, current: &str, latest: Option<&str>) -> Decision {
+    if is_dev_build(current) {
+        return Decision::Development;
+    }
     let newer = latest
         .filter(|latest| is_newer(latest, current))
         .map(str::to_string);
@@ -119,6 +125,12 @@ pub fn is_newer(latest: &str, current: &str) -> bool {
         }
         _ => false,
     }
+}
+
+/// Whether `version` is a development build's: 0.0.0-dev, with the commit as
+/// build metadata when the build knew it.
+pub fn is_dev_build(version: &str) -> bool {
+    version.split('+').next() == Some("0.0.0-dev")
 }
 
 /// The version a release tag names, when it follows the tag format.
@@ -423,7 +435,11 @@ pub async fn update(check: bool) -> Result<(), Error> {
         remove_moved_aside();
     }
     let current = current_version();
-    let latest = latest_version(Duration::from_secs(30)).await?;
+    let latest = if is_dev_build(current) {
+        None
+    } else {
+        latest_version(Duration::from_secs(30)).await?
+    };
     let decision = decide(&installed(), current, latest.as_deref());
     match decision {
         Decision::UpToDate => println!("{BINARY} {current} is the latest version."),
@@ -450,6 +466,17 @@ pub async fn update(check: bool) -> Result<(), Error> {
                 .unwrap_or_default();
             let message = format!(
                 "{available}This install was not made by the install script, so `{BINARY} update` can't update it. Reinstall with:\n  {}",
+                install_command()
+            );
+            if check {
+                println!("{message}");
+            } else {
+                return Err(Error::new("LightningError", message));
+            }
+        }
+        Decision::Development => {
+            let message = format!(
+                "{BINARY} {current} is a development build, so `{BINARY} update` leaves it alone. Install a release with:\n  {}",
                 install_command()
             );
             if check {
