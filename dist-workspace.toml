@@ -40,9 +40,10 @@ github-attestations = true
 # Releases run on tags only, never on pull requests.
 pr-run-mode = "skip"
 # dist 0.28 defaults to runner images GitHub has retired (ubuntu-20.04,
-# windows-2019, macos-13). The x86_64 macOS binary cross-compiles on Apple
+# windows-2019, macos-13), and macos-14 is retired too; macos-15 is what main's
+# test-cli.yaml runs on. The x86_64 macOS binary cross-compiles on Apple
 # silicon, and aarch64 Linux musl cross-compiles on x86_64 as dist does by default.
-github-custom-runners = { global = "ubuntu-24.04", aarch64-apple-darwin = "macos-14", x86_64-apple-darwin = "macos-14", x86_64-pc-windows-msvc = "windows-2022", x86_64-unknown-linux-musl = "ubuntu-24.04", aarch64-unknown-linux-musl = "ubuntu-24.04" }
+github-custom-runners = { global = "ubuntu-24.04", aarch64-apple-darwin = "macos-15", x86_64-apple-darwin = "macos-15", x86_64-pc-windows-msvc = "windows-2022", x86_64-unknown-linux-musl = "ubuntu-24.04", aarch64-unknown-linux-musl = "ubuntu-24.04" }
 # Each release.yml job writes the tag's version into the CLI crate after its
 # checkout (.github/actions/stamp-cli-version), a hand edit dist would
 # otherwise reject as out of date.
