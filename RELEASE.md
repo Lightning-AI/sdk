@@ -54,8 +54,11 @@ release candidates; `main` keeps the handwritten SDK and its releases.
    grid's `sdk/VERSION` set to the candidate's version, such as `2026.12.7-rc.1`
    (no leading zeros), so every package carries it.
 2. After internal integration testing, push the tag `v<version>`, such as
-   `v2026.12.7-rc.1`, at the merged commit. The tag must equal the version, or
-   dist does not release it.
+   `v2026.12.7-rc.1`, at the merged commit. The CLI takes its version from the
+   tag: each job of dist's workflow writes it into the crate in its checkout
+   (`.github/actions/stamp-cli-version`). The Python and npm packages still
+   carry the version they were generated with, so keep the two the same until
+   they read the tag too.
 
 The tag push publishes:
 
