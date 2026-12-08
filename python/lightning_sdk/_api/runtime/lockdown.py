@@ -271,6 +271,11 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         re.compile("/v1/projects/[^/]+/secrets/[^/]+"),
         ("teamspace-secrets-write",),
     ),
+    (
+        "PUT",
+        re.compile("/v1/projects/[^/]+/workloads/[^/]+/[^/]+/tags"),
+        ("job-lifecycle",),
+    ),
     ("GET", re.compile("/v1/secrets"), ("user-secrets",)),
     ("POST", re.compile("/v1/secrets"), ("user-secrets",)),
     ("DELETE", re.compile("/v1/secrets/[^/]+"), ("user-secrets",)),

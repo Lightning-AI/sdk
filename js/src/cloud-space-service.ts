@@ -4187,7 +4187,14 @@ const listCloudSpacesJSONFields: Record<string, readonly JSONField[]> = {
 
 const startCloudSpaceInstanceJSONFields: Record<string, readonly JSONField[]> =
   {
-    "external.v1.StartCloudSpaceInstanceResponse": [],
+    "external.v1.StartCloudSpaceInstanceResponse": [
+      {
+        name: "cloud_space_instance_id",
+        jsonName: "cloudSpaceInstanceId",
+        message: "",
+        map: false,
+      },
+    ],
   };
 
 const stopCloudSpaceInstanceJSONFields: Record<string, readonly JSONField[]> = {

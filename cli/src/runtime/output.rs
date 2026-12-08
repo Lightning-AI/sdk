@@ -16,19 +16,215 @@
 //
 //! Output rendering.
 //!
-//! Two formats on purpose: a table for humans, JSON for scripts. The JSON form is
-//! the stable contract, so a change to table layout can never break automation.
+//! A table for humans; JSON, and the same data as YAML, for scripts; CSV of the
+//! table's columns; and a template of top-level fields, one line per item. The
+//! JSON form is the stable contract, so a change to table layout can never break
+//! automation.
 
-use clap::ValueEnum;
+use clap::builder::TypedValueParser;
 
 use crate::runtime::colors;
 
-#[derive(Copy, Clone, Debug, PartialEq, Eq, ValueEnum, Default)]
-#[value(rename_all = "lower")]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
 pub enum OutputFormat {
     #[default]
     Table,
     Json,
+    Yaml,
+    Csv,
+    /// `template=…`, parsed once with the arguments, which lets the format
+    /// stay `Copy`.
+    Template(&'static Template),
+}
+
+/// The values `--output` takes, for help and completion. A template is
+/// `template=` with the template after it.
+pub const FORMAT_NAMES: &[&str] = &["table", "json", "yaml", "csv", "template="];
+
+impl OutputFormat {
+    fn parse(text: &str) -> std::result::Result<Self, String> {
+        match text {
+            "table" => Ok(Self::Table),
+            "json" => Ok(Self::Json),
+            "yaml" => Ok(Self::Yaml),
+            "csv" => Ok(Self::Csv),
+            _ => match text.strip_prefix("template=") {
+                Some(source) => Ok(Self::Template(Box::leak(Box::new(Template::parse(
+                    source,
+                )?)))),
+                None => Err(format!("expected one of {}", FORMAT_NAMES.join(", "))),
+            },
+        }
+    }
+}
+
+/// Parses `--output`. clap's ValueEnum can't take a template's free text, so
+/// this lists the values for help and completion itself.
+#[derive(Clone, Copy)]
+pub struct OutputParser;
+
+impl TypedValueParser for OutputParser {
+    type Value = OutputFormat;
+
+    fn parse_ref(
+        &self,
+        cmd: &clap::Command,
+        arg: Option<&clap::Arg>,
+        value: &std::ffi::OsStr,
+    ) -> std::result::Result<OutputFormat, clap::Error> {
+        clap::builder::StringValueParser::new()
+            .try_map(|text| OutputFormat::parse(&text))
+            .parse_ref(cmd, arg, value)
+    }
+
+    fn possible_values(
+        &self,
+    ) -> Option<Box<dyn Iterator<Item = clap::builder::PossibleValue> + '_>> {
+        Some(Box::new(
+            FORMAT_NAMES
+                .iter()
+                .map(|name| clap::builder::PossibleValue::new(*name)),
+        ))
+    }
+}
+
+// Built, not written out: the generator reads two braces as its own.
+const OPEN: &str = concat!("{", "{");
+const CLOSE: &str = concat!("}", "}");
+
+/// A docker-style output template: text, with a top-level field of the
+/// resource in each pair of double braces, written with a leading dot. Nothing
+/// else goes in the braces: no nested path, function, range or condition.
+/// `\t` and `\n` in the text are a tab and a newline, and `\\` a backslash.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Template {
+    parts: Vec<TemplatePart>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum TemplatePart {
+    Text(String),
+    Field(String),
+}
+
+impl Template {
+    fn parse(source: &str) -> std::result::Result<Self, String> {
+        if source.is_empty() {
+            return Err(format!(
+                "the template is empty. Write one such as template='{OPEN}.name{CLOSE}'"
+            ));
+        }
+        let mut parts = Vec::new();
+        let mut text = String::new();
+        let mut rest = source;
+        while let Some(c) = rest.chars().next() {
+            if let Some(action) = rest.strip_prefix(OPEN) {
+                let Some(end) = action.find(CLOSE) else {
+                    return Err(format!(
+                        "the template opens {OPEN} and never closes it with {CLOSE}"
+                    ));
+                };
+                let inner = action[..end].trim();
+                let field = inner.strip_prefix('.').filter(|name| {
+                    !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+                });
+                let Some(field) = field else {
+                    return Err(format!(
+                        "the template's {OPEN}{inner}{CLOSE} isn't a field. Write {OPEN}.name{CLOSE}: one top-level field, and nothing else"
+                    ));
+                };
+                if !text.is_empty() {
+                    parts.push(TemplatePart::Text(std::mem::take(&mut text)));
+                }
+                parts.push(TemplatePart::Field(field.to_string()));
+                rest = &action[end + CLOSE.len()..];
+                continue;
+            }
+            rest = &rest[c.len_utf8()..];
+            if c == '\\' {
+                let escaped = match rest.chars().next() {
+                    Some('t') => Some('\t'),
+                    Some('n') => Some('\n'),
+                    Some('\\') => Some('\\'),
+                    _ => None,
+                };
+                if let Some(escaped) = escaped {
+                    text.push(escaped);
+                    rest = &rest[1..];
+                    continue;
+                }
+            }
+            text.push(c);
+        }
+        if !text.is_empty() {
+            parts.push(TemplatePart::Text(text));
+        }
+        Ok(Self { parts })
+    }
+
+    fn fields(&self) -> impl Iterator<Item = &str> {
+        self.parts.iter().filter_map(|part| match part {
+            TemplatePart::Field(field) => Some(field.as_str()),
+            TemplatePart::Text(_) => None,
+        })
+    }
+
+    /// Exit with a usage error when the template names a field the resource
+    /// doesn't have, listing the ones it does.
+    fn check(&self, columns: &[Column], derived: &[(&'static str, String)]) {
+        let mut known: Vec<&str> = columns
+            .iter()
+            .map(|column| column.key)
+            .chain(derived.iter().map(|(key, _)| *key))
+            .collect();
+        if let Some(field) = self.fields().find(|field| !known.contains(field)) {
+            known.sort_unstable();
+            known.dedup();
+            clap::Error::raw(
+                clap::error::ErrorKind::InvalidValue,
+                format!("the template names `{field}`, which isn't a field of this resource. Its fields are: {}\n", known.join(", ")),
+            )
+            .exit();
+        }
+    }
+
+    /// One item's text, each field as the table prints it. A field the item
+    /// has no value for is empty.
+    fn render(
+        &self,
+        columns: &[Column],
+        derived: &[(&'static str, String)],
+        value: &serde_json::Value,
+    ) -> String {
+        self.parts
+            .iter()
+            .map(|part| match part {
+                TemplatePart::Text(text) => text.clone(),
+                TemplatePart::Field(field) => display_cell(columns, derived, value, field),
+            })
+            .collect()
+    }
+}
+
+/// Print what `-o json` prints, as YAML.
+pub(crate) fn print_yaml<T: serde::Serialize + ?Sized>(value: &T) {
+    print!("{}", serde_yaml_ng::to_string(value).unwrap_or_default());
+}
+
+/// One CSV record, quoted as RFC 4180 says: a field holding a comma, a double
+/// quote or a line break goes in double quotes, with its double quotes doubled.
+fn csv_record(cells: &[String]) -> String {
+    cells
+        .iter()
+        .map(|cell| {
+            if cell.contains([',', '"', '\n', '\r']) {
+                format!("\"{}\"", cell.replace('"', "\"\""))
+            } else {
+                cell.clone()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(",")
 }
 static QUIET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -342,6 +538,24 @@ pub fn print_resource(
             "{}",
             serde_json::to_string(&project(columns, computed, value)).unwrap_or_default()
         ),
+        OutputFormat::Yaml => print_yaml(&project(columns, computed, value)),
+        OutputFormat::Csv => {
+            let (keys, _, rows) = summary_cells(
+                columns,
+                summary,
+                &[computed.to_vec()],
+                std::slice::from_ref(value),
+            );
+            let keys: Vec<String> = keys.iter().map(|key| key.to_string()).collect();
+            println!("{}", csv_record(&keys));
+            for row in &rows {
+                println!("{}", csv_record(row));
+            }
+        }
+        OutputFormat::Template(template) => {
+            template.check(columns, computed);
+            println!("{}", template.render(columns, computed, value));
+        }
         OutputFormat::Table => {
             for column in columns {
                 if !shown(summary, column.key) {
@@ -383,14 +597,18 @@ pub fn print_resource(
     }
 }
 
-/// Print a scalar operation result.
+/// Print a scalar operation result. CSV and a template are for resources, so
+/// they print it as the table does.
 pub fn print_value(format: OutputFormat, value: &serde_json::Value) {
     if quiet() {
         return;
     }
     match format {
         OutputFormat::Json => println!("{}", serde_json::to_string(value).unwrap_or_default()),
-        OutputFormat::Table => println!("{}", render_cell(Some(value))),
+        OutputFormat::Yaml => print_yaml(value),
+        OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
+            println!("{}", render_cell(Some(value)))
+        }
     }
 }
 
@@ -422,6 +640,50 @@ pub fn print_member(
     print_value(format, &presented);
 }
 
+/// The members the table shows, its columns and then its derived members, with
+/// how many of them are columns, and each item's cell for each of them.
+fn summary_cells(
+    columns: &[Column],
+    summary: &[&str],
+    computed: &[Vec<(&'static str, String)>],
+    items: &[serde_json::Value],
+) -> (Vec<&'static str>, usize, Vec<Vec<String>>) {
+    let shown_columns: Vec<&Column> = columns.iter().filter(|c| shown(summary, c.key)).collect();
+    // Computed members follow the columns, as print_resource prints them.
+    let shown_computed: Vec<&'static str> = computed
+        .first()
+        .map(|row| {
+            row.iter()
+                .map(|(key, _)| *key)
+                .filter(|key| shown(summary, key))
+                .collect()
+        })
+        .unwrap_or_default();
+    let rows: Vec<Vec<String>> = items
+        .iter()
+        .enumerate()
+        .map(|(i, item)| {
+            let derived = computed.get(i);
+            shown_columns
+                .iter()
+                .map(|c| render_cell(presented(c, item).as_ref()))
+                .chain(shown_computed.iter().map(|key| {
+                    derived
+                        .and_then(|row| row.iter().find(|(k, _)| k == key))
+                        .map(|(_, rendered)| rendered.clone())
+                        .unwrap_or_default()
+                }))
+                .collect()
+        })
+        .collect();
+    let keys = shown_columns
+        .iter()
+        .map(|c| c.key)
+        .chain(shown_computed)
+        .collect();
+    (keys, shown_columns.len(), rows)
+}
+
 /// Print a collection.
 pub fn print_list(
     format: OutputFormat,
@@ -433,15 +695,40 @@ pub fn print_list(
     if quiet() {
         return;
     }
+    let empty: Vec<(&'static str, String)> = Vec::new();
     match format {
-        OutputFormat::Json => {
-            let empty: Vec<(&'static str, String)> = Vec::new();
+        OutputFormat::Json | OutputFormat::Yaml => {
             let projected: Vec<serde_json::Value> = items
                 .iter()
                 .enumerate()
                 .map(|(i, item)| project(columns, computed.get(i).unwrap_or(&empty), item))
                 .collect();
-            println!("{}", serde_json::to_string(&projected).unwrap_or_default());
+            if format == OutputFormat::Yaml {
+                print_yaml(&projected);
+            } else {
+                println!("{}", serde_json::to_string(&projected).unwrap_or_default());
+            }
+        }
+        OutputFormat::Csv => {
+            // An empty list is still its header, so a reader always finds the columns.
+            let (keys, _, rows) = summary_cells(columns, summary, computed, items);
+            let keys: Vec<String> = keys.iter().map(|key| key.to_string()).collect();
+            println!("{}", csv_record(&keys));
+            for row in &rows {
+                println!("{}", csv_record(row));
+            }
+        }
+        OutputFormat::Template(template) => {
+            // An empty list has no derived members to check against, and prints nothing.
+            if !items.is_empty() {
+                template.check(columns, computed.first().unwrap_or(&empty));
+            }
+            for (i, item) in items.iter().enumerate() {
+                println!(
+                    "{}",
+                    template.render(columns, computed.get(i).unwrap_or(&empty), item)
+                );
+            }
         }
         OutputFormat::Table => {
             if items.is_empty() {
@@ -449,41 +736,9 @@ pub fn print_list(
                 eprintln!("no results");
                 return;
             }
-            let shown_columns: Vec<&Column> =
-                columns.iter().filter(|c| shown(summary, c.key)).collect();
-            // Computed members follow the columns, as print_resource prints them.
-            let shown_computed: Vec<&'static str> = computed
-                .first()
-                .map(|row| {
-                    row.iter()
-                        .map(|(key, _)| *key)
-                        .filter(|key| shown(summary, key))
-                        .collect()
-                })
-                .unwrap_or_default();
-            let headers: Vec<String> = shown_columns
-                .iter()
-                .map(|c| to_header(c.key))
-                .chain(shown_computed.iter().map(|key| to_header(key)))
-                .collect();
+            let (keys, shown_columns, rows) = summary_cells(columns, summary, computed, items);
+            let headers: Vec<String> = keys.iter().map(|key| to_header(key)).collect();
             let mut widths: Vec<usize> = headers.iter().map(|h| h.len()).collect();
-            let rows: Vec<Vec<String>> = items
-                .iter()
-                .enumerate()
-                .map(|(i, item)| {
-                    let derived = computed.get(i);
-                    shown_columns
-                        .iter()
-                        .map(|c| render_cell(presented(c, item).as_ref()))
-                        .chain(shown_computed.iter().map(|key| {
-                            derived
-                                .and_then(|row| row.iter().find(|(k, _)| k == key))
-                                .map(|(_, rendered)| rendered.clone())
-                                .unwrap_or_default()
-                        }))
-                        .collect()
-                })
-                .collect();
             for row in &rows {
                 for (i, cell) in row.iter().enumerate() {
                     widths[i] = widths[i].max(cell.len());
@@ -493,7 +748,9 @@ pub fn print_list(
                 "{}",
                 colors::paint(colors::Category::Header, &join_row(&headers, &widths))
             );
-            let status_index = shown_columns.iter().position(|c| c.key == "status");
+            let status_index = keys[..shown_columns]
+                .iter()
+                .position(|key| *key == "status");
             for row in &rows {
                 let cells: Vec<String> = row
                     .iter()
@@ -513,7 +770,8 @@ pub fn print_list(
     }
 }
 
-/// Print streamed lines, highlighting `query` matches in the table form.
+/// Print streamed lines, highlighting `query` matches in the table form. CSV and
+/// a template are for resources, so they print lines as the table does.
 // Used only when a resource exposes a streaming operation.
 #[allow(dead_code)]
 pub fn print_lines(format: OutputFormat, lines: &[String], query: Option<&str>) {
@@ -524,7 +782,8 @@ pub fn print_lines(format: OutputFormat, lines: &[String], query: Option<&str>) 
         OutputFormat::Json => {
             println!("{}", serde_json::to_string(lines).unwrap_or_default());
         }
-        OutputFormat::Table => {
+        OutputFormat::Yaml => print_yaml(lines),
+        OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
             let pattern = if colors::enabled() {
                 colors::query_pattern(query)
             } else {
@@ -538,7 +797,8 @@ pub fn print_lines(format: OutputFormat, lines: &[String], query: Option<&str>) 
 }
 
 /// Print one line of a followed stream as soon as it arrives. JSON output writes
-/// one JSON string per line, so a consumer can read it incrementally.
+/// one JSON string per line, so a consumer can read it incrementally, and YAML
+/// one sequence item per line, which reads back as the whole stream's sequence.
 #[allow(dead_code)]
 pub fn print_stream_line(format: OutputFormat, line: &str, query: Option<&str>) {
     if quiet() {
@@ -546,7 +806,8 @@ pub fn print_stream_line(format: OutputFormat, line: &str, query: Option<&str>) 
     }
     match format {
         OutputFormat::Json => println!("{}", serde_json::to_string(line).unwrap_or_default()),
-        OutputFormat::Table => {
+        OutputFormat::Yaml => print_yaml(&[line]),
+        OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
             let pattern = if colors::enabled() {
                 colors::query_pattern(query)
             } else {
@@ -565,7 +826,8 @@ pub fn print_path(format: OutputFormat, path: &str) {
     }
     match format {
         OutputFormat::Json => println!("{}", serde_json::to_string(path).unwrap_or_default()),
-        OutputFormat::Table => println!("{path}"),
+        OutputFormat::Yaml => print_yaml(path),
+        OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => println!("{path}"),
     }
 }
 
@@ -593,6 +855,24 @@ fn join_row(cells: &[String], widths: &[usize]) -> String {
         .join("  ")
         .trim_end()
         .to_string()
+}
+
+/// One member of a row as the table prints it: a column's presented value, or
+/// a derived member's text.
+pub(crate) fn display_cell(
+    columns: &[Column],
+    derived: &[(&'static str, String)],
+    value: &serde_json::Value,
+    member: &str,
+) -> String {
+    if let Some(column) = columns.iter().find(|column| column.key == member) {
+        return render_cell(presented(column, value).as_ref());
+    }
+    derived
+        .iter()
+        .find(|(key, _)| *key == member)
+        .map(|(_, text)| text.clone())
+        .unwrap_or_default()
 }
 
 fn render_cell(value: Option<&serde_json::Value>) -> String {
@@ -691,4 +971,106 @@ pub(crate) fn python_json_string(text: &str) -> String {
     }
     out.push('"');
     out
+}
+
+#[cfg(test)]
+mod output_format_tests {
+    use super::*;
+
+    /// A template source, with [[ and ]] standing for double braces.
+    fn source(text: &str) -> String {
+        text.replace("[[", OPEN).replace("]]", CLOSE)
+    }
+
+    fn parsed(text: &str) -> std::result::Result<Vec<TemplatePart>, String> {
+        Template::parse(&source(text)).map(|template| template.parts)
+    }
+
+    fn text(value: &str) -> TemplatePart {
+        TemplatePart::Text(value.to_string())
+    }
+
+    fn field(name: &str) -> TemplatePart {
+        TemplatePart::Field(name.to_string())
+    }
+
+    #[test]
+    fn templates_name_top_level_fields() {
+        assert_eq!(
+            parsed(r"[[.name]]\t[[.status]]"),
+            Ok(vec![field("name"), text("\t"), field("status")])
+        );
+        assert_eq!(
+            parsed("[[ .name ]] is [[.machine_type]]"),
+            Ok(vec![field("name"), text(" is "), field("machine_type")])
+        );
+        assert_eq!(
+            parsed(r"id=[[.id]]\n"),
+            Ok(vec![text("id="), field("id"), text("\n")])
+        );
+        assert_eq!(parsed("no fields"), Ok(vec![text("no fields")]));
+        assert_eq!(parsed("}} stays text"), Ok(vec![text("}} stays text")]));
+    }
+
+    #[test]
+    fn templates_expand_tab_newline_and_backslash() {
+        assert_eq!(parsed(r"a\tb\nc"), Ok(vec![text("a\tb\nc")]));
+        assert_eq!(parsed(r"a\\tb"), Ok(vec![text(r"a\tb")]));
+        assert_eq!(parsed(r"a\xb\"), Ok(vec![text(r"a\xb\")]));
+        assert_eq!(
+            parsed("é[[.name]]ü"),
+            Ok(vec![text("é"), field("name"), text("ü")])
+        );
+    }
+
+    #[test]
+    fn malformed_templates_are_refused() {
+        for bad in [
+            "",
+            "[[.name",
+            "[[name]]",
+            "[[.]]",
+            "[[.status.phase]]",
+            "[[ len .name ]]",
+            "[[range .items]]",
+            "[[if .ready]]x[[end]]",
+            "[[.name | upper]]",
+            "[[]]",
+        ] {
+            assert!(parsed(bad).is_err(), "{bad:?} parsed");
+        }
+    }
+
+    #[test]
+    fn output_formats_parse() {
+        assert_eq!(OutputFormat::parse("table"), Ok(OutputFormat::Table));
+        assert_eq!(OutputFormat::parse("json"), Ok(OutputFormat::Json));
+        assert_eq!(OutputFormat::parse("yaml"), Ok(OutputFormat::Yaml));
+        assert_eq!(OutputFormat::parse("csv"), Ok(OutputFormat::Csv));
+        assert!(matches!(
+            OutputFormat::parse(&source("template=[[.name]]")),
+            Ok(OutputFormat::Template(_))
+        ));
+        for bad in ["xml", "JSON", "template", "template=", "go-template=x"] {
+            assert!(OutputFormat::parse(bad).is_err(), "{bad:?} parsed");
+        }
+    }
+
+    #[test]
+    fn csv_quotes_as_rfc_4180() {
+        let record = |cells: &[&str]| {
+            csv_record(
+                &cells
+                    .iter()
+                    .map(|cell| cell.to_string())
+                    .collect::<Vec<_>>(),
+            )
+        };
+        assert_eq!(record(&["a", "b c", ""]), "a,b c,");
+        assert_eq!(
+            record(&["a,b", "say \"hi\"", "two\nlines", "cr\r"]),
+            "\"a,b\",\"say \"\"hi\"\"\",\"two\nlines\",\"cr\r\""
+        );
+        assert_eq!(record(&["\"", " padded "]), "\"\"\"\", padded ");
+    }
 }

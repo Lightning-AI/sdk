@@ -138,6 +138,12 @@ class OperationFailedError(LightningError, RuntimeError):
     code = "OPERATION_FAILED"
 
 
+class UnsupportedError(LightningError, NotImplementedError):
+    """Raised for a local UNIMPLEMENTED failure."""
+
+    code = "UNIMPLEMENTED"
+
+
 _BY_STATUS: dict[int, type[LightningError]] = {
     400: InvalidArgumentError,
     401: UnauthenticatedError,

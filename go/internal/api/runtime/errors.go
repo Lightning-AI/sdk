@@ -130,6 +130,8 @@ var (
 	ErrInvalidResponse = errors.New("INVALID_RESPONSE")
 	// ErrOperationFailed matches OperationFailedError.
 	ErrOperationFailed = errors.New("OPERATION_FAILED")
+	// ErrUnsupported matches UnsupportedError.
+	ErrUnsupported = errors.New("UNIMPLEMENTED")
 	// ErrUnknown matches any status without a specific mapping.
 	ErrUnknown = errors.New("UNKNOWN")
 )
@@ -137,6 +139,7 @@ var (
 // classOrder lists the classes children first, so an error matching several
 // through its cause reports the most specific.
 var classOrder = []string{
+	"UnsupportedError",
 	"OperationFailedError",
 	"InvalidResponseError",
 	"AmbiguousNameError",
@@ -169,6 +172,7 @@ var byClass = map[string]error{
 	"AmbiguousNameError":          ErrAmbiguousName,
 	"InvalidResponseError":        ErrInvalidResponse,
 	"OperationFailedError":        ErrOperationFailed,
+	"UnsupportedError":            ErrUnsupported,
 }
 
 // classSentinels lists what errors.Is matches for each class: its sentinel,
@@ -189,6 +193,7 @@ var classSentinels = map[string][]error{
 	"AmbiguousNameError":          {ErrAmbiguousName},
 	"InvalidResponseError":        {ErrInvalidResponse},
 	"OperationFailedError":        {ErrOperationFailed},
+	"UnsupportedError":            {ErrUnsupported, errors.ErrUnsupported},
 }
 
 var classCodes = map[string]string{
@@ -207,6 +212,7 @@ var classCodes = map[string]string{
 	"AmbiguousNameError":          "AMBIGUOUS_NAME",
 	"InvalidResponseError":        "INVALID_RESPONSE",
 	"OperationFailedError":        "OPERATION_FAILED",
+	"UnsupportedError":            "UNIMPLEMENTED",
 }
 
 var classByStatus = map[int]string{

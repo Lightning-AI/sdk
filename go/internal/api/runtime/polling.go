@@ -60,6 +60,15 @@ func PollStateOrPresentFailure(state string, value any, field string) (string, e
 	return state, nil
 }
 
+// PollIdentityLost fails once a polled field no longer holds the value the
+// operation returned. An empty expected value skips the check.
+func PollIdentityLost(expected, actual, field string) error {
+	if expected == "" || actual == expected {
+		return nil
+	}
+	return &Error{Class: "OperationFailedError", Message: fmt.Sprintf("operation failed because response field %q no longer holds %q", field, expected)}
+}
+
 // PollValue normalizes decoded JSON scalars for terminal comparison.
 func PollValue(value any) string {
 	switch v := value.(type) {

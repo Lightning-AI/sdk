@@ -24,6 +24,7 @@ import posixpath
 import sys
 import time
 import urllib.parse
+import warnings
 from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -439,9 +440,16 @@ class Filesystem:
             f"Downloading {posixpath.basename(remote_path)}", None, progress_bar
         )
         try:
-            self._transport.download_file(path, target, progress=progress.update)
+            unset_mtime = self._transport.download_file(
+                path, target, progress=progress.update
+            )
         finally:
             progress.close()
+        if unset_mtime is not None:
+            warnings.warn(
+                f"Could not preserve modification time for {remote_path!r}: {unset_mtime}",
+                stacklevel=2,
+            )
 
     def _upload(
         self,

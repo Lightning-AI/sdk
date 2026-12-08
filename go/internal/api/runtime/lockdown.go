@@ -153,6 +153,7 @@ var lockdownRoutes = []lockdownRoute{
 	{"DELETE", regexp.MustCompile(`^(?:/v1/projects/[^/]+/secrets/[^/]+)$`), []string{"teamspace-secrets-write"}},
 	{"GET", regexp.MustCompile(`^(?:/v1/projects/[^/]+/secrets/[^/]+)$`), []string{"teamspace-secrets"}},
 	{"PUT", regexp.MustCompile(`^(?:/v1/projects/[^/]+/secrets/[^/]+)$`), []string{"teamspace-secrets-write"}},
+	{"PUT", regexp.MustCompile(`^(?:/v1/projects/[^/]+/workloads/[^/]+/[^/]+/tags)$`), []string{"job-lifecycle"}},
 	{"GET", regexp.MustCompile(`^(?:/v1/secrets)$`), []string{"user-secrets"}},
 	{"POST", regexp.MustCompile(`^(?:/v1/secrets)$`), []string{"user-secrets"}},
 	{"DELETE", regexp.MustCompile(`^(?:/v1/secrets/[^/]+)$`), []string{"user-secrets"}},

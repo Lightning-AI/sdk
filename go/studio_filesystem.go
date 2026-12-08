@@ -275,8 +275,12 @@ func (f *studioFilesystem) download(
 func (f *studioFilesystem) downloadFile(ctx context.Context, teamspaceID, remotePath, target string, disableProgress bool) error {
 	path := fmt.Sprintf("/v1/projects/%s/artifacts/cloudspaces/%s/blobs/%s", runtime.EscapePath(f.parentID, false), runtime.EscapePath(teamspaceID, false), runtime.EscapePath(remotePath, true))
 	progress := &filesystemProgress{label: "Downloading " + filesystemBase(remotePath), total: -1, disabled: disableProgress || !stderrIsTerminal()}
-	defer progress.close()
-	return f.transport.DownloadFile(ctx, path, target, progress.update)
+	unsetMtime, err := f.transport.DownloadFile(ctx, path, target, progress.update)
+	progress.close()
+	if unsetMtime != nil {
+		fmt.Fprintf(os.Stderr, "warning: could not preserve modification time for %q: %v\n", remotePath, unsetMtime)
+	}
+	return err
 }
 
 func (f *studioFilesystem) upload(

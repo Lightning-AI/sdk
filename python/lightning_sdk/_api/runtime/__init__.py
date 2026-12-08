@@ -29,6 +29,7 @@ from lightning_sdk._api.runtime.errors import (
 )
 from lightning_sdk._api.runtime.paging import paginate
 from lightning_sdk._api.runtime.polling import (
+    poll_identity_lost,
     poll_state_or_failure,
     poll_state_or_fallback_after_present,
     poll_state_or_present_failure,
@@ -85,6 +86,7 @@ __all__ = [
     "get_path",
     "paginate",
     "process_stable_id",
+    "poll_identity_lost",
     "poll_state_or_failure",
     "poll_state_or_fallback_after_present",
     "poll_state_or_present_failure",

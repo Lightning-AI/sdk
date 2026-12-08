@@ -65,9 +65,14 @@ type routeAppend struct {
 	IntoField     string `json:"into_field"`
 	AfterLastPage string `json:"after_last_page"`
 }
+type routeReject struct {
+	ErrorClass string `json:"error_class"`
+	Message    string
+}
 type routeAlternative struct {
 	Lookup            *routeLookup
 	Append            *routeAppend
+	Reject            *routeReject
 	HTTP              routeHTTP
 	When              []routeCondition
 	OnStatus          []int `json:"on_status"`
@@ -229,7 +234,8 @@ func routeMatches(request map[string]any, conditions []routeCondition) bool {
 		}
 		if condition.Empty != nil {
 			text, isString := value.(string)
-			if (value == nil || isString && text == "") != *condition.Empty {
+			list, isList := value.([]any)
+			if (value == nil || isString && text == "" || isList && len(list) == 0) != *condition.Empty {
 				return false
 			}
 		}
@@ -248,7 +254,15 @@ func routeDecode(data map[string]any, schema *routeSchema) map[string]any {
 	return DecodeJSONFields(data, schema.Message, fields)
 }
 
-func routeQuery(data map[string]any, prefix string, result map[string]string) error {
+func routeQueryScalar(field string, value any) (string, error) {
+	switch value.(type) {
+	case string, bool, int, int32, int64, uint, uint32, uint64, float32, float64, json.Number:
+		return fmt.Sprint(value), nil
+	}
+	return "", &Error{Class: "LightningError", Message: "Unsupported routed query value: " + field}
+}
+
+func routeQuery(data map[string]any, prefix string, result map[string][]string) error {
 	for key, value := range data {
 		field := key
 		if prefix != "" {
@@ -260,10 +274,20 @@ func routeQuery(data map[string]any, prefix string, result map[string]string) er
 				return err
 			}
 		case nil:
-		case string, bool, int, int32, int64, uint, uint32, uint64, float32, float64, json.Number:
-			result[field] = fmt.Sprint(value)
+		case []any:
+			for _, item := range value {
+				text, err := routeQueryScalar(field, item)
+				if err != nil {
+					return err
+				}
+				result[field] = append(result[field], text)
+			}
 		default:
-			return &Error{Class: "LightningError", Message: "Unsupported routed query value: " + field}
+			text, err := routeQueryScalar(field, value)
+			if err != nil {
+				return err
+			}
+			result[field] = []string{text}
 		}
 	}
 	return nil
@@ -297,17 +321,23 @@ func routeCall(ctx context.Context, tr *Transport, http routeHTTP, request map[s
 		body, _ = routeGet(remaining, http.Body).(map[string]any)
 		routeOmit(remaining, http.Body)
 	}
-	query := map[string]string{}
+	query := map[string][]string{}
 	if err := routeQuery(remaining, "", query); err != nil {
 		return nil, err
 	}
 	if err := routeQuery(explicitQuery, "", query); err != nil {
 		return nil, err
 	}
-	return tr.Do(ctx, http.Method, path, query, body)
+	return tr.DoValues(ctx, http.Method, path, query, body)
 }
 
 func RouteRequest(ctx context.Context, tr *Transport, encoded string, path map[string]string, query map[string]string, body map[string]any) (map[string]any, error) {
+	return RouteRequestValues(ctx, tr, encoded, path, queryValues(query), body)
+}
+
+// RouteRequestValues is RouteRequest with query parameters that may repeat.
+// A parameter given more than once is a list in the routed request.
+func RouteRequestValues(ctx context.Context, tr *Transport, encoded string, path map[string]string, query map[string][]string, body map[string]any) (map[string]any, error) {
 	var plan routePlan
 	if err := json.Unmarshal([]byte(encoded), &plan); err != nil {
 		return nil, err
@@ -320,8 +350,18 @@ func RouteRequest(ctx context.Context, tr *Transport, encoded string, path map[s
 			routeSet(request, plan.HTTP.Body, body)
 		}
 	}
-	for key, value := range query {
-		routeSet(request, key, value)
+	for key, values := range query {
+		switch len(values) {
+		case 0:
+		case 1:
+			routeSet(request, key, values[0])
+		default:
+			list := make([]any, len(values))
+			for index, value := range values {
+				list[index] = value
+			}
+			routeSet(request, key, list)
+		}
 	}
 	for key, value := range path {
 		routeSet(request, key, value)
@@ -386,6 +426,9 @@ func RouteRequest(ctx context.Context, tr *Transport, encoded string, path map[s
 	}
 	for _, route := range plan.Alternatives {
 		if route.Append == nil && len(route.When) > 0 && routeMatches(request, route.When) {
+			if route.Reject != nil {
+				return nil, &Error{Class: route.Reject.ErrorClass, Message: route.Reject.Message}
+			}
 			if route.Lookup == nil {
 				return alternate(route)
 			}

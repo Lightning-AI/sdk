@@ -26,7 +26,7 @@ import { request as httpRequest, type IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
-import { mkdir, open, rename, rm } from "node:fs/promises";
+import { mkdir, open, rename, rm, type FileHandle } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { loadConfig, type Config } from "./config.js";
 import { checkLockdown, checkLockdownRequest } from "./lockdown.js";
@@ -254,7 +254,164 @@ interface SendInit {
   headers: Headers;
   body?: string | Uint8Array;
 }
+const S3_MTIME_HEADER = "x-amz-meta-mtime";
+const GCS_MTIME_HEADER = "x-goog-meta-mtime";
+const GCS_RESERVED_MTIME_HEADER = "x-goog-meta-goog-reserved-file-mtime";
+const UNIX_MTIME = /^(-?)([0-9]{1,10})(?:\.([0-9]{1,9}))?$/;
+const RFC3339_MTIME =
+  /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,9}))?(Z|([+-])([0-9]{2}):([0-9]{2}))$/;
+const IMF_FIXDATE =
+  /^[A-Za-z]{3}, ([0-9]{1,2}) ([A-Za-z]{3}) ([0-9]{4}) ([0-9]{2}):([0-9]{2}):([0-9]{2}) GMT$/;
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const NANOS = 1_000_000_000n;
 
+const inNanosRange = (nanos: bigint): boolean =>
+  nanos >= -(2n ** 63n) && nanos < 2n ** 63n;
+
+/** Seconds since the epoch for a valid UTC calendar date and time. */
+function civilSeconds(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+): bigint | undefined {
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [
+    31,
+    leap ? 29 : 28,
+    31,
+    30,
+    31,
+    30,
+    31,
+    31,
+    30,
+    31,
+    30,
+    31,
+  ][month - 1];
+  if (
+    year < 1 ||
+    daysInMonth === undefined ||
+    day < 1 ||
+    day > daysInMonth ||
+    hour > 23 ||
+    minute > 59 ||
+    second > 59
+  )
+    return undefined;
+  // Days from the civil date, after Howard Hinnant's algorithm.
+  const y = month <= 2 ? year - 1 : year;
+  const m = month <= 2 ? month + 9 : month - 3;
+  const era = Math.floor(y / 400);
+  const yoe = y - era * 400;
+  const doy = Math.floor((153 * m + 2) / 5) + day - 1;
+  const days =
+    era * 146_097 +
+    yoe * 365 +
+    Math.floor(yoe / 4) -
+    Math.floor(yoe / 100) +
+    doy -
+    719_468;
+  return BigInt(days * 86_400 + hour * 3_600 + minute * 60 + second);
+}
+
+function fractionNanos(fraction: string | undefined): bigint {
+  return BigInt((fraction ?? "").padEnd(9, "0"));
+}
+
+/** The object's original modification time, from S3, R2 or GCS custom metadata. */
+function originalMtimeNanos(headers: Headers): bigint | undefined {
+  let unix = headers.get(S3_MTIME_HEADER);
+  if (unix === null && !headers.has(GCS_MTIME_HEADER))
+    unix = headers.get(GCS_RESERVED_MTIME_HEADER);
+  let nanos: bigint | undefined;
+  if (unix !== null) {
+    const match = UNIX_MTIME.exec(unix);
+    if (!match) return undefined;
+    nanos = BigInt(match[2]) * NANOS + fractionNanos(match[3]);
+    if (match[1]) nanos = -nanos;
+  } else {
+    const match = RFC3339_MTIME.exec(headers.get(GCS_MTIME_HEADER) ?? "");
+    if (!match) return undefined;
+    const [hours, minutes] = [Number(match[10] ?? 0), Number(match[11] ?? 0)];
+    const seconds = civilSeconds(
+      Number(match[1]),
+      Number(match[2]),
+      Number(match[3]),
+      Number(match[4]),
+      Number(match[5]),
+      Number(match[6]),
+    );
+    if (seconds === undefined || hours > 23 || minutes > 59) return undefined;
+    const offset = BigInt(
+      (match[9] === "-" ? -1 : 1) * (hours * 3_600 + minutes * 60),
+    );
+    nanos = (seconds - offset) * NANOS + fractionNanos(match[7]);
+  }
+  return inNanosRange(nanos) ? nanos : undefined;
+}
+
+/** The stored object's modification time: its custom metadata, else Last-Modified. */
+function storedMtimeNanos(headers: Headers): bigint {
+  const original = originalMtimeNanos(headers);
+  if (original !== undefined) return original;
+  const value = headers.get("last-modified");
+  if (value === null)
+    throw new Error("no usable modification time in the download response");
+  const match = IMF_FIXDATE.exec(value);
+  const seconds = match
+    ? civilSeconds(
+        Number(match[3]),
+        MONTHS.indexOf(match[2]) + 1,
+        Number(match[1]),
+        Number(match[4]),
+        Number(match[5]),
+        Number(match[6]),
+      )
+    : undefined;
+  if (seconds === undefined)
+    throw new Error(`invalid Last-Modified ${JSON.stringify(value)}`);
+  if (!inNanosRange(seconds * NANOS))
+    throw new Error("Last-Modified is out of range");
+  return seconds * NANOS;
+}
+
+/** Node replaces a negative numeric time with now, but keeps a numeric string as given. */
+function decimalSeconds(nanos: bigint): string {
+  const magnitude = nanos < 0n ? -nanos : nanos;
+  return `${nanos < 0n ? "-" : ""}${magnitude / NANOS}.${String(magnitude % NANOS).padStart(9, "0")}`;
+}
+
+/** Give the file the stored object's modification time, or return why it could not. */
+async function applyStoredMtime(
+  file: FileHandle,
+  headers: Headers,
+): Promise<string | undefined> {
+  try {
+    const mtime = storedMtimeNanos(headers);
+    const { atimeNs } = await file.stat({ bigint: true });
+    await file.utimes(decimalSeconds(atimeNs), decimalSeconds(mtime));
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return undefined;
+}
 /**
  * Send one request under the runtime deadlines, without following redirects.
  *
@@ -659,12 +816,17 @@ export class Transport {
     }
   }
 
-  /** Stream an authenticated API byte response into an atomic local file. */
+  /**
+   * Stream an authenticated API byte response into an atomic local file.
+   *
+   * The file takes the stored object's modification time. When that cannot be
+   * read or applied the file is still kept, and the reason is returned.
+   */
   async downloadFile(
     path: string,
     target: string,
     progress?: (written: number, total?: number) => void,
-  ): Promise<void> {
+  ): Promise<string | undefined> {
     const location = this.config.baseUrl.replace(/\/$/, "") + path;
     await this.checkLockdownRequest("GET", location);
     const parent = dirname(resolve(target));
@@ -711,6 +873,7 @@ export class Transport {
           const totalHeader = response.headers.get("content-length");
           total = totalHeader === null ? undefined : Number(totalHeader);
           const file = await open(temporary, "wx", 0o600);
+          let unsetMtime: string | undefined;
           try {
             const reader = response.body?.getReader();
             if (reader) {
@@ -744,11 +907,12 @@ export class Transport {
               );
             }
             await file.chmod(0o644);
+            unsetMtime = await applyStoredMtime(file, response.headers);
           } finally {
             await file.close();
           }
           await rename(temporary, target);
-          return;
+          return unsetMtime;
         }
       } catch (error) {
         await rm(temporary, { force: true });

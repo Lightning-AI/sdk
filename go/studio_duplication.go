@@ -217,6 +217,7 @@ func (c *studioDuplication) Duplicate(ctx context.Context, options ...StudioDupl
 		}
 		pollCtx, pollCancel := context.WithTimeout(ctx, 600000*time.Millisecond)
 		defer pollCancel()
+		pollIdentity := runtime.PollValue(runtime.AtPath(data, []string{"cloud_space_instance_id"}))
 		_, err = runtime.WaitForStateWithPolicy(pollCtx, func(ctx context.Context) (string, error) {
 			pollData, err := func() (map[string]any, error) {
 				tr, _ := session()
@@ -231,8 +232,11 @@ func (c *studioDuplication) Duplicate(ctx context.Context, options ...StudioDupl
 			if err != nil {
 				return "", err
 			}
-			return runtime.PollStateOrPresentFailure(runtime.PollStateOrFailure(runtime.PollValue(runtime.AtPath(pollData, []string{"in_use", "startup_status", "top_up_restore_finished"})), runtime.PollValue(runtime.AtPath(pollData, []string{"in_use", "phase"})), []string{"CLOUD_SPACE_INSTANCE_STATE_FAILED"}), runtime.AtPath(pollData, []string{"requested", "alerts"}), "requested.alerts")
-		}, []string{"true"}, []string{}, []string{"CLOUD_SPACE_INSTANCE_STATE_FAILED"}, false, 1000*time.Millisecond)
+			if err := runtime.PollIdentityLost(pollIdentity, runtime.PollValue(runtime.AtPath(pollData, []string{"in_use", "cloud_space_instance_id"})), "in_use.cloud_space_instance_id"); err != nil {
+				return "", err
+			}
+			return runtime.PollStateOrPresentFailure(runtime.PollStateOrFailure(runtime.PollValue(runtime.AtPath(pollData, []string{"in_use", "startup_status", "top_up_restore_finished"})), runtime.PollValue(runtime.AtPath(pollData, []string{"in_use", "phase"})), []string{"CLOUD_SPACE_INSTANCE_STATE_FAILED", "CLOUD_SPACE_INSTANCE_STATE_STOPPING", "CLOUD_SPACE_INSTANCE_STATE_STOPPED", "CLOUD_SPACE_INSTANCE_STATE_DELETED"}), runtime.AtPath(pollData, []string{"requested", "alerts"}), "requested.alerts")
+		}, []string{"true"}, []string{}, []string{"CLOUD_SPACE_INSTANCE_STATE_FAILED", "CLOUD_SPACE_INSTANCE_STATE_STOPPING", "CLOUD_SPACE_INSTANCE_STATE_STOPPED", "CLOUD_SPACE_INSTANCE_STATE_DELETED"}, false, 1000*time.Millisecond)
 		if err != nil {
 			return nil, err
 		}

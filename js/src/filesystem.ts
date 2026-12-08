@@ -493,10 +493,20 @@ export class Filesystem {
       undefined,
       progressBar,
     );
+    let unsetMtime: string | undefined;
     try {
-      await this.transport.downloadFile(path, target, progress.update);
+      unsetMtime = await this.transport.downloadFile(
+        path,
+        target,
+        progress.update,
+      );
     } finally {
       progress.close();
+    }
+    if (unsetMtime !== undefined) {
+      process.emitWarning(
+        `Could not preserve modification time for ${JSON.stringify(remotePath)}: ${unsetMtime}`,
+      );
     }
   }
 

@@ -330,6 +330,37 @@ fn styled(depth: Depth, category: Category, text: &str) -> String {
     )
 }
 
+/// An error as a titled block for a terminal: the title in the error color, the
+/// message indented below it, and a "More information" link on its own line.
+/// None when stderr isn't colored (a pipe, `NO_COLOR`), so the plain
+/// `error: …` line scripts read stays as it is.
+pub fn error_block(title: &str, message: &str) -> Option<String> {
+    if !stderr_colors() {
+        return None;
+    }
+    let depth = depth();
+    let mut out = format!(
+        "\x1b[{}m{title}\x1b[0m\n",
+        sgr_prefix(depth, rgb_for(Category::Error), true)
+    );
+    let (body, link) = match message.split_once("More information: ") {
+        Some((body, link)) => (body.trim_end(), Some(link.trim())),
+        None => (message, None),
+    };
+    for line in body.lines() {
+        out.push_str("  ");
+        out.push_str(line);
+        out.push('\n');
+    }
+    if let Some(link) = link {
+        out.push_str(&format!(
+            "  More information: {}\n",
+            styled(depth, Category::Header, link)
+        ));
+    }
+    Some(out)
+}
+
 /// The category a presented status value belongs to, if any.
 fn status_category(value: &str) -> Option<Category> {
     match value.trim().to_ascii_lowercase().as_str() {

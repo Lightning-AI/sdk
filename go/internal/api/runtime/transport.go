@@ -23,12 +23,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -439,49 +441,52 @@ func (t *Transport) doHTTP(ctx context.Context, method, path string, query map[s
 }
 
 // DownloadFile streams an authenticated byte response into an atomic local file.
+//
+// The file takes the stored object's modification time. When that cannot be read
+// or applied the file is still kept, and unsetMtime reports why.
 func (t *Transport) DownloadFile(
 	ctx context.Context,
 	path, target string,
 	progress func(written, total int64),
-) error {
+) (unsetMtime, err error) {
 	targetURL := t.cfg.BaseURL + path
 	parent := filepath.Dir(target)
 	if err := os.MkdirAll(parent, 0o755); err != nil {
-		return err
+		return nil, err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	ApplyClientHeaders(req.Header, "")
 	if err := t.cfg.ApplyAuth(req.Header); err != nil {
-		return err
+		return nil, err
 	}
 	if err := t.checkLockdownRequest(ctx, http.MethodGet, targetURL); err != nil {
-		return err
+		return nil, err
 	}
 	client, retry := t.apiClient(t.transferClient)
 	for {
 		resp, err := client.Do(req)
 		if err != nil {
 			if refused := credentialRefusal(err); refused != nil {
-				return refused
+				return nil, refused
 			}
-			return fmt.Errorf("GET %s: %w", path, err)
+			return nil, fmt.Errorf("GET %s: %w", path, err)
 		}
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 			raw, readErr := io.ReadAll(resp.Body)
 			resp.Body.Close()
 			if readErr != nil {
-				return readErr
+				return nil, readErr
 			}
-			return FromResponse(resp.StatusCode, raw, resp.Header.Get("Content-Type"), http.MethodGet, path)
+			return nil, FromResponse(resp.StatusCode, raw, resp.Header.Get("Content-Type"), http.MethodGet, path)
 		}
 
 		temporary, createErr := os.CreateTemp(parent, "."+filepath.Base(target)+".*.partial")
 		if createErr != nil {
 			resp.Body.Close()
-			return createErr
+			return nil, createErr
 		}
 		temporaryName := temporary.Name()
 		written, copyErr := copyFileProgress(temporary, resp.Body, resp.ContentLength, progress)
@@ -497,26 +502,117 @@ func (t *Transport) DownloadFile(
 			copyErr = os.Chmod(temporaryName, 0o644)
 		}
 		if copyErr == nil {
+			unsetMtime = applyStoredMtime(temporaryName, resp.Header)
 			copyErr = os.Rename(temporaryName, target)
 		}
 		if copyErr == nil {
-			return nil
+			return unsetMtime, nil
 		}
 		if progress != nil && written > 0 {
 			progress(-written, resp.ContentLength)
 		}
 		_ = os.Remove(temporaryName)
 		if retry.attempts >= maxAttempts {
-			return fmt.Errorf("GET %s failed after %d attempts: %w", path, retry.attempts, copyErr)
+			return nil, fmt.Errorf("GET %s failed after %d attempts: %w", path, retry.attempts, copyErr)
 		}
 		if err := t.waitForAPIRetry(ctx, retry.attempts, 0); err != nil {
-			return err
+			return nil, err
 		}
 		// Resume the final redirect hop with its remaining budget. Copy failures
 		// must not restart earlier redirects or a fresh full retry loop.
 		req = retry.lastRequest.Clone(ctx)
 		retry.nextAttempt = retry.attempts + 1
 	}
+}
+
+const (
+	s3MtimeHeader          = "x-amz-meta-mtime"
+	gcsMtimeHeader         = "x-goog-meta-mtime"
+	gcsReservedMtimeHeader = "x-goog-meta-goog-reserved-file-mtime"
+)
+
+var (
+	unixMtime    = regexp.MustCompile(`^(-?)([0-9]{1,10})(?:\.([0-9]{1,9}))?$`)
+	rfc3339Mtime = regexp.MustCompile(`^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?(?:Z|[+-]\d\d:\d\d)$`)
+)
+
+// applyStoredMtime gives path the stored object's modification time, or returns why it could not.
+func applyStoredMtime(path string, header http.Header) error {
+	mtime, err := storedMtime(header)
+	if err != nil {
+		return err
+	}
+	return os.Chtimes(path, time.Time{}, mtime)
+}
+
+// storedMtime reads the object's S3, R2 or GCS custom metadata, else Last-Modified.
+func storedMtime(header http.Header) (time.Time, error) {
+	if nanos, ok := originalMtimeNanos(header); ok {
+		return time.Unix(0, nanos), nil
+	}
+	value, ok := headerValue(header, "Last-Modified")
+	if !ok {
+		return time.Time{}, errors.New("no usable modification time in the download response")
+	}
+	stamp, err := time.Parse(http.TimeFormat, value)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("invalid Last-Modified %q", value)
+	}
+	nanos, ok := epochNanos(stamp.Unix(), 0)
+	if !ok {
+		return time.Time{}, errors.New("Last-Modified is out of range")
+	}
+	return time.Unix(0, nanos), nil
+}
+
+func originalMtimeNanos(header http.Header) (int64, bool) {
+	value, ok := headerValue(header, s3MtimeHeader)
+	if _, gcs := headerValue(header, gcsMtimeHeader); !ok && !gcs {
+		value, ok = headerValue(header, gcsReservedMtimeHeader)
+	}
+	if ok {
+		match := unixMtime.FindStringSubmatch(value)
+		if match == nil {
+			return 0, false
+		}
+		seconds, _ := strconv.ParseInt(match[2], 10, 64)
+		fraction, _ := strconv.ParseInt((match[3] + "000000000")[:9], 10, 64)
+		if match[1] == "-" {
+			seconds, fraction = -seconds, -fraction
+		}
+		return epochNanos(seconds, fraction)
+	}
+	value, ok = headerValue(header, gcsMtimeHeader)
+	if !ok || !rfc3339Mtime.MatchString(value) {
+		return 0, false
+	}
+	stamp, err := time.Parse(time.RFC3339Nano, value)
+	if err != nil {
+		return 0, false
+	}
+	return epochNanos(stamp.Unix(), int64(stamp.Nanosecond()))
+}
+
+// headerValue tells a present but empty header from a missing one.
+func headerValue(header http.Header, name string) (string, bool) {
+	values := header.Values(name)
+	if len(values) == 0 {
+		return "", false
+	}
+	return values[0], true
+}
+
+// epochNanos is seconds plus nanos as int64 nanoseconds, if that fits.
+func epochNanos(seconds, nanos int64) (int64, bool) {
+	const second = int64(time.Second)
+	if seconds > math.MaxInt64/second || seconds < math.MinInt64/second {
+		return 0, false
+	}
+	whole := seconds * second
+	if nanos > 0 && whole > math.MaxInt64-nanos || nanos < 0 && whole < math.MinInt64-nanos {
+		return 0, false
+	}
+	return whole + nanos, true
 }
 
 func copyFileProgress(dst io.Writer, src io.Reader, total int64, progress func(written, total int64)) (int64, error) {

@@ -1576,7 +1576,9 @@ func (c *CloudSpaceServiceClient) ListCloudSpaces(
 }
 
 var CloudSpaceServiceClientStartCloudSpaceInstanceJSONFields = map[string][]runtime.JSONField{
-	"external.v1.StartCloudSpaceInstanceResponse": {},
+	"external.v1.StartCloudSpaceInstanceResponse": {
+		{Name: "cloud_space_instance_id", JSONName: "cloudSpaceInstanceId", Message: "", Map: false},
+	},
 }
 
 // StartCloudSpaceInstance issues POST /v1/projects/{project_id}/cloudspaces/{id}/start.

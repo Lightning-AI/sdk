@@ -1771,7 +1771,9 @@ _list_cloud_spaces_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
 }
 
 _start_cloud_space_instance_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
-    "external.v1.StartCloudSpaceInstanceResponse": [],
+    "external.v1.StartCloudSpaceInstanceResponse": [
+        ("cloud_space_instance_id", "cloudSpaceInstanceId", "", False),
+    ],
 }
 
 _stop_cloud_space_instance_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {

@@ -151,7 +151,9 @@ pub async fn run(args: StudioFilesystemArgs, format: OutputFormat) -> Result<()>
                     "{}",
                     serde_json::to_string(&entries).unwrap_or_else(|_| "[]".to_string())
                 ),
-                OutputFormat::Table => {
+                OutputFormat::Yaml => crate::runtime::output::print_yaml(&entries),
+                // CSV and templates are for resources; entries print as the table does.
+                OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
                     for entry in entries {
                         println!(
                             "{}\t{}\t{}\t{}\t{}",
@@ -713,7 +715,10 @@ async fn download_file(
         })
         .await;
     progress.close();
-    result
+    if let Ok(Some(reason)) = &result {
+        eprintln!("warning: could not preserve modification time for {remote_path:?}: {reason}");
+    }
+    result.map(|_| ())
 }
 
 fn remote_join(left: &str, right: &str) -> String {

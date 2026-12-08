@@ -73,6 +73,19 @@ export function pollStateOrPresentFailure(
   return state;
 }
 
+/** Fail once a polled field no longer holds the value the operation returned. */
+export function pollIdentityLost(
+  expected: string,
+  actual: string,
+  field: string,
+): void {
+  if (expected && actual !== expected) {
+    throw new OperationFailedError(
+      `operation failed because response field ${JSON.stringify(field)} no longer holds ${JSON.stringify(expected)}`,
+    );
+  }
+}
+
 /**
  * Poll until the observed state is terminal.
  *

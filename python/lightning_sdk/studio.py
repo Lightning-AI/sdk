@@ -42,6 +42,7 @@ from lightning_sdk._api.runtime import (
     get_path,
     lockdown,
     paginate,
+    poll_identity_lost,
     poll_state_or_failure,
     poll_state_or_fallback_after_present,
     poll_state_or_present_failure,
@@ -3654,6 +3655,9 @@ class Studio:
             query=started_query,
             body=started_body,
         )
+        started_poll_identity = poll_value(
+            (started_data or {}).get("cloud_space_instance_id")
+        )
 
         def started_read_poll_state() -> str:
             started_poll_transport = forked._transport
@@ -3665,6 +3669,15 @@ class Studio:
                 query=started_poll_query,
             )
             started_poll = started_poll_data
+            poll_identity_lost(
+                started_poll_identity,
+                poll_value(
+                    ((started_poll_data or {}).get("in_use") or {}).get(
+                        "cloud_space_instance_id"
+                    )
+                ),
+                "in_use.cloud_space_instance_id",
+            )
             return poll_state_or_present_failure(
                 poll_state_or_failure(
                     poll_value(
@@ -3678,7 +3691,12 @@ class Studio:
                     poll_value(
                         ((started_poll_data or {}).get("in_use") or {}).get("phase")
                     ),
-                    ["CLOUD_SPACE_INSTANCE_STATE_FAILED"],
+                    [
+                        "CLOUD_SPACE_INSTANCE_STATE_FAILED",
+                        "CLOUD_SPACE_INSTANCE_STATE_STOPPING",
+                        "CLOUD_SPACE_INSTANCE_STATE_STOPPED",
+                        "CLOUD_SPACE_INSTANCE_STATE_DELETED",
+                    ],
                 ),
                 ((started_poll_data or {}).get("requested") or {}).get("alerts"),
                 "requested.alerts",
@@ -3689,7 +3707,12 @@ class Studio:
             ["true"],
             pending=[],
             absent_is_terminal=False,
-            failure=["CLOUD_SPACE_INSTANCE_STATE_FAILED"],
+            failure=[
+                "CLOUD_SPACE_INSTANCE_STATE_FAILED",
+                "CLOUD_SPACE_INSTANCE_STATE_STOPPING",
+                "CLOUD_SPACE_INSTANCE_STATE_STOPPED",
+                "CLOUD_SPACE_INSTANCE_STATE_DELETED",
+            ],
             interval_s=1.0,
             timeout_s=600,
         )
@@ -4718,6 +4741,9 @@ class Studio:
                 query=started_query,
                 body=started_body,
             )
+            started_poll_identity = poll_value(
+                (started_data or {}).get("cloud_space_instance_id")
+            )
 
             def started_read_poll_state() -> str:
                 started_poll_transport = self._transport
@@ -4729,6 +4755,15 @@ class Studio:
                     query=started_poll_query,
                 )
                 started_poll = started_poll_data
+                poll_identity_lost(
+                    started_poll_identity,
+                    poll_value(
+                        ((started_poll_data or {}).get("in_use") or {}).get(
+                            "cloud_space_instance_id"
+                        )
+                    ),
+                    "in_use.cloud_space_instance_id",
+                )
                 return poll_state_or_present_failure(
                     poll_state_or_failure(
                         poll_value(
@@ -4742,7 +4777,12 @@ class Studio:
                         poll_value(
                             ((started_poll_data or {}).get("in_use") or {}).get("phase")
                         ),
-                        ["CLOUD_SPACE_INSTANCE_STATE_FAILED"],
+                        [
+                            "CLOUD_SPACE_INSTANCE_STATE_FAILED",
+                            "CLOUD_SPACE_INSTANCE_STATE_STOPPING",
+                            "CLOUD_SPACE_INSTANCE_STATE_STOPPED",
+                            "CLOUD_SPACE_INSTANCE_STATE_DELETED",
+                        ],
                     ),
                     ((started_poll_data or {}).get("requested") or {}).get("alerts"),
                     "requested.alerts",
@@ -4753,7 +4793,12 @@ class Studio:
                 ["true"],
                 pending=[],
                 absent_is_terminal=False,
-                failure=["CLOUD_SPACE_INSTANCE_STATE_FAILED"],
+                failure=[
+                    "CLOUD_SPACE_INSTANCE_STATE_FAILED",
+                    "CLOUD_SPACE_INSTANCE_STATE_STOPPING",
+                    "CLOUD_SPACE_INSTANCE_STATE_STOPPED",
+                    "CLOUD_SPACE_INSTANCE_STATE_DELETED",
+                ],
                 interval_s=1.0,
                 timeout_s=600,
             )

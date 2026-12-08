@@ -300,14 +300,16 @@ pub async fn run_get_activity(
                     .and_then(serde_json::Value::as_str)
                     .unwrap_or_default())
                 .to_string();
-                let lookup_parent: String = String::new();
-                let resource = crate::commands::teamspace::resolve_owned(
-                    &tr,
-                    &lookup_parent,
-                    value,
-                    &[("owner id", owner_id.as_str())],
-                )
-                .await?;
+                let resource = {
+                    let lookup_parent: String = String::new();
+                    crate::commands::teamspace::resolve_owned(
+                        &tr,
+                        &lookup_parent,
+                        value,
+                        &[("owner id", owner_id.as_str())],
+                    )
+                    .await?
+                };
                 let owner = crate::runtime::output::at_path(&resource, "owner_id");
                 let kind = crate::runtime::output::at_path(&resource, "owner_type");
                 if kind == "organization" && owner != owner_id {
@@ -342,14 +344,16 @@ pub async fn run_get_activity(
                                 .and_then(serde_json::Value::as_str)
                                 .unwrap_or_default())
                             .to_string();
-                        let lookup_parent: String = String::new();
-                        let resource = crate::commands::teamspace::resolve_owned(
-                            &tr,
-                            &lookup_parent,
-                            value,
-                            &[("owner id", owner_id.as_str())],
-                        )
-                        .await?;
+                        let resource = {
+                            let lookup_parent: String = String::new();
+                            crate::commands::teamspace::resolve_owned(
+                                &tr,
+                                &lookup_parent,
+                                value,
+                                &[("owner id", owner_id.as_str())],
+                            )
+                            .await?
+                        };
                         let owner = crate::runtime::output::at_path(&resource, "owner_id");
                         let kind = crate::runtime::output::at_path(&resource, "owner_type");
                         if kind == "organization" && owner != owner_id {
@@ -773,14 +777,16 @@ pub async fn run_get_activity_filter_resource_names(
                 .and_then(serde_json::Value::as_str)
                 .unwrap_or_default())
             .to_string();
-            let lookup_parent: String = String::new();
-            let resource = crate::commands::teamspace::resolve_owned(
-                &tr,
-                &lookup_parent,
-                value,
-                &[("owner id", owner_id.as_str())],
-            )
-            .await?;
+            let resource = {
+                let lookup_parent: String = String::new();
+                crate::commands::teamspace::resolve_owned(
+                    &tr,
+                    &lookup_parent,
+                    value,
+                    &[("owner id", owner_id.as_str())],
+                )
+                .await?
+            };
             let owner = crate::runtime::output::at_path(&resource, "owner_id");
             let kind = crate::runtime::output::at_path(&resource, "owner_type");
             if kind == "organization" && owner != owner_id {
@@ -912,14 +918,16 @@ pub async fn run_get_activity_filter_values(
                 .and_then(serde_json::Value::as_str)
                 .unwrap_or_default())
             .to_string();
-            let lookup_parent: String = String::new();
-            let resource = crate::commands::teamspace::resolve_owned(
-                &tr,
-                &lookup_parent,
-                value,
-                &[("owner id", owner_id.as_str())],
-            )
-            .await?;
+            let resource = {
+                let lookup_parent: String = String::new();
+                crate::commands::teamspace::resolve_owned(
+                    &tr,
+                    &lookup_parent,
+                    value,
+                    &[("owner id", owner_id.as_str())],
+                )
+                .await?
+            };
             let owner = crate::runtime::output::at_path(&resource, "owner_id");
             let kind = crate::runtime::output::at_path(&resource, "owner_type");
             if kind == "organization" && owner != owner_id {
@@ -1299,14 +1307,16 @@ pub async fn run_get_activity_group_daily_totals(
                     .and_then(serde_json::Value::as_str)
                     .unwrap_or_default())
                 .to_string();
-                let lookup_parent: String = String::new();
-                let resource = crate::commands::teamspace::resolve_owned(
-                    &tr,
-                    &lookup_parent,
-                    value,
-                    &[("owner id", owner_id.as_str())],
-                )
-                .await?;
+                let resource = {
+                    let lookup_parent: String = String::new();
+                    crate::commands::teamspace::resolve_owned(
+                        &tr,
+                        &lookup_parent,
+                        value,
+                        &[("owner id", owner_id.as_str())],
+                    )
+                    .await?
+                };
                 let owner = crate::runtime::output::at_path(&resource, "owner_id");
                 let kind = crate::runtime::output::at_path(&resource, "owner_type");
                 if kind == "organization" && owner != owner_id {
@@ -1341,14 +1351,16 @@ pub async fn run_get_activity_group_daily_totals(
                                 .and_then(serde_json::Value::as_str)
                                 .unwrap_or_default())
                             .to_string();
-                        let lookup_parent: String = String::new();
-                        let resource = crate::commands::teamspace::resolve_owned(
-                            &tr,
-                            &lookup_parent,
-                            value,
-                            &[("owner id", owner_id.as_str())],
-                        )
-                        .await?;
+                        let resource = {
+                            let lookup_parent: String = String::new();
+                            crate::commands::teamspace::resolve_owned(
+                                &tr,
+                                &lookup_parent,
+                                value,
+                                &[("owner id", owner_id.as_str())],
+                            )
+                            .await?
+                        };
                         let owner = crate::runtime::output::at_path(&resource, "owner_id");
                         let kind = crate::runtime::output::at_path(&resource, "owner_type");
                         if kind == "organization" && owner != owner_id {
@@ -1571,14 +1583,16 @@ pub async fn run_get_activity_group_totals(
                     .and_then(serde_json::Value::as_str)
                     .unwrap_or_default())
                 .to_string();
-                let lookup_parent: String = String::new();
-                let resource = crate::commands::teamspace::resolve_owned(
-                    &tr,
-                    &lookup_parent,
-                    value,
-                    &[("owner id", owner_id.as_str())],
-                )
-                .await?;
+                let resource = {
+                    let lookup_parent: String = String::new();
+                    crate::commands::teamspace::resolve_owned(
+                        &tr,
+                        &lookup_parent,
+                        value,
+                        &[("owner id", owner_id.as_str())],
+                    )
+                    .await?
+                };
                 let owner = crate::runtime::output::at_path(&resource, "owner_id");
                 let kind = crate::runtime::output::at_path(&resource, "owner_type");
                 if kind == "organization" && owner != owner_id {
@@ -1613,14 +1627,16 @@ pub async fn run_get_activity_group_totals(
                                 .and_then(serde_json::Value::as_str)
                                 .unwrap_or_default())
                             .to_string();
-                        let lookup_parent: String = String::new();
-                        let resource = crate::commands::teamspace::resolve_owned(
-                            &tr,
-                            &lookup_parent,
-                            value,
-                            &[("owner id", owner_id.as_str())],
-                        )
-                        .await?;
+                        let resource = {
+                            let lookup_parent: String = String::new();
+                            crate::commands::teamspace::resolve_owned(
+                                &tr,
+                                &lookup_parent,
+                                value,
+                                &[("owner id", owner_id.as_str())],
+                            )
+                            .await?
+                        };
                         let owner = crate::runtime::output::at_path(&resource, "owner_id");
                         let kind = crate::runtime::output::at_path(&resource, "owner_type");
                         if kind == "organization" && owner != owner_id {

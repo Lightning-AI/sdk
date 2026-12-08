@@ -37,6 +37,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from typing import Any, Callable, Protocol, TypeAlias, TypeVar, cast, overload
 
 from lightning_sdk._api.runtime import lockdown
@@ -262,6 +263,72 @@ class _OriginAwareRedirectHandler(urllib.request.HTTPRedirectHandler):
             for name in _AUTH_HEADER_NAMES:
                 redirected.remove_header(name.capitalize())
         return redirected
+
+
+_S3_MTIME_HEADER = "x-amz-meta-mtime"
+_GCS_MTIME_HEADER = "x-goog-meta-mtime"
+_GCS_RESERVED_MTIME_HEADER = "x-goog-meta-goog-reserved-file-mtime"
+_UNIX_MTIME = re.compile(r"-?[0-9]{1,10}(?:\.[0-9]{1,9})?")
+_RFC3339_MTIME = re.compile(
+    r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?(Z|[+-]\d\d:\d\d)"
+)
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def _epoch_ns(stamp: datetime) -> int:
+    elapsed = stamp - _EPOCH
+    return (elapsed.days * 86400 + elapsed.seconds) * 1_000_000_000
+
+
+def _in_ns_range(mtime_ns: int, what: str) -> int:
+    if not -(2**63) <= mtime_ns < 2**63:
+        raise ValueError(f"{what} is out of range")
+    return mtime_ns
+
+
+def _stored_mtime_ns(headers: Any) -> int:
+    """The object's original modification time, from S3, R2 or GCS custom metadata."""
+    value = headers.get(_S3_MTIME_HEADER)
+    if value is None and headers.get(_GCS_MTIME_HEADER) is None:
+        value = headers.get(_GCS_RESERVED_MTIME_HEADER)
+    if value is not None:
+        if _UNIX_MTIME.fullmatch(value) is None:
+            raise ValueError("invalid modification time metadata")
+        whole, _, fraction = value.partition(".")
+        fraction_ns = int(fraction.ljust(9, "0"))
+        mtime_ns = int(whole) * 1_000_000_000 + (
+            -fraction_ns if value.startswith("-") else fraction_ns
+        )
+    elif (value := headers.get(_GCS_MTIME_HEADER)) is not None:
+        match = _RFC3339_MTIME.fullmatch(value)
+        if match is None:
+            raise ValueError("invalid modification time metadata")
+        stamp = datetime.fromisoformat(match[1] + match[3].replace("Z", "+00:00"))
+        mtime_ns = _epoch_ns(stamp) + int((match[2] or "").ljust(9, "0"))
+    else:
+        raise ValueError("original modification time metadata is missing")
+    return _in_ns_range(mtime_ns, "modification time metadata")
+
+
+def _apply_stored_mtime(headers: Any, path: str) -> str | None:
+    """Give path the stored object's modification time, or return why it could not."""
+    try:
+        try:
+            mtime_ns = _stored_mtime_ns(headers)
+        except ValueError:
+            value = headers.get("Last-Modified")
+            if value is None:
+                raise ValueError(
+                    "no usable modification time in the download response"
+                ) from None
+            stamp = email.utils.parsedate_to_datetime(value)
+            if stamp.tzinfo is None:
+                raise ValueError("Last-Modified has no timezone") from None
+            mtime_ns = _in_ns_range(_epoch_ns(stamp), "Last-Modified")
+        os.utime(path, ns=(os.stat(path).st_atime_ns, mtime_ns))
+    except (ValueError, OSError, OverflowError) as exc:
+        return str(exc)
+    return None
 
 
 class _ReadDeadlineHTTPConnection(http.client.HTTPConnection):
@@ -664,8 +731,12 @@ class Transport:
         target: str,
         *,
         progress: Callable[[int, int | None], None] | None = None,
-    ) -> None:
-        """Download an authenticated API-relative byte response atomically."""
+    ) -> str | None:
+        """Download an authenticated API-relative byte response atomically.
+
+        The file takes the stored object's modification time. When that cannot be
+        read or applied the file is still kept, and the reason is returned.
+        """
         url = self._config.base_url.rstrip("/") + path
         parent = os.path.dirname(os.path.abspath(target))
         os.makedirs(parent, exist_ok=True)
@@ -702,6 +773,7 @@ class Transport:
                                 f"GET {path} returned {written} bytes; expected {total}",
                                 (temporary, resp.headers),
                             )
+                        unset_mtime = _apply_stored_mtime(resp.headers, temporary)
                         os.replace(temporary, target)
                     except BaseException:
                         try:
@@ -709,7 +781,7 @@ class Transport:
                         except OSError:
                             pass
                         raise
-                return
+                return unset_mtime
             except urllib.error.HTTPError as exc:
                 delay = (
                     _retry_delay(attempt, exc.headers)

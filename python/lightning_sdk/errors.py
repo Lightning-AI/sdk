@@ -38,6 +38,7 @@ from lightning_sdk._api.runtime.errors import (
     TemporarilyUnavailableError,
     UnauthenticatedError,
     UnavailableError,
+    UnsupportedError,
 )
 
 __all__ = [
@@ -56,4 +57,5 @@ __all__ = [
     "AmbiguousNameError",
     "InvalidResponseError",
     "OperationFailedError",
+    "UnsupportedError",
 ]

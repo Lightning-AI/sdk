@@ -1059,6 +1059,24 @@ func (r *Job) IsMultiMachine() bool {
 	return r.NumMachines() > 1
 }
 
+// Rename Rename this job. If another job in the teamspace already has the name, the platform picks a free one, and the job takes the name it was given.
+//
+// Parameters:
+//
+//   - newName: The new name for the job.
+func (r *Job) Rename(ctx context.Context, newName string) error {
+	return (&jobMutations{resource: r}).Rename(ctx, newName)
+}
+
+// SetTags Replace this job's tags with the given tag names. Tags that don't exist in the teamspace yet are created, which needs permission to create tags. An empty list removes every tag.
+//
+// Parameters:
+//
+//   - tags: The teamspace tag names the job should have.
+func (r *Job) SetTags(ctx context.Context, tags []string) error {
+	return (&jobMutations{resource: r}).SetTags(ctx, tags)
+}
+
 // Dict returns a curated summary of this Job.
 //
 // The declared summary rather than every field, so output stays readable and stable;
@@ -1556,6 +1574,28 @@ func (r *Job) Stop(ctx context.Context) error {
 	}
 	if len(data) > 0 {
 		r.data = data
+	}
+	return nil
+}
+
+// setTagsRaw performs the set_tags_raw operation.
+func (r *Job) setTagsRaw(ctx context.Context, tags []string, workloadType string) error {
+	parent, err := r.ctxv.ProjectID(runtime.String(r.data, "project_id"))
+	if err != nil {
+		return err
+	}
+	tr := r.svc.Transport()
+	svc := api.NewJobsServiceClient(tr)
+	query := map[string]string{}
+	body := map[string]any{}
+	runtime.SetPath(body, []string{"tags"}, tags)
+	_, err = svc.RouteLightningAiJobSetTagsRaw(ctx,
+		parent,
+		fmt.Sprint(workloadType),
+		runtime.String(r.data, "id"),
+		query, body)
+	if err != nil {
+		return err
 	}
 	return nil
 }

@@ -146,6 +146,7 @@ impl Error {
             "AmbiguousNameError" => "AMBIGUOUS_NAME",
             "InvalidResponseError" => "INVALID_RESPONSE",
             "OperationFailedError" => "OPERATION_FAILED",
+            "UnsupportedError" => "UNIMPLEMENTED",
             "InvalidArgumentError" => "INVALID_ARGUMENT",
             "UnauthenticatedError" => "UNAUTHENTICATED",
             "PermissionDeniedError" => "PERMISSION_DENIED",
@@ -175,6 +176,29 @@ impl Error {
         serde_json::json!({ "error": error })
     }
 
+    /// The class in plain words, such as "Not found": the title of the error when
+    /// it's shown at a terminal.
+    pub fn title(&self) -> &'static str {
+        match self.class {
+            "TemporarilyUnavailableError" => "Temporarily unavailable",
+            "DeadlineExceededError" => "Deadline exceeded",
+            "AmbiguousNameError" => "Ambiguous name",
+            "InvalidResponseError" => "Invalid response",
+            "OperationFailedError" => "Operation failed",
+            "UnsupportedError" => "Unsupported",
+            "InvalidArgumentError" => "Invalid argument",
+            "UnauthenticatedError" => "Unauthenticated",
+            "PermissionDeniedError" => "Permission denied",
+            "NotFoundError" => "Not found",
+            "ConflictError" => "Conflict",
+            "FailedPreconditionError" => "Failed precondition",
+            "RateLimitedError" => "Rate limited",
+            "InternalError" => "Internal error",
+            "UnavailableError" => "Unavailable",
+            _ => "Error",
+        }
+    }
+
     /// Exit status for this failure.
     ///
     /// Distinct per class so scripts can branch on the kind of failure without
@@ -190,6 +214,7 @@ impl Error {
             "AmbiguousNameError" => 7,
             "InvalidResponseError" => 8,
             "OperationFailedError" => 1,
+            "UnsupportedError" => 13,
             "InvalidArgumentError" => 3,
             "UnauthenticatedError" => 9,
             "PermissionDeniedError" => 10,
