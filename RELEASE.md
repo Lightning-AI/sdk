@@ -53,12 +53,27 @@ release candidates; `main` keeps the handwritten SDK and its releases.
    request into `release/generated` naming the grid commit. Keep the root
    `dist-workspace.toml` rather than grid's copy in `cli/`: it pins current
    runners and allows the hand edits to `release.yml`.
-2. After internal integration testing, push the tag `v<version>`, such as
-   `v2026.12.7-rc.1` (no leading zeros), at the merged commit. Every package
-   takes its version from the tag: Python through setuptools-scm, npm from
-   package.json written before packing, Go from the module version, and the CLI
-   from the crate each job of dist's workflow stamps in its checkout
-   (`.github/actions/stamp-cli-version`).
+2. After internal integration testing, cut the release commit and its tag
+   `v<version>`, such as `v2026.12.7-rc.1` (no leading zeros):
+
+   ```bash
+   .github/scripts/cut_release.sh v2026.12.7-rc.1
+   ```
+
+   It commits the version on top of `origin/release/generated` and tags that
+   commit, pushing nothing. The commit is on no branch; the tag keeps it.
+3. Check the commit it prints, then push the tag with the command it prints,
+   `git push origin refs/tags/v<version>`. To start over instead, delete the
+   local tag with `git tag -d`.
+
+The release commit has the tag's version written into `cli/Cargo.toml`,
+`cli/Cargo.lock` and `js/package.json`, and into every `.git_archival.txt`,
+which setuptools-scm reads when there is no `.git`. So GitHub's "Source code"
+archives of the tag build as the release, with no `.git`. On the branch,
+`.git_archival.txt` holds `$Format` placeholders that `git archive` fills in
+(`export-subst` in `.gitattributes`) with the commit and its date. They name no
+tag, so an archive's contents never change for a commit, and setuptools-scm
+builds an archive of any other commit as version `0.0`.
 
 The tag push publishes:
 
@@ -67,10 +82,11 @@ The tag push publishes:
 - `lightning-sdk` to PyPI as a pre-release (`2026.12.7rc1`), which pip installs
   only with `--pre` or an exact version;
 - `@lightningai/sdk` to npm under the `next` dist-tag;
-- the Go module as `go/v0.YYYYMMDD.0-rc.N`.
-- `source.tar.gz`, with the tag's version written into the CLI crate and
-  `js/package.json` and a `.git_archival.txt` for setuptools-scm, so a build
-  from it reports the release (`.github/workflows/release-source.yaml`).
+- the Go module as `go/v0.YYYYMMDD.0-rc.N`, a tag at the release commit.
+
+Each workflow still writes the tag's version in its own checkout
+(`.github/actions/stamp-cli-version`, and `npm version` before packing), which
+does nothing on a release commit that already has it.
 
 `lightning.ai/cli/install.sh` follows the latest full release, so install a
 candidate's CLI from `lightning.ai/cli/<version>/install.sh`.
