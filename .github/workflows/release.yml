@@ -55,6 +55,7 @@ jobs:
     runs-on: "ubuntu-24.04"
     outputs:
       val: ${{ steps.plan.outputs.manifest }}
+      commit: ${{ steps.release-commit.outputs.commit }}
       tag: ${{ (inputs.tag != 'dry-run' && inputs.tag) || '' }}
       tag-flag: ${{ inputs.tag && inputs.tag != 'dry-run' && format('--tag={0}', inputs.tag) || '' }}
       publishing: ${{ inputs.tag && inputs.tag != 'dry-run' }}
@@ -64,10 +65,38 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      # Hand edit (allow-dirty = ["ci"]): dist reads the version from cli/Cargo.toml.
-      - uses: ./.github/actions/stamp-cli-version
+      # Hand edit (allow-dirty = ["ci"]): the release commit, with the tag's
+      # version written in (.github/scripts/release_commit.sh). Every job builds
+      # from it, and host and push-go-tag push its tags only after the release
+      # environment's approval, so a rejected release leaves no tag. A dry run
+      # makes it as v0.0.0-dev and pushes nothing.
+      - name: Make the release commit
+        id: release-commit
+        env:
+          TAG: ${{ (inputs.tag != 'dry-run' && inputs.tag) || 'v0.0.0-dev' }}
+          PUBLISHING: ${{ inputs.tag != 'dry-run' }}
+        run: |
+          set -euo pipefail
+          # Fail before the builds, not after the approval, if a tag is taken.
+          if [ "$PUBLISHING" = true ]; then
+            GO_TAG=$(python3 .github/scripts/go_release_tag.py "$TAG")
+            for t in "$TAG" $GO_TAG; do
+              if [ -n "$(git ls-remote --tags origin "refs/tags/${t}")" ]; then
+                echo "::error::The tag ${t} already exists."
+                exit 1
+              fi
+            done
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898119+github-actions[bot]@users.noreply.github.com"
+          .github/scripts/release_commit.sh "$TAG"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git bundle create "$RUNNER_TEMP/release-commit.bundle" HEAD^..HEAD
+      - name: Upload the release commit
+        uses: actions/upload-artifact@v4
         with:
-          tag: ${{ inputs.tag }}
+          name: release-commit
+          path: ${{ runner.temp }}/release-commit.bundle
       - name: Install dist
         # we specify bash to get pipefail; it guards against the `curl` command
         # failing. otherwise `sh` won't catch that `curl` returned non-0
@@ -127,10 +156,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      # Hand edit (allow-dirty = ["ci"]): dist reads the version from cli/Cargo.toml.
-      - uses: ./.github/actions/stamp-cli-version
+      # Hand edit (allow-dirty = ["ci"]): build from the release commit, which
+      # has the version written in.
+      - uses: ./.github/actions/checkout-release-commit
         with:
-          tag: ${{ inputs.tag }}
+          commit: ${{ needs.plan.outputs.commit }}
       - name: Install Rust non-interactively if not already installed
         if: ${{ matrix.container }}
         run: |
@@ -193,10 +223,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      # Hand edit (allow-dirty = ["ci"]): dist reads the version from cli/Cargo.toml.
-      - uses: ./.github/actions/stamp-cli-version
+      # Hand edit (allow-dirty = ["ci"]): build from the release commit, which
+      # has the version written in.
+      - uses: ./.github/actions/checkout-release-commit
         with:
-          tag: ${{ inputs.tag }}
+          commit: ${{ needs.plan.outputs.commit }}
       - name: Install cached dist
         uses: actions/download-artifact@v4
         with:
@@ -237,6 +268,7 @@ jobs:
     uses: ./.github/workflows/build-packages.yml
     with:
       plan: ${{ needs.plan.outputs.val }}
+      commit: ${{ needs.plan.outputs.commit }}
     secrets: inherit
   # Determines if we should publish/announce
   host:
@@ -260,10 +292,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      # Hand edit (allow-dirty = ["ci"]): dist reads the version from cli/Cargo.toml.
-      - uses: ./.github/actions/stamp-cli-version
+      # Hand edit (allow-dirty = ["ci"]): build from the release commit, which
+      # has the version written in.
+      - uses: ./.github/actions/checkout-release-commit
         with:
-          tag: ${{ inputs.tag }}
+          commit: ${{ needs.plan.outputs.commit }}
       - name: Install cached dist
         uses: actions/download-artifact@v4
         with:
@@ -306,12 +339,18 @@ jobs:
           PRERELEASE_FLAG: "${{ fromJson(steps.host.outputs.manifest).announcement_is_prerelease && '--prerelease' || '' }}"
           ANNOUNCEMENT_TITLE: "${{ fromJson(steps.host.outputs.manifest).announcement_title }}"
           ANNOUNCEMENT_BODY: "${{ fromJson(steps.host.outputs.manifest).announcement_github_body }}"
-          RELEASE_COMMIT: "${{ github.sha }}"
+          RELEASE_COMMIT: "${{ needs.plan.outputs.commit }}"
+          TAG: "${{ needs.plan.outputs.tag }}"
         run: |
           # Write and read notes from a file to avoid quoting breaking things
           echo "$ANNOUNCEMENT_BODY" > $RUNNER_TEMP/notes.txt
 
-          gh release create "${{ needs.plan.outputs.tag }}" --target "$RELEASE_COMMIT" $PRERELEASE_FLAG --title "$ANNOUNCEMENT_TITLE" --notes-file "$RUNNER_TEMP/notes.txt" artifacts/*
+          # Hand edit: the tag goes up only now, after the approval. GitHub
+          # creates a release only on a commit it has, and pushing the tag
+          # uploads the release commit. The push fails if the tag exists at
+          # another commit, and does nothing on a re-run.
+          git push origin "${RELEASE_COMMIT}:refs/tags/${TAG}"
+          gh release create "$TAG" --verify-tag $PRERELEASE_FLAG --title "$ANNOUNCEMENT_TITLE" --notes-file "$RUNNER_TEMP/notes.txt" artifacts/*
 
   announce:
     needs:
@@ -328,10 +367,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      # Hand edit (allow-dirty = ["ci"]): dist reads the version from cli/Cargo.toml.
-      - uses: ./.github/actions/stamp-cli-version
-        with:
-          tag: ${{ inputs.tag }}
 
   # Hand edit (allow-dirty = ["ci"]): PyPI, npm and Go publish from this workflow,
   # not from release.yaml, release-npm.yaml and release-go.yaml, so that they wait
@@ -422,11 +457,15 @@ jobs:
     env:
       RELEASE_TAG: ${{ inputs.tag }}
       # The commit host tags the release at.
-      RELEASE_COMMIT: ${{ github.sha }}
+      RELEASE_COMMIT: ${{ needs.plan.outputs.commit }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           fetch-depth: 0
+      # The release commit is on GitHub only once a tag is pushed to it.
+      - uses: ./.github/actions/checkout-release-commit
+        with:
+          commit: ${{ needs.plan.outputs.commit }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"

@@ -1,4 +1,7 @@
-"""Write the release tag's version into the CLI crate in this checkout.
+"""Write a release tag's version into the CLI crate in this checkout.
+
+Usage: stamp_cli_version.py <tag>, such as v2026.12.7-rc.3. release_commit.sh
+runs it for the release commit.
 
 The crate's version appears in cli/Cargo.toml and in cli/Cargo.lock's entry for
 the crate; the CLI reads it back from CARGO_PKG_VERSION. Each must hold the
@@ -6,7 +9,6 @@ current version exactly once, or the stamp fails rather than release a binary
 whose lockfile disagrees with its manifest.
 """
 
-import os
 import re
 import sys
 from pathlib import Path
@@ -15,12 +17,9 @@ SEMVER = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?
 
 
 def main() -> int:
-    tag = os.environ.get("TAG", "")
-    if os.environ.get("REF_TYPE") != "tag" or not tag.startswith("v"):
-        print(f"Not a v* tag ({tag!r}); the CLI keeps its committed version.")
-        return 0
+    tag = sys.argv[1] if len(sys.argv) == 2 else ""
     version = tag[1:]
-    if not SEMVER.fullmatch(version):
+    if not tag.startswith("v") or not SEMVER.fullmatch(version):
         print(f"::error::{tag} is not v followed by a semantic version, such as v2026.12.7-rc.1.")
         return 1
 

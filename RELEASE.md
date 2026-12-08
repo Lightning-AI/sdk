@@ -56,28 +56,43 @@ release candidates; `main` keeps the handwritten SDK and its releases.
 2. After internal integration testing, run the **Release** workflow
    (`release.yml`) from the Actions tab on `release/generated`, with the tag to
    create, such as `v2026.12.7-rc.3` (the version with no leading zeros). The
-   tag `dry-run` builds everything and publishes nothing, which checks a change
-   to the builds.
+   tag `dry-run` builds everything as `0.0.0-dev` and pushes and publishes
+   nothing, which checks a change to the builds.
 
-The run builds the CLI for every target, the Python wheel and the npm tarball,
-each with the tag's version written in
-(`.github/workflows/build-packages.yml`, `.github/actions/stamp-cli-version`).
-Then four jobs wait for one approval of the `release` environment:
+The run starts with the release commit (`.github/scripts/release_commit.sh`):
+one commit on top of the dispatched `release/generated` head with the tag's
+version written into `cli/Cargo.toml`, `cli/Cargo.lock` and `js/package.json`,
+and into every `.git_archival.txt`, which setuptools-scm reads when there is no
+`.git`. The commit goes on no branch. Every job builds from it, passed between
+jobs as a git bundle (`.github/actions/checkout-release-commit`): the CLI for
+every target, the Python wheel and the npm tarball
+(`.github/workflows/build-packages.yml`). Then four jobs wait for one approval of
+the `release` environment:
 
-- `host`: dist creates the tag and the GitHub Release, marked as a pre-release
-  for a candidate, with every build attached;
+- `host`: pushes the tag to the release commit, then creates the GitHub
+  Release, marked as a pre-release for a candidate, with every build attached;
 - `publish-pypi`: `lightning-sdk` to PyPI, as a pre-release for a candidate;
 - `publish-npm`: `@lightningai/sdk` to npm, under `next` for a candidate;
-- `push-go-tag`: the Go module as `go/v0.YYYYMMDD.0-rc.N`.
+- `push-go-tag`: the Go module as `go/v0.YYYYMMDD.0-rc.N`, at the same commit.
 
-Nothing is visible before the approval, so `lightning.ai/cli/install.sh` never
-sees a release without its assets. PyPI's and npm's trusted publishers name
-`release.yml` and the `release` environment.
+Nothing is visible before the approval, not even the tags, so a rejected run
+leaves nothing behind and `lightning.ai/cli/install.sh` never sees a release
+without its assets. The run fails before building if either tag already exists.
+PyPI's and npm's trusted publishers name `release.yml` and the `release`
+environment.
+
+Because the tag is on the release commit, GitHub's "Source code" archives of the
+tag carry the versions and build as the release with no `.git`. On the branch,
+`.git_archival.txt` holds `$Format` placeholders that `git archive` fills in
+(`export-subst` in `.gitattributes`) with the commit and its date. They name no
+tag, so an archive's contents never change for a commit, and setuptools-scm
+builds an archive of any other commit as version `0.0`.
 
 `release.yml` is dist's generated workflow with hand edits, marked
-`Hand edit`: the version stamp after each checkout, the `release` environment
-on `host`, and the three publish jobs (`allow-dirty = ["ci"]` in
-`dist-workspace.toml`). Re-running `dist generate` drops them; apply them again.
+`Hand edit`: the release commit in `plan` and its checkout in each build, the
+tag push and the `release` environment on `host`, and the three publish jobs
+(`allow-dirty = ["ci"]` in `dist-workspace.toml`). Re-running `dist generate`
+drops them; apply them again.
 
 `lightning.ai/cli/install.sh` follows the latest full release, so install a
 candidate's CLI from `lightning.ai/cli/<version>/install.sh`.
