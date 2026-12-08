@@ -166,12 +166,14 @@ pub async fn run(args: DeploymentEndpointArgs, format: OutputFormat) -> Result<(
             source,
         )
     })?;
-    if matches!(format, OutputFormat::Json) {
+    if matches!(format, OutputFormat::Json | OutputFormat::Yaml) {
         // The status is in the output, so any status succeeds, as in the SDKs.
-        println!(
-            "{}",
-            serde_json::json!({"status": status, "body": String::from_utf8_lossy(&body)})
-        );
+        let reply = serde_json::json!({"status": status, "body": String::from_utf8_lossy(&body)});
+        if format == OutputFormat::Yaml {
+            crate::runtime::output::print_yaml(&reply);
+        } else {
+            println!("{reply}");
+        }
         return Ok(());
     }
     let mut stdout = std::io::stdout().lock();

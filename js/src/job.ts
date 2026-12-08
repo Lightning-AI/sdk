@@ -97,6 +97,7 @@ import {
   readStrings,
   splitLines,
   setPath,
+  pollIdentityLost,
   pollStateOrFailure,
   pollStateOrFallbackAfterPresent,
   pollStateOrPresentFailure,
@@ -1539,6 +1540,89 @@ export class Job {
   }
 
   /**
+   * Rename this job. If another job in the teamspace already has the name, the platform picks a free one, and the job takes the name it was given.
+   * @param newName The new name for the job.
+   */
+  async rename(newName: string): globalThis.Promise<void> {
+    if (newName === "") {
+      throw new InvalidArgumentError("A job needs to have a name!");
+    }
+    if (
+      newName ===
+      globalThis.String(
+        readPath((this as unknown as { data: Record<string, unknown> }).data, [
+          "name",
+        ]) ?? "",
+      )
+    ) {
+      throw new InvalidArgumentError(
+        "Job is already named '" + globalThis.String(newName) + "'",
+      );
+    }
+    const updatedRecipeTransport = (
+      this as unknown as { svc: { transport: Transport } }
+    ).svc.transport;
+    const updatedRecipeClient = new JobsServiceClient(updatedRecipeTransport);
+    const updatedRecipeQuery: Record<string, string> = {};
+    const updatedRecipeBody: Record<string, unknown> = {};
+    setPath(updatedRecipeBody, ["name"], newName);
+    const updatedRecipeData = await updatedRecipeClient.updateJob(
+      String(
+        (this as unknown as { data: Record<string, unknown> }).data[
+          "project_id"
+        ] ?? "",
+      ),
+      String(this.id),
+      updatedRecipeQuery,
+      updatedRecipeBody,
+    );
+    const updated = (
+      this.constructor as unknown as {
+        fromWire(svc: JobsServiceClient, data: Record<string, unknown>): Job;
+      }
+    ).fromWire(updatedRecipeClient, updatedRecipeData);
+    (this as unknown as { data: Record<string, unknown> }).data = (
+      updated as unknown as { data: Record<string, unknown> }
+    ).data;
+  }
+
+  /**
+   * Replace this job's tags with the given tag names. Tags that don't exist in the teamspace yet are created, which needs permission to create tags. An empty list removes every tag.
+   * @param tags The teamspace tag names the job should have.
+   */
+  async setTags(tags: string[]): globalThis.Promise<void> {
+    if (
+      tags.some(
+        (key) =>
+          !((value: string) => {
+            const match = new globalThis.RegExp(".*[^ \t\r\n].*").exec(value);
+            return (
+              match !== null &&
+              match.index === 0 &&
+              match[0].length === value.length
+            );
+          })(key),
+      )
+    ) {
+      throw new InvalidArgumentError("tags cannot contain empty names");
+    }
+    await this._setTagsRaw(tags, "job");
+    const refreshed = await (
+      this.constructor as typeof import("./job.js").Job
+    ).fromId(
+      globalThis.String(
+        readPath((this as unknown as { data: Record<string, unknown> }).data, [
+          "id",
+        ]) ?? "",
+      ),
+      this.teamspace,
+    );
+    (this as unknown as { data: Record<string, unknown> }).data = (
+      refreshed as unknown as { data: Record<string, unknown> }
+    ).data;
+  }
+
+  /**
    * Wrap a wire object without resolving it.
    *
    * @internal Exists so a resource listing a *different* resource can yield instances of
@@ -2267,6 +2351,28 @@ export class Job {
       setPath(item, ["project_id"], readString(this.data, "project_id"));
       yield Job.fromWire(svc, item);
     }
+  }
+
+  /**
+   * Perform the set_tags_raw operation.
+   */
+  async _setTagsRaw(tags: string[], workloadType: string): Promise<void> {
+    const parent = projectId(readString(this.data, "project_id"));
+    const svc = new JobsServiceClient(this.svc.transport);
+    const query: Record<string, string | undefined> = {};
+    const body: Record<string, unknown> = {};
+    setPath(
+      body,
+      ["tags"],
+      tags?.map((item) => item),
+    );
+    const data = await svc.routeLightningAiJobSetTagsRaw(
+      parent,
+      String(requiredPathValue(workloadType, "workloadType")),
+      String(readString(this.data, "id")),
+      query,
+      body,
+    );
   }
 
   /**

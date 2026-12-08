@@ -88,9 +88,15 @@ struct Append {
     after_last_page: Option<String>,
 }
 #[derive(Deserialize)]
+struct Reject {
+    error_class: String,
+    message: String,
+}
+#[derive(Deserialize)]
 struct Alternative {
     lookup: Option<Lookup>,
     append: Option<Append>,
+    reject: Option<Reject>,
     http: Http,
     #[serde(default)]
     when: Vec<Condition>,
@@ -109,6 +115,27 @@ struct Plan {
     http: Http,
     alternatives: Vec<Alternative>,
     response_json: Option<Schema>,
+}
+
+fn error_class(name: &str) -> &'static str {
+    match name {
+        "TemporarilyUnavailableError" => "TemporarilyUnavailableError",
+        "DeadlineExceededError" => "DeadlineExceededError",
+        "AmbiguousNameError" => "AmbiguousNameError",
+        "InvalidResponseError" => "InvalidResponseError",
+        "OperationFailedError" => "OperationFailedError",
+        "UnsupportedError" => "UnsupportedError",
+        "InvalidArgumentError" => "InvalidArgumentError",
+        "UnauthenticatedError" => "UnauthenticatedError",
+        "PermissionDeniedError" => "PermissionDeniedError",
+        "NotFoundError" => "NotFoundError",
+        "ConflictError" => "ConflictError",
+        "FailedPreconditionError" => "FailedPreconditionError",
+        "RateLimitedError" => "RateLimitedError",
+        "InternalError" => "InternalError",
+        "UnavailableError" => "UnavailableError",
+        _ => "LightningError",
+    }
 }
 
 fn get<'a>(mut data: &'a Value, path: &str) -> Option<&'a Value> {
@@ -238,7 +265,12 @@ fn matches(request: &Value, conditions: &[Condition]) -> bool {
             }
         }
         if let Some(empty) = condition.empty {
-            if value.is_none_or(|value| value.is_null() || value.as_str() == Some("")) != empty {
+            if value.is_none_or(|value| {
+                value.is_null()
+                    || value.as_str() == Some("")
+                    || value.as_array().is_some_and(Vec::is_empty)
+            }) != empty
+            {
                 return false;
             }
         }
@@ -294,11 +326,16 @@ fn query_fields(value: &Value, prefix: &str, result: &mut Vec<(String, String)>)
             };
             query_fields(value, &field, result)?;
         }
-    } else if value.is_array() {
-        return Err(Error::new(
-            "LightningError",
-            format!("Unsupported routed query value: {prefix}"),
-        ));
+    } else if let Some(items) = value.as_array() {
+        for item in items {
+            if item.is_object() || item.is_array() || item.is_null() {
+                return Err(Error::new(
+                    "LightningError",
+                    format!("Unsupported routed query value: {prefix}"),
+                ));
+            }
+            result.push((prefix.into(), scalar(item)));
+        }
     } else if !value.is_null() {
         result.push((prefix.into(), scalar(value)));
     }
@@ -430,11 +467,32 @@ pub async fn route_request(
             set(&mut request, &plan.http.body, body);
         }
     }
-    for (field, value) in query.iter().chain(path.iter()) {
+    for (index, (field, _)) in query.iter().enumerate() {
+        if query[..index].iter().any(|(earlier, _)| earlier == field) {
+            continue;
+        }
+        let values: Vec<Value> = query[index..]
+            .iter()
+            .filter(|(key, _)| key == field)
+            .map(|(_, value)| Value::String(value.clone()))
+            .collect();
+        if values.len() == 1 {
+            set(&mut request, field, values[0].clone());
+        } else {
+            set(&mut request, field, Value::Array(values));
+        }
+    }
+    for (field, value) in path {
         set(&mut request, field, Value::String(value.clone()));
     }
     for route in &plan.alternatives {
         if route.append.is_none() && !route.when.is_empty() && matches(&request, &route.when) {
+            if let Some(reject) = &route.reject {
+                return Err(Error::new(
+                    error_class(&reject.error_class),
+                    reject.message.clone(),
+                ));
+            }
             if let Some(lookup) = &route.lookup {
                 let response = fetch(transport, &request, route).await?;
                 if let Some(field) = &lookup.collect_into {

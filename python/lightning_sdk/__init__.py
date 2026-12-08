@@ -114,6 +114,7 @@ from lightning_sdk.errors import (
     TemporarilyUnavailableError,
     UnauthenticatedError,
     UnavailableError,
+    UnsupportedError,
 )
 from lightning_sdk.file_system import FileStat, FileSystem
 from lightning_sdk.filesystem import Filesystem
@@ -389,4 +390,5 @@ __all__ = [
     "AmbiguousNameError",
     "InvalidResponseError",
     "OperationFailedError",
+    "UnsupportedError",
 ]

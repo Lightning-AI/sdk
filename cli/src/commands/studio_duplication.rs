@@ -388,6 +388,8 @@ pub async fn run_duplicate(a: StudioDuplicationDuplicateArgs, format: OutputForm
             Some(serde_json::Value::Object(started_body)),
         )
         .await?;
+    let started_poll_identity =
+        crate::runtime::output::at_path(&started, "cloud_space_instance_id");
     let started_poll_result =
         tokio::time::timeout(std::time::Duration::from_millis(600000), async {
             loop {
@@ -404,7 +406,12 @@ pub async fn run_duplicate(a: StudioDuplicationDuplicateArgs, format: OutputForm
                 let failure_state = crate::runtime::output::at_path(&started_poll, "in_use.phase");
                 if crate::runtime::polling::is_terminal(
                     &failure_state,
-                    &["CLOUD_SPACE_INSTANCE_STATE_FAILED"],
+                    &[
+                        "CLOUD_SPACE_INSTANCE_STATE_FAILED",
+                        "CLOUD_SPACE_INSTANCE_STATE_STOPPING",
+                        "CLOUD_SPACE_INSTANCE_STATE_STOPPED",
+                        "CLOUD_SPACE_INSTANCE_STATE_DELETED",
+                    ],
                 ) {
                     return Err(crate::runtime::errors::Error::new(
                         "OperationFailedError",
@@ -416,6 +423,11 @@ pub async fn run_duplicate(a: StudioDuplicationDuplicateArgs, format: OutputForm
                     &started_poll,
                     "in_use.startup_status.top_up_restore_finished",
                 );
+                crate::runtime::polling::fail_if_identity_lost(
+                    &started_poll,
+                    "in_use.cloud_space_instance_id",
+                    &started_poll_identity,
+                )?;
                 if crate::runtime::polling::is_complete(&state, &["true"], &[], false) {
                     break;
                 }

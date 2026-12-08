@@ -37,6 +37,7 @@ export {
   paginate,
 } from "./paging.js";
 export {
+  pollIdentityLost,
   pollStateOrFailure,
   pollStateOrFallbackAfterPresent,
   pollStateOrPresentFailure,
@@ -87,6 +88,7 @@ export {
   AmbiguousNameError,
   InvalidResponseError,
   OperationFailedError,
+  UnsupportedError,
   friendlyValue,
   fromResponse,
 } from "./errors.js";

@@ -58,6 +58,7 @@ import {
   readStrings,
   splitLines,
   setPath,
+  pollIdentityLost,
   pollStateOrFailure,
   pollStateOrFallbackAfterPresent,
   pollStateOrPresentFailure,
@@ -2646,6 +2647,9 @@ export class Studio {
       startedRecipeQuery,
       startedRecipeBody,
     );
+    const startedPollIdentity = pollValue(
+      readPath(startedRecipeData, ["cloud_space_instance_id"]),
+    );
     await waitForState(
       async () => {
         const startedPollRecipeTransport = (
@@ -2666,6 +2670,16 @@ export class Studio {
             startedPollRecipeQuery,
           );
         const startedPoll = startedPollRecipeData;
+        pollIdentityLost(
+          startedPollIdentity,
+          pollValue(
+            readPath(startedPollRecipeData, [
+              "in_use",
+              "cloud_space_instance_id",
+            ]),
+          ),
+          "in_use.cloud_space_instance_id",
+        );
         return pollStateOrPresentFailure(
           pollStateOrFailure(
             pollValue(
@@ -2676,7 +2690,12 @@ export class Studio {
               ]),
             ),
             pollValue(readPath(startedPollRecipeData, ["in_use", "phase"])),
-            ["CLOUD_SPACE_INSTANCE_STATE_FAILED"],
+            [
+              "CLOUD_SPACE_INSTANCE_STATE_FAILED",
+              "CLOUD_SPACE_INSTANCE_STATE_STOPPING",
+              "CLOUD_SPACE_INSTANCE_STATE_STOPPED",
+              "CLOUD_SPACE_INSTANCE_STATE_DELETED",
+            ],
           ),
           readPath(startedPollRecipeData, ["requested", "alerts"]),
           "requested.alerts",
@@ -2685,7 +2704,12 @@ export class Studio {
       ["true"],
       1000,
       600000,
-      ["CLOUD_SPACE_INSTANCE_STATE_FAILED"],
+      [
+        "CLOUD_SPACE_INSTANCE_STATE_FAILED",
+        "CLOUD_SPACE_INSTANCE_STATE_STOPPING",
+        "CLOUD_SPACE_INSTANCE_STATE_STOPPED",
+        "CLOUD_SPACE_INSTANCE_STATE_DELETED",
+      ],
       [],
       false,
     );
@@ -3604,6 +3628,9 @@ export class Studio {
           startedRecipeQuery,
           startedRecipeBody,
         );
+      const startedPollIdentity = pollValue(
+        readPath(startedRecipeData, ["cloud_space_instance_id"]),
+      );
       await waitForState(
         async () => {
           const startedPollRecipeTransport = (
@@ -3624,6 +3651,16 @@ export class Studio {
               startedPollRecipeQuery,
             );
           const startedPoll = startedPollRecipeData;
+          pollIdentityLost(
+            startedPollIdentity,
+            pollValue(
+              readPath(startedPollRecipeData, [
+                "in_use",
+                "cloud_space_instance_id",
+              ]),
+            ),
+            "in_use.cloud_space_instance_id",
+          );
           return pollStateOrPresentFailure(
             pollStateOrFailure(
               pollValue(
@@ -3634,7 +3671,12 @@ export class Studio {
                 ]),
               ),
               pollValue(readPath(startedPollRecipeData, ["in_use", "phase"])),
-              ["CLOUD_SPACE_INSTANCE_STATE_FAILED"],
+              [
+                "CLOUD_SPACE_INSTANCE_STATE_FAILED",
+                "CLOUD_SPACE_INSTANCE_STATE_STOPPING",
+                "CLOUD_SPACE_INSTANCE_STATE_STOPPED",
+                "CLOUD_SPACE_INSTANCE_STATE_DELETED",
+              ],
             ),
             readPath(startedPollRecipeData, ["requested", "alerts"]),
             "requested.alerts",
@@ -3643,7 +3685,12 @@ export class Studio {
         ["true"],
         1000,
         600000,
-        ["CLOUD_SPACE_INSTANCE_STATE_FAILED"],
+        [
+          "CLOUD_SPACE_INSTANCE_STATE_FAILED",
+          "CLOUD_SPACE_INSTANCE_STATE_STOPPING",
+          "CLOUD_SPACE_INSTANCE_STATE_STOPPED",
+          "CLOUD_SPACE_INSTANCE_STATE_DELETED",
+        ],
         [],
         false,
       );

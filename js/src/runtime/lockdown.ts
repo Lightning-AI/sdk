@@ -379,6 +379,11 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
     new RegExp("^(?:/v1/projects/[^/]+/secrets/[^/]+)$"),
     ["teamspace-secrets-write"],
   ],
+  [
+    "PUT",
+    new RegExp("^(?:/v1/projects/[^/]+/workloads/[^/]+/[^/]+/tags)$"),
+    ["job-lifecycle"],
+  ],
   ["GET", new RegExp("^(?:/v1/secrets)$"), ["user-secrets"]],
   ["POST", new RegExp("^(?:/v1/secrets)$"), ["user-secrets"]],
   ["DELETE", new RegExp("^(?:/v1/secrets/[^/]+)$"), ["user-secrets"]],

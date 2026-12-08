@@ -122,7 +122,10 @@ pub async fn run(args: FilesystemCommand, format: OutputFormat) -> Result<()> {
                                 serde_json::to_string(&[found])
                                     .unwrap_or_else(|_| "[]".to_string())
                             ),
-                            OutputFormat::Table => println!("{remote_path}"),
+                            OutputFormat::Yaml => crate::runtime::output::print_yaml(&[found]),
+                            OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
+                                println!("{remote_path}")
+                            }
                         }
                         return Ok(());
                     }
@@ -139,7 +142,9 @@ pub async fn run(args: FilesystemCommand, format: OutputFormat) -> Result<()> {
                     "{}",
                     serde_json::to_string(&entries).unwrap_or_else(|_| "[]".to_string())
                 ),
-                OutputFormat::Table => {
+                OutputFormat::Yaml => crate::runtime::output::print_yaml(&entries),
+                // CSV and templates are for resources; entries print as the table does.
+                OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
                     for entry in &entries {
                         let name = entry
                             .get("path")
@@ -208,7 +213,7 @@ pub async fn run(args: FilesystemCommand, format: OutputFormat) -> Result<()> {
             } else {
                 delete_directory(&tr, "", &teamspace_id, None, &remote_path).await?;
             }
-            if matches!(format, OutputFormat::Table) {
+            if !matches!(format, OutputFormat::Json | OutputFormat::Yaml) {
                 println!("Removed: {path}");
             }
             Ok(())
@@ -358,6 +363,33 @@ async fn list_entries(
     )
     .await?;
     Ok(entries)
+}
+
+/// For shell completion: the entries of a lit:// directory, by name, and
+/// whether each is a directory. It lists as `ls` does.
+pub(crate) async fn completion_entries(
+    tr: &Transport,
+    owner: Option<&str>,
+    teamspace: Option<&str>,
+    dir: &str,
+) -> Result<Vec<(String, bool)>> {
+    let (teamspace_id, _) = resolve_teamspace(tr, owner, teamspace).await?;
+    let entries = list_entries(tr, "", &teamspace_id, None, dir.trim_matches('/'), false).await?;
+    Ok(entries
+        .iter()
+        .filter_map(|entry| {
+            let name = entry
+                .get("path")
+                .and_then(|value| value.as_str())
+                .filter(|name| !name.is_empty())?;
+            let directory = entry
+                .get("type")
+                .and_then(|value| value.as_str())
+                .unwrap_or_default()
+                == "tree";
+            Some((path_base(name.trim_end_matches('/')).to_string(), directory))
+        })
+        .collect())
 }
 const DEFAULT_UPLOAD_PART_SIZE: u64 = 100 * 1024 * 1024;
 const MAX_UPLOAD_PARTS: u64 = 10_000;
@@ -719,7 +751,10 @@ async fn download_file(
         })
         .await;
     progress.close();
-    result
+    if let Ok(Some(reason)) = &result {
+        eprintln!("warning: could not preserve modification time for {remote_path:?}: {reason}");
+    }
+    result.map(|_| ())
 }
 
 fn remote_join(left: &str, right: &str) -> String {

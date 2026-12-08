@@ -198,6 +198,16 @@ export class OperationFailedError extends LightningError {
   }
 }
 
+/** Raised for a local UNIMPLEMENTED failure. */
+export class UnsupportedError extends LightningError {
+  static override readonly code: string = "UNIMPLEMENTED";
+
+  constructor(message: string, detail?: string, status?: number) {
+    super(message, status, detail);
+    this.name = "UnsupportedError";
+  }
+}
+
 const BY_STATUS: Record<
   number,
   new (message: string, detail?: string, status?: number) => LightningError

@@ -1284,6 +1284,16 @@ pub enum JobCommand {
     Stop(StopJobArgs),
     /// Run a Job or MMT from an image or a Studio
     Run(crate::commands::job_creation::JobCreationRunArgs),
+    /// Rename this job
+    #[command(
+        long_about = "Rename this job. If another job in the teamspace already has the name, the platform picks a free one, and the job takes the name it was given."
+    )]
+    Rename(crate::commands::job_mutations::JobMutationsRenameArgs),
+    /// Replace this job's tags with the given tag names
+    #[command(
+        long_about = "Replace this job's tags with the given tag names. Tags that don't exist in the teamspace yet are created, which needs permission to create tags. An empty list removes every tag."
+    )]
+    SetTags(crate::commands::job_mutations::JobMutationsSetTagsArgs),
     /// SSH into a running Job
     #[command(
         long_about = "SSH into a running Job. --rank picks a machine of a multi-machine job and defaults to 0."
@@ -2136,6 +2146,10 @@ pub async fn run(args: JobArgs, format: OutputFormat) -> Result<()> {
             Ok(())
         }
         JobCommand::Run(args) => crate::commands::job_creation::run_run(args, format).await,
+        JobCommand::Rename(args) => crate::commands::job_mutations::run_rename(args, format).await,
+        JobCommand::SetTags(args) => {
+            crate::commands::job_mutations::run_set_tags(args, format).await
+        }
         JobCommand::Ssh(args) => crate::commands::job_ssh::run_ssh(args, format).await,
     }
 }

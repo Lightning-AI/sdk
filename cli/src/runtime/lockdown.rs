@@ -416,6 +416,11 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
         &["teamspace-secrets-write"],
     ),
     (
+        "PUT",
+        "^(?:/v1/projects/[^/]+/workloads/[^/]+/[^/]+/tags)$",
+        &["job-lifecycle"],
+    ),
+    (
         "GET",
         "^(?:/v1/projects/[^/]+/memberships/[^/]+/membershiprolebindings)$",
         &[],
@@ -622,18 +627,17 @@ fn closed(flags: &Flags, capabilities: &[&str]) -> bool {
         .any(|capability| flags.get(*capability) == Some(&true))
 }
 
-fn reason(capabilities: &[&str]) -> String {
-    match capabilities.first() {
-        Some(capability) => format!("the API lockdown closes {capability}"),
-        None => "the API lockdown doesn't open this route".to_string(),
-    }
+/// The command that was run, such as `lightning auth whoami`: a refusal names
+/// it, as the handwritten CLI does, rather than the request or the capability.
+static COMMAND: Mutex<String> = Mutex::new(String::new());
+
+/// Record the command that was run, for the refusals of its requests.
+pub fn set_command(call: String) {
+    *COMMAND.lock().unwrap_or_else(|e| e.into_inner()) = call;
 }
 
-fn refusal(call: &str, capabilities: &[&str]) -> Error {
-    let message = format!(
-        "{call} is temporarily unavailable: {}. {MESSAGE}",
-        reason(capabilities)
-    );
+fn refusal(call: &str) -> Error {
+    let message = format!("{call} is temporarily unavailable. {MESSAGE}");
     let mut error = Error::new(CLASS, message.clone());
     error.detail = message;
     error
@@ -657,7 +661,7 @@ async fn first_closed<'a>(cfg: &Config, gates: &[&'a [&'a str]]) -> Option<&'a [
 /// closed. Each gate lists the capabilities that may open one of those requests.
 pub async fn check(cfg: &Config, call: &str, gates: &[&[&str]]) -> Result<()> {
     match first_closed(cfg, gates).await {
-        Some(gate) => Err(refusal(call, gate)),
+        Some(_) => Err(refusal(call)),
         None => Ok(()),
     }
 }
@@ -685,11 +689,8 @@ async fn check_pending(cfg: &Config) -> Result<()> {
 /// The notice for `call`'s help while the lockdown closes one of its certain
 /// requests, or None.
 pub async fn notice(cfg: &Config, call: &str, gates: &[&[&str]]) -> Option<String> {
-    let gate = first_closed(cfg, gates).await?;
-    Some(format!(
-        "{call} is temporarily unavailable: {}. {MESSAGE}",
-        reason(gate)
-    ))
+    first_closed(cfg, gates).await?;
+    Some(format!("{call} is temporarily unavailable. {MESSAGE}"))
 }
 
 /// Refuse a request to `url` when every gated shape it matches is closed. A
@@ -723,7 +724,14 @@ pub(crate) async fn check_request(cfg: &Config, method: &str, url: &reqwest::Url
         .iter()
         .all(|capabilities| closed(&flags, capabilities))
     {
-        return Err(refusal(&format!("{method} {path}"), matched[0]));
+        let command = COMMAND.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        // Only a request made outside a command, which the CLI doesn't make, names the route.
+        let call = if command.is_empty() {
+            format!("{method} {path}")
+        } else {
+            command
+        };
+        return Err(refusal(&call));
     }
     Ok(())
 }

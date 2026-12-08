@@ -75,6 +75,14 @@ def poll_state_or_present_failure(state: str, value: object, field: str) -> str:
     return state
 
 
+def poll_identity_lost(expected: str, actual: str, field: str) -> None:
+    """Fail once a polled field no longer holds the value the operation returned."""
+    if expected and actual != expected:
+        raise OperationFailedError(
+            f"operation failed because response field {field!r} no longer holds {expected!r}"
+        )
+
+
 def wait_for_state(
     read: Callable[[], str],
     terminal: Iterable[str],

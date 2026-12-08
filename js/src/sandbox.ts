@@ -78,6 +78,7 @@ import {
   readStrings,
   splitLines,
   setPath,
+  pollIdentityLost,
   pollStateOrFailure,
   pollStateOrFallbackAfterPresent,
   pollStateOrPresentFailure,

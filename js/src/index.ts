@@ -41,6 +41,7 @@ export {
   AmbiguousNameError,
   InvalidResponseError,
   OperationFailedError,
+  UnsupportedError,
 } from "./runtime/index.js";
 export type {
   AutoscalingSpec,

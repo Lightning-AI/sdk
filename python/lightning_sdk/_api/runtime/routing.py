@@ -23,6 +23,7 @@ import re
 import urllib.parse
 from typing import Any, TypeVar
 
+from lightning_sdk._api.runtime import errors as _errors
 from lightning_sdk._api.runtime.errors import LightningError
 from lightning_sdk._api.runtime.transport import ServiceTransport, decode_json_fields
 
@@ -132,24 +133,28 @@ def _matches(request: dict[str, Any], conditions: list[dict[str, Any]]) -> bool:
                 return False
         if (
             "empty" in condition
-            and (value is None or value == "") != condition["empty"]
+            and (value is None or value == "" or value == []) != condition["empty"]
         ):
             return False
     return True
 
 
-def _query_fields(data: dict[str, Any], prefix: str = "") -> dict[str, str]:
-    result: dict[str, str] = {}
+def _query_scalar(field: str, value: Any) -> str:
+    if not isinstance(value, (str, bool, int, float)):
+        raise LightningError("Unsupported routed query value: " + field)
+    return str(value).lower() if isinstance(value, bool) else str(value)
+
+
+def _query_fields(data: dict[str, Any], prefix: str = "") -> dict[str, str | list[str]]:
+    result: dict[str, str | list[str]] = {}
     for key, value in data.items():
         field = prefix + "." + key if prefix else key
         if isinstance(value, dict):
             result.update(_query_fields(value, field))
+        elif isinstance(value, list):
+            result[field] = [_query_scalar(field, item) for item in value]
         elif value is not None:
-            if not isinstance(value, (str, bool, int, float)):
-                raise LightningError("Unsupported routed query value: " + field)
-            result[field] = (
-                str(value).lower() if isinstance(value, bool) else str(value)
-            )
+            result[field] = _query_scalar(field, value)
     return result
 
 
@@ -245,6 +250,9 @@ def route_request(
             and route.get("when")
             and _matches(request, route["when"])
         ):
+            if route.get("reject"):
+                reject = route["reject"]
+                raise getattr(_errors, reject["error_class"])(reject["message"])
             if route.get("lookup"):
                 lookup = route["lookup"]
                 response = fetch(route)

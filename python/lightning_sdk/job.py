@@ -2796,6 +2796,51 @@ class Job:
         created = cls._from_wire(created_data, transport=created_transport)
         return created
 
+    def rename(
+        self,
+        new_name: str,
+    ) -> None:
+        """Rename this job. If another job in the teamspace already has the name, the platform picks a free one, and the job takes the name it was given.
+
+        Args:
+            new_name: The new name for the job.
+        """
+        if new_name == "":
+            raise InvalidArgumentError("A job needs to have a name!")
+        if new_name == str(get_path(self._data, "name") or ""):
+            raise InvalidArgumentError("Job is already named '" + str(new_name) + "'")
+        updated_transport = self._transport
+        updated_client = JobsServiceClient(updated_transport)
+        updated_query: dict[str, Any] = {}
+        updated_body: dict[str, Any] = {}
+        set_path(updated_body, "name", _to_wire(new_name))
+        updated_data = updated_client.update_job(
+            project_id=str((self._data.get("project_id") or "")),
+            id=str(self.id),
+            query=updated_query,
+            body=updated_body,
+        )
+        updated = type(self)._from_wire(updated_data, transport=updated_transport)
+        self._data = updated._data
+
+    def set_tags(
+        self,
+        tags: list[str],
+    ) -> None:
+        """Replace this job's tags with the given tag names. Tags that don't exist in the teamspace yet are created, which needs permission to create tags. An empty list removes every tag.
+
+        Args:
+            tags: The teamspace tag names the job should have.
+        """
+        for key in tags:
+            if re.fullmatch(".*[^ \t\r\n].*", key) is None:
+                raise InvalidArgumentError("tags cannot contain empty names")
+        self._set_tags_raw(tags=tags, workload_type="job")
+        refreshed = type(self).from_id(
+            id=str(get_path(self._data, "id") or ""), teamspace=self.teamspace
+        )
+        self._data = refreshed._data
+
     def __repr__(self) -> str:
         return (
             f"Job(name={self._data.get('name')!r}, state={self._data.get('state')!r})"
@@ -2903,6 +2948,29 @@ class Job:
             yield type(self)._from_wire(item, transport=self._transport)
 
     # --- operations -------------------------------------------------------
+
+    def _set_tags_raw(
+        self,
+        tags: builtins.list[str],
+        workload_type: str,
+    ) -> None:
+        """Job._set_tags_raw.
+
+        Args:
+            workload_type: Required, one of the `type` values ListAllJobs returns.
+        """
+        query: builtins.dict[str, Any] = {}
+        body: builtins.dict[str, Any] = {}
+        body["tags"] = _to_wire(tags)
+        client = JobsServiceClient(self._transport)
+        data = client.route_lightning_ai_job_set_tags_raw(
+            project_id=self._context.project_id(self._data.get("project_id")),
+            workload_type=str(_to_wire(workload_type)),
+            workload_id=str(self._data.get("id") or ""),
+            query=query,
+            body=body,
+        )
+        return None
 
     def delete(
         self,

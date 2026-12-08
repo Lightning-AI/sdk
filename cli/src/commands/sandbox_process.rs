@@ -608,7 +608,9 @@ fn print_sessions(format: OutputFormat, sessions: &[PtySessionInfo]) -> Result<(
                 format!("encode PTY sessions: {error}")
             ))?
         ),
-        OutputFormat::Table => {
+        OutputFormat::Yaml => crate::runtime::output::print_yaml(sessions),
+        // CSV and templates are for resources; sessions print as the table does.
+        OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
             println!("ID\tACTIVE\tCOLS\tROWS\tPROCESS_ID");
             for session in sessions {
                 println!(

@@ -46,8 +46,8 @@ struct Cli {
     #[command(subcommand)]
     command: Command,
 
-    /// Output format
-    #[arg(long, short = 'o', global = true, default_value = "table")]
+    /// Output format. A template, such as template='{{.name}}\t{{.status}}', prints its top-level fields once per item
+    #[arg(long, short = 'o', global = true, default_value = "table", value_parser = runtime::output::OutputParser)]
     output: OutputFormat,
 }
 
@@ -381,6 +381,7 @@ async fn main() {
         return;
     }
     warn_retired_command(std::env::args().skip(1));
+    #[allow(unused_mut)]
     let mut command = Cli::command();
     // Help prints before parsing finishes, so the command it is for comes from
     // the raw arguments.
@@ -401,6 +402,8 @@ async fn main() {
     let matches = command.get_matches();
     let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|error| error.exit());
     let path = matched_path(&matches);
+    // A request the lockdown refuses names the command that was run.
+    runtime::lockdown::set_command(format!("{} {path}", "lightning"));
     let gates = lockdown_gates(&path);
     if !gates.is_empty() {
         // Run before the command's first request, after it checks its arguments.
@@ -512,8 +515,14 @@ async fn main() {
             path,
         } => runtime::man::show(Cli::command(), &path),
         Command::CompleteInternal { words } => {
-            if let Some(candidates) = runtime::completion::complete(&words).await {
-                runtime::completion::print(&candidates);
+            match runtime::completion::complete(Cli::command(), &words).await {
+                Some(runtime::completion::Reply::Candidates(candidates)) => {
+                    runtime::completion::print(&candidates)
+                }
+                Some(runtime::completion::Reply::LocalPaths) => {
+                    std::process::exit(runtime::completion::LOCAL_PATHS_EXIT)
+                }
+                None => {}
             }
             Ok(())
         }
@@ -527,6 +536,8 @@ async fn main() {
         // encodes the failure class so scripts need not parse the message.
         if json_errors {
             eprintln!("{}", err.to_json());
+        } else if let Some(block) = runtime::colors::error_block(err.title(), &err.to_string()) {
+            eprint!("{block}");
         } else {
             eprintln!(
                 "{}",
@@ -571,6 +582,17 @@ fn warn_retired_command(args: impl Iterator<Item = String>) {
         }
     }
 }
+
+/// The subcommand path below the binary that parsing matched, e.g. "task delete".
+fn matched_path(matches: &clap::ArgMatches) -> String {
+    let mut parts = Vec::new();
+    let mut current = matches;
+    while let Some((name, sub)) = current.subcommand() {
+        parts.push(name);
+        current = sub;
+    }
+    parts.join(" ")
+}
 /// Each command whose certain requests the API lockdown gates: its path below
 /// the binary, and the capabilities that may open each of those requests.
 const LOCKDOWN_COMMANDS: &[(&str, &[&[&str]])] = &[
@@ -607,6 +629,7 @@ const LOCKDOWN_COMMANDS: &[(&str, &[&[&str]])] = &[
     ("job logs", &[&["job-logs"]]),
     ("job logs download", &[&["job-logs"]]),
     ("job machines", &[&["job-lifecycle"]]),
+    ("job rename", &[&["job-lifecycle"]]),
     ("job run", &[&["basic-site"]]),
     ("organization create-teamspace", &[&["teamspace-create"]]),
     (
@@ -786,17 +809,6 @@ fn lockdown_gates(path: &str) -> &'static [&'static [&'static str]] {
         .unwrap_or(&[])
 }
 
-/// The subcommand path below the binary that parsing matched, e.g. "task delete".
-fn matched_path(matches: &clap::ArgMatches) -> String {
-    let mut parts = Vec::new();
-    let mut current = matches;
-    while let Some((name, sub)) = current.subcommand() {
-        parts.push(name);
-        current = sub;
-    }
-    parts.join(" ")
-}
-
 /// The subcommand path the raw arguments name, by their canonical names.
 fn argument_path(command: &clap::Command) -> Vec<String> {
     let mut path = Vec::new();
@@ -857,7 +869,24 @@ fn command_surface(command: &clap::Command) -> serde_json::Value {
         "about": command.get_about().map(|v| v.to_string()),
         "long_about": command.get_long_about().map(|v| v.to_string()),
         "hidden": command.is_hide_set(),
+        "args_conflicts_with_subcommands": command.is_args_conflicts_with_subcommands_set(),
+        "subcommand_negates_reqs": command.is_subcommand_negates_reqs_set(),
+        "subcommand_required": command.is_subcommand_required_set(),
         "arguments": arguments,
         "commands": subcommands,
     })
+}
+
+#[cfg(test)]
+mod completion_tests {
+    use clap::CommandFactory;
+
+    #[test]
+    fn completion_values_name_real_arguments() {
+        let unknown = crate::runtime::completion::unknown_values(super::Cli::command());
+        assert!(
+            unknown.is_empty(),
+            "completion names arguments the CLI lacks: {unknown:?}"
+        );
+    }
 }

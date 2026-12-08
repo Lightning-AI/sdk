@@ -34,6 +34,7 @@ pub mod deployment_mutations;
 pub mod file_system;
 pub mod filesystem;
 pub mod job_creation;
+pub mod job_mutations;
 pub mod job_ssh;
 pub mod organization_billing;
 pub mod sandbox_commands;

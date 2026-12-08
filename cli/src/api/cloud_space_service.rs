@@ -2863,8 +2863,10 @@ impl<'a> CloudSpaceServiceClient<'a> {
             crate::runtime::transport::percent_encode_path(id, false)
         );
         let mut data = self.tr.request("POST", &path, query, body).await?;
-        let schema: crate::runtime::transport::JSONSchema =
-            &[("external.v1.StartCloudSpaceInstanceResponse", &[])];
+        let schema: crate::runtime::transport::JSONSchema = &[(
+            "external.v1.StartCloudSpaceInstanceResponse",
+            &[("cloud_space_instance_id", "cloudSpaceInstanceId", "", false)],
+        )];
         crate::runtime::transport::decode_json_fields(
             &mut data,
             "external.v1.StartCloudSpaceInstanceResponse",

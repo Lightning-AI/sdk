@@ -70,6 +70,19 @@ pub fn fail_if_present(value: &serde_json::Value, field: &str) -> Result<()> {
     Ok(())
 }
 
+/// Fail once a polled field no longer holds the value the operation returned.
+/// An empty expected value skips the check.
+#[allow(dead_code)]
+pub fn fail_if_identity_lost(value: &serde_json::Value, field: &str, expected: &str) -> Result<()> {
+    if expected.is_empty() || crate::runtime::output::at_path(value, field) == expected {
+        return Ok(());
+    }
+    Err(Error::new(
+        "OperationFailedError",
+        format!("operation failed because response field {field:?} no longer holds {expected:?}"),
+    ))
+}
+
 /// Whether a state is terminal.
 ///
 /// The terminal set comes from the IR, which takes it from the backend rather than

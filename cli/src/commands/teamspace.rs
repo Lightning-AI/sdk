@@ -863,6 +863,49 @@ async fn owner_candidates(tr: &Transport, owner_name: &str) -> Result<Vec<String
     Ok(ids)
 }
 
+/// The names of the teamspaces owner_name owns, for shell completion: the
+/// listing a name lookup reads, kept to that owner's items.
+pub(crate) async fn owned_names(
+    tr: &Transport,
+    parent: &str,
+    owner_name: &str,
+) -> Result<Vec<String>> {
+    let owner_ids = owner_candidates(tr, owner_name).await?;
+    let resolve_svc = crate::api::projects_service::ProjectsServiceClient::new(tr);
+    let mut names: Vec<String> = Vec::new();
+    paginate(
+        |token: String| {
+            let svc = &resolve_svc;
+            let _ = parent;
+            async move {
+                #[allow(unused_mut)]
+                let mut query: Vec<(&str, String)> = Vec::new();
+                query.push(("filter_by_user_id", "true".to_string()));
+                let _ = token; // unpaged listing: one reply, no cursor
+                svc.list_memberships(&query).await
+            }
+        },
+        "memberships",
+        "",
+        |item| {
+            if owner_ids.contains(&at_path(item, "owner_id")) {
+                if let Some(name) = item
+                    .get("name")
+                    .and_then(|v| v.as_str())
+                    .filter(|name| !name.is_empty())
+                {
+                    names.push(name.to_string());
+                }
+            }
+            true
+        },
+    )
+    .await?;
+    names.sort();
+    names.dedup();
+    Ok(names)
+}
+
 /// The name an instance command acts on: the one given, or the current teamspace
 /// when none is.
 pub(crate) async fn ambient_handle(

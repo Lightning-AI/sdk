@@ -28,7 +28,13 @@ use clap_complete::Shell;
 
 use crate::runtime::errors::{Error, Result};
 
+/// How long one listing may take before completion gives up on it.
 const DEADLINE: Duration = Duration::from_millis(250);
+/// How long each step of a lit:// path or an owner's names may take: resolving
+/// the teamspace or owner, then listing. A step may send a few requests.
+const STEP_DEADLINE: Duration = Duration::from_millis(500);
+/// The exit status that asks the shell to complete local paths itself.
+pub const LOCAL_PATHS_EXIT: i32 = 3;
 
 #[derive(Clone, Debug)]
 pub struct Candidate {
@@ -36,1803 +42,1170 @@ pub struct Candidate {
     pub display: String,
 }
 
-struct ArgSpec {
-    flag: &'static str,
-    global: bool,
-    positional: bool,
-    takes_value: bool,
-    resource: &'static str,
-    values: &'static [&'static str],
+/// What a tab press completes to: candidates, which may be none, or the
+/// shell's own local path completion.
+pub enum Reply {
+    Candidates(Vec<Candidate>),
+    LocalPaths,
 }
 
-struct CommandSpec {
-    group: &'static str,
-    aliases: &'static [&'static str],
-    name: &'static str,
-    parent: &'static str,
-    args: &'static [ArgSpec],
+/// How an argument's values complete beyond clap's own possible values.
+#[allow(dead_code)]
+enum Kind {
+    /// A name of the resource.
+    Resource(&'static str),
+    /// An owner of the resource's names, such as the org in "org/teamspace".
+    Owner(&'static str),
+    /// A lit:// path.
+    Lit,
+    /// A lit:// path, or a local path the shell completes.
+    LitOrLocal,
 }
 
-const COMMANDS: &[CommandSpec] = &[
-    CommandSpec {
-        group: "cloud-account",
-        aliases: &["cloud-accounts"],
-        name: "list",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "teamspace",
-            global: false,
-            positional: false,
-            takes_value: true,
-            resource: "lightning.ai/Project",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "cloud-account",
-        aliases: &["cloud-accounts"],
-        name: "from-id",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "cloud-account",
-        aliases: &["cloud-accounts"],
-        name: "get",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/CloudAccount",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "command",
-        aliases: &["commands"],
-        name: "get-status",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "sandbox",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Sandbox",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "wait",
-                global: false,
-                positional: false,
-                takes_value: false,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "command",
-        aliases: &["commands"],
-        name: "kill",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "sandbox",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Sandbox",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "command",
-        aliases: &["commands"],
-        name: "get",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "sandbox",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Sandbox",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "deployment",
-        aliases: &["deployments"],
-        name: "list",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "teamspace",
-            global: false,
-            positional: false,
-            takes_value: true,
-            resource: "lightning.ai/Project",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "deployment",
-        aliases: &["deployments"],
-        name: "from-id",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "deployment",
-        aliases: &["deployments"],
-        name: "get",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Deployment",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "deployment",
-        aliases: &["deployments"],
-        name: "deleting-replicas",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Deployment",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "deployment",
-        aliases: &["deployments"],
-        name: "failing-replicas",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Deployment",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "deployment",
-        aliases: &["deployments"],
-        name: "pending-replicas",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Deployment",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "deployment",
-        aliases: &["deployments"],
-        name: "running-replicas",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Deployment",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "job",
-        aliases: &["jobs", "mmt", "mmts", "mmt-machine", "mmt-machines"],
-        name: "list",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "teamspace",
-            global: false,
-            positional: false,
-            takes_value: true,
-            resource: "lightning.ai/Project",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "job",
-        aliases: &["jobs", "mmt", "mmts", "mmt-machine", "mmt-machines"],
-        name: "delete",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Job",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "job",
-        aliases: &["jobs", "mmt", "mmts", "mmt-machine", "mmt-machines"],
-        name: "download",
-        parent: "logs",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Job",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "timestamps",
-                global: false,
-                positional: false,
-                takes_value: false,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "job",
-        aliases: &["jobs", "mmt", "mmts", "mmt-machine", "mmt-machines"],
-        name: "logs",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Job",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "query",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "severity",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "since",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "until",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "follow",
-                global: false,
-                positional: false,
-                takes_value: false,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "tail",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "rank",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "timestamps",
-                global: false,
-                positional: false,
-                takes_value: false,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "job",
-        aliases: &["jobs", "mmt", "mmts", "mmt-machine", "mmt-machines"],
-        name: "stop",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Job",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "wait",
-                global: false,
-                positional: false,
-                takes_value: false,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "job",
-        aliases: &["jobs", "mmt", "mmts", "mmt-machine", "mmt-machines"],
-        name: "from-id",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "job",
-        aliases: &["jobs", "mmt", "mmts", "mmt-machine", "mmt-machines"],
-        name: "get",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Job",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "json",
-                global: false,
-                positional: false,
-                takes_value: false,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "job",
-        aliases: &["jobs", "mmt", "mmts", "mmt-machine", "mmt-machines"],
-        name: "machines",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Job",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "job",
-        aliases: &["jobs", "mmt", "mmts", "mmt-machine", "mmt-machines"],
-        name: "status",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Job",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "organization",
-        aliases: &["organizations"],
-        name: "list",
-        parent: "",
-        args: &[],
-    },
-    CommandSpec {
-        group: "organization",
-        aliases: &["organizations"],
-        name: "create-teamspace",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Organization",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "name",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "organization",
-        aliases: &["organizations"],
-        name: "from-id",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "organization",
-        aliases: &["organizations"],
-        name: "get",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "lightning.ai/Organization",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "organization",
-        aliases: &["organizations"],
-        name: "teamspaces",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "lightning.ai/Organization",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "sandbox",
-        aliases: &["sandboxs"],
-        name: "list",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "project-id",
-            global: false,
-            positional: false,
-            takes_value: true,
-            resource: "lightning.ai/Project",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "sandbox",
-        aliases: &["sandboxs"],
-        name: "create",
-        parent: "snapshot",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "expiration",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "excludes",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "sandbox",
-        aliases: &["sandboxs"],
-        name: "delete",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "sandbox",
-        aliases: &["sandboxs"],
-        name: "extend-timeout",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "timeout",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "sandbox",
-        aliases: &["sandboxs"],
-        name: "command",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "cmd-id",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "sandbox",
-        aliases: &["sandboxs"],
-        name: "kill-command",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "cmd-id",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "sandbox",
-        aliases: &["sandboxs"],
-        name: "mkdir",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "path",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "sandbox",
-        aliases: &["sandboxs"],
-        name: "read-file",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "path",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "sandbox",
-        aliases: &["sandboxs"],
-        name: "start",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "sandbox",
-        aliases: &["sandboxs"],
-        name: "stop",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "sandbox",
-        aliases: &["sandboxs"],
-        name: "wait-for-command",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "cmd-id",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "sandbox",
-        aliases: &["sandboxs"],
-        name: "write-file",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "path",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "content",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "sandbox",
-        aliases: &["sandboxs"],
-        name: "get",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "sandbox",
-        aliases: &["sandboxs"],
-        name: "commands",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "secret",
-        aliases: &["secrets"],
-        name: "list",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "type",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[
-                    "generic",
-                    "docker_registry",
-                    "gcp_credentials",
-                    "snowflake_credentials",
-                    "r2_credentials",
-                    "access_credentials",
-                    "ssh_private_key",
-                    "hf_token",
-                ],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "secret",
-        aliases: &["secrets"],
-        name: "list-user",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "teamspace",
-            global: false,
-            positional: false,
-            takes_value: true,
-            resource: "lightning.ai/Project",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "secret",
-        aliases: &["secrets"],
-        name: "create",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "name",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "value",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "type",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[
-                    "generic",
-                    "docker_registry",
-                    "gcp_credentials",
-                    "snowflake_credentials",
-                    "r2_credentials",
-                    "access_credentials",
-                    "ssh_private_key",
-                    "hf_token",
-                ],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "secret",
-        aliases: &["secrets"],
-        name: "create-user",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "name",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "value",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "secret",
-        aliases: &["secrets"],
-        name: "delete",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "secret",
-        aliases: &["secrets"],
-        name: "delete-user",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "secret",
-        aliases: &["secrets"],
-        name: "update",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "value",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "secret",
-        aliases: &["secrets"],
-        name: "update-user",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "value",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "secret",
-        aliases: &["secrets"],
-        name: "get",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "snapshot",
-        aliases: &["snapshots"],
-        name: "list",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "name",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "sort-order",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "project-id",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "snapshot",
-        aliases: &["snapshots"],
-        name: "delete",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "snapshot",
-        aliases: &["snapshots"],
-        name: "get",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "studio",
-        aliases: &["studios"],
-        name: "list",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "teamspace",
-            global: false,
-            positional: false,
-            takes_value: true,
-            resource: "lightning.ai/Project",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "studio",
-        aliases: &["studios"],
-        name: "delete",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Studio",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "studio",
-        aliases: &["studios"],
-        name: "from-id",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "studio",
-        aliases: &["studios"],
-        name: "get",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Studio",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "studio",
-        aliases: &["studios"],
-        name: "env",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Studio",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "studio",
-        aliases: &["studios"],
-        name: "interruptible",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Studio",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "studio",
-        aliases: &["studios"],
-        name: "machine",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Studio",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "studio",
-        aliases: &["studios"],
-        name: "public-ip",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Studio",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "studio",
-        aliases: &["studios"],
-        name: "status",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Studio",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "teamspace",
-                global: false,
-                positional: false,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "teamspace",
-        aliases: &["teamspaces"],
-        name: "list",
-        parent: "",
-        args: &[],
-    },
-    CommandSpec {
-        group: "teamspace",
-        aliases: &["teamspaces"],
-        name: "from-id",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "teamspace",
-        aliases: &["teamspaces"],
-        name: "get",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "lightning.ai/Project",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "teamspace",
-        aliases: &["teamspaces"],
-        name: "cloud-accounts",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "lightning.ai/Project",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "teamspace",
-        aliases: &["teamspaces"],
-        name: "jobs",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "lightning.ai/Project",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "teamspace",
-        aliases: &["teamspaces"],
-        name: "secrets",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "lightning.ai/Project",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "teamspace",
-        aliases: &["teamspaces"],
-        name: "studios",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "lightning.ai/Project",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "teamspace",
-        aliases: &["teamspaces"],
-        name: "owner",
-        parent: "",
-        args: &[
-            ArgSpec {
-                flag: "",
-                global: false,
-                positional: true,
-                takes_value: true,
-                resource: "lightning.ai/Project",
-                values: &[],
-            },
-            ArgSpec {
-                flag: "by-id",
-                global: false,
-                positional: false,
-                takes_value: false,
-                resource: "",
-                values: &[],
-            },
-        ],
-    },
-    CommandSpec {
-        group: "user",
-        aliases: &["users"],
-        name: "from-id",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "user",
-        aliases: &["users"],
-        name: "get",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "lightning.ai/User",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "user",
-        aliases: &["users"],
-        name: "organizations",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "lightning.ai/User",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "user",
-        aliases: &["users"],
-        name: "secrets",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "lightning.ai/User",
-            values: &[],
-        }],
-    },
-    CommandSpec {
-        group: "user",
-        aliases: &["users"],
-        name: "teamspaces",
-        parent: "",
-        args: &[ArgSpec {
-            flag: "",
-            global: false,
-            positional: true,
-            takes_value: true,
-            resource: "lightning.ai/User",
-            values: &[],
-        }],
+/// An argument that completes from the API or as a path: the clap command it
+/// belongs to, by its names below the binary, and the argument's clap id.
+struct ValueSpec {
+    path: &'static [&'static str],
+    id: &'static str,
+    kind: Kind,
+}
+
+const VALUES: &[ValueSpec] = &[
+    ValueSpec {
+        path: &["cloud-account", "list"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["cloud-account", "from-id"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["cloud-account", "get"],
+        id: "cluster_name",
+        kind: Kind::Resource("lightning.ai/CloudAccount"),
+    },
+    ValueSpec {
+        path: &["cloud-account", "get"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["cloud-account", "get"],
+        id: "parent_owner_param",
+        kind: Kind::Owner("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["cloud-account", "get"],
+        id: "parent_owner_org",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["cloud-account", "get"],
+        id: "parent_owner_user",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["command", "get-status"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["command", "kill"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["command", "get"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["command", "logs"],
+        id: "command",
+        kind: Kind::Resource("lightning.ai/SandboxCommand"),
+    },
+    ValueSpec {
+        path: &["command", "logs"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["deployment", "list"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["deployment", "from-id"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["deployment", "get"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Deployment"),
+    },
+    ValueSpec {
+        path: &["deployment", "get"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["deployment", "get"],
+        id: "parent_owner_param",
+        kind: Kind::Owner("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["deployment", "get"],
+        id: "parent_owner_org",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["deployment", "get"],
+        id: "parent_owner_user",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["deployment", "deleting-replicas"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Deployment"),
+    },
+    ValueSpec {
+        path: &["deployment", "deleting-replicas"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["deployment", "failing-replicas"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Deployment"),
+    },
+    ValueSpec {
+        path: &["deployment", "failing-replicas"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["deployment", "pending-replicas"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Deployment"),
+    },
+    ValueSpec {
+        path: &["deployment", "pending-replicas"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["deployment", "running-replicas"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Deployment"),
+    },
+    ValueSpec {
+        path: &["deployment", "running-replicas"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["deployment", "request"],
+        id: "deployment",
+        kind: Kind::Resource("lightning.ai/Deployment"),
+    },
+    ValueSpec {
+        path: &["deployment", "request"],
+        id: "project",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["request"],
+        id: "deployment",
+        kind: Kind::Resource("lightning.ai/Deployment"),
+    },
+    ValueSpec {
+        path: &["request"],
+        id: "project",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["deployment", "create"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["deployment", "create"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["deployment", "delete-env"],
+        id: "deployment",
+        kind: Kind::Resource("lightning.ai/Deployment"),
+    },
+    ValueSpec {
+        path: &["deployment", "delete-secret"],
+        id: "deployment",
+        kind: Kind::Resource("lightning.ai/Deployment"),
+    },
+    ValueSpec {
+        path: &["deployment", "set-env"],
+        id: "deployment",
+        kind: Kind::Resource("lightning.ai/Deployment"),
+    },
+    ValueSpec {
+        path: &["deployment", "start"],
+        id: "deployment",
+        kind: Kind::Resource("lightning.ai/Deployment"),
+    },
+    ValueSpec {
+        path: &["deployment", "stop"],
+        id: "deployment",
+        kind: Kind::Resource("lightning.ai/Deployment"),
+    },
+    ValueSpec {
+        path: &["deployment", "update"],
+        id: "deployment",
+        kind: Kind::Resource("lightning.ai/Deployment"),
+    },
+    ValueSpec {
+        path: &["job", "list"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["job", "delete"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Job"),
+    },
+    ValueSpec {
+        path: &["job", "delete"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["job", "logs", "download"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Job"),
+    },
+    ValueSpec {
+        path: &["job", "logs", "download"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["job", "logs"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Job"),
+    },
+    ValueSpec {
+        path: &["job", "logs"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["job", "stop"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Job"),
+    },
+    ValueSpec {
+        path: &["job", "stop"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["job", "from-id"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["job", "get"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Job"),
+    },
+    ValueSpec {
+        path: &["job", "get"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["job", "get"],
+        id: "parent_owner_param",
+        kind: Kind::Owner("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["job", "get"],
+        id: "parent_owner_org",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["job", "get"],
+        id: "parent_owner_user",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["job", "machines"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Job"),
+    },
+    ValueSpec {
+        path: &["job", "machines"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["job", "status"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Job"),
+    },
+    ValueSpec {
+        path: &["job", "status"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["job", "run"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["job", "run"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["job", "rename"],
+        id: "job",
+        kind: Kind::Resource("lightning.ai/Job"),
+    },
+    ValueSpec {
+        path: &["job", "set-tags"],
+        id: "job",
+        kind: Kind::Resource("lightning.ai/Job"),
+    },
+    ValueSpec {
+        path: &["job", "ssh"],
+        id: "job",
+        kind: Kind::Resource("lightning.ai/Job"),
+    },
+    ValueSpec {
+        path: &["organization", "create-teamspace"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["organization", "get"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["organization", "teamspaces"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["organization", "get-activity"],
+        id: "organization",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["organization", "get-activity"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["organization", "get-activity"],
+        id: "teamspaces",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["organization", "get-activity-filter-resource-names"],
+        id: "organization",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["organization", "get-activity-filter-resource-names"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["organization", "get-activity-filter-values"],
+        id: "organization",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["organization", "get-activity-filter-values"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["organization", "get-activity-group-daily-totals"],
+        id: "organization",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["organization", "get-activity-group-daily-totals"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["organization", "get-activity-group-daily-totals"],
+        id: "teamspaces",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["organization", "get-activity-group-totals"],
+        id: "organization",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["organization", "get-activity-group-totals"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["organization", "get-activity-group-totals"],
+        id: "teamspaces",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["organization", "get-monthly-summary"],
+        id: "organization",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["sandbox", "list"],
+        id: "project_id",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["sandbox", "fs", "chmod"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["sandbox", "fs", "copy-file"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["sandbox", "fs", "exists"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["sandbox", "fs", "mkdir"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["sandbox", "fs", "readdir"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["sandbox", "fs", "rename"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["sandbox", "fs", "rm"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["sandbox", "fs", "stat"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["sandbox", "fs", "symlink"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["sandbox", "fs", "write-file"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["sandbox", "logs"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["sandbox", "run"],
+        id: "sandbox",
+        kind: Kind::Resource("lightning.ai/Sandbox"),
+    },
+    ValueSpec {
+        path: &["sandbox", "create"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["sandbox", "snapshot", "list"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["secret", "list"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["secret", "list-user"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["secret", "create"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["secret", "create-user"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["secret", "delete"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["secret", "delete-user"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["secret", "update"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["secret", "update-user"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["secret", "get"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["secret", "get"],
+        id: "parent_owner_param",
+        kind: Kind::Owner("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["secret", "get"],
+        id: "parent_owner_org",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["secret", "get"],
+        id: "parent_owner_user",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["snapshot", "list"],
+        id: "project_id",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "list"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "delete"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "delete"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "from-id"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "get"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "get"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "get"],
+        id: "parent_owner_param",
+        kind: Kind::Owner("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "get"],
+        id: "parent_owner_org",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["studio", "get"],
+        id: "parent_owner_user",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["studio", "env"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "env"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "interruptible"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "interruptible"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "machine"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "machine"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "public-ip"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "public-ip"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "status"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "status"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "run"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "run-and-detach"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "run-with-exit-code"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "create"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "duplicate"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "duplicate"],
+        id: "target_teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "files", "list"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "files", "list"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "files", "delete-file"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "files", "delete-file"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "files", "delete-folder"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "files", "delete-folder"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "files", "upload-file"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "files", "upload-file"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "files", "upload-folder"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "files", "upload-folder"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "files", "download-file"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "files", "download-file"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "files", "download-folder"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "files", "download-folder"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["studio", "start"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "stop"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "switch-machine"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "delete-env"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "rename"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "set-auto-shutdown"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "set-auto-shutdown-time"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "set-auto-sleep"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "set-auto-sleep-time"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "set-env"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "owner"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "connect"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "ssh"],
+        id: "studio",
+        kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["teamspace", "get"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "get"],
+        id: "owner_param",
+        kind: Kind::Owner("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "get"],
+        id: "owner_org",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["teamspace", "get"],
+        id: "owner_user",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["teamspace", "cloud-accounts"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "jobs"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "secrets"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "studios"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "owner"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["connection", "credentials"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["connection", "credentials"],
+        id: "org",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["connection", "credentials"],
+        id: "user",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["teamspace", "new-data-connection"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "new-folder"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "files", "list"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "files", "delete-file"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "files", "delete-folder"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "files", "upload-file"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "files", "upload-folder"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "files", "download-file"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "files", "download-folder"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "delete-secret"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["teamspace", "set-secret"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["user", "get"],
+        id: "username",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["user", "organizations"],
+        id: "username",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["user", "secrets"],
+        id: "username",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["user", "teamspaces"],
+        id: "username",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["user", "create-teamspace"],
+        id: "user",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["user", "delete-secret"],
+        id: "user",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["user", "set-secret"],
+        id: "user",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["ls"],
+        id: "path",
+        kind: Kind::Lit,
+    },
+    ValueSpec {
+        path: &["rm"],
+        id: "path",
+        kind: Kind::Lit,
+    },
+    ValueSpec {
+        path: &["cp"],
+        id: "source",
+        kind: Kind::LitOrLocal,
+    },
+    ValueSpec {
+        path: &["cp"],
+        id: "destination",
+        kind: Kind::LitOrLocal,
     },
 ];
 
-/// Complete a partial command line. `None` is a silent dynamic failure: shells
-/// receive no candidates and the process still exits successfully.
-pub async fn complete(words: &[String]) -> Option<Vec<Candidate>> {
+/// Complete a partial command line. `None` is a silent failure: the shell gets
+/// no candidates and the process still exits successfully.
+///
+/// `root` is the CLI's clap command. The words walk its tree to the command
+/// they name; that gives its subcommands, flags and clap's possible values,
+/// and VALUES adds the values clap doesn't know: resource names from the API,
+/// and lit:// paths.
+pub async fn complete(root: clap::Command, words: &[String]) -> Option<Reply> {
     let (prefix, fixed) = match words.split_last() {
         Some((last, prior)) => (last.as_str(), prior),
         None => ("", &[][..]),
     };
-
-    if fixed.is_empty() {
-        return Some(groups(prefix));
-    }
-    let group = &fixed[0];
-    let Some(group_spec) = COMMANDS
-        .iter()
-        .find(|command| group_matches(command, group))
-    else {
-        return Some(Vec::new());
-    };
-    let mut command_index = 1;
-    while let Some(word) = fixed.get(command_index) {
-        let Some(raw_flag) = word.strip_prefix("--") else {
-            break;
-        };
-        let (flag, inline) = raw_flag
-            .split_once('=')
-            .map_or((raw_flag, false), |(flag, _)| (flag, true));
-        let Some(spec) = group_spec
-            .args
-            .iter()
-            .find(|arg| arg.global && arg.flag == flag)
-        else {
-            break;
-        };
-        if spec.takes_value && !inline && command_index + 1 == fixed.len() {
-            return complete_arg(spec, words, prefix).await;
+    let mut root = root;
+    root.build();
+    let mut command = &root;
+    let mut path: Vec<&str> = Vec::new();
+    let mut positionals = 0;
+    let mut value_for: Option<&clap::Arg> = None;
+    for word in fixed {
+        if value_for.take().is_some() {
+            continue;
         }
-        command_index += if spec.takes_value && !inline { 2 } else { 1 };
-    }
-    if command_index == fixed.len() {
-        if prefix.starts_with('-') {
-            return Some(
-                group_spec
-                    .args
-                    .iter()
-                    .filter(|arg| arg.global)
-                    .map(|arg| format!("--{}", arg.flag))
-                    .filter(|flag| flag.starts_with(prefix))
-                    .map(|flag| candidate(&flag))
-                    .collect(),
-            );
+        if let Some(flag) = word.strip_prefix("--") {
+            let (name, inline) = flag
+                .split_once('=')
+                .map_or((flag, false), |(name, _)| (name, true));
+            value_for = command
+                .get_arguments()
+                .find(|arg| arg.get_long() == Some(name))
+                .filter(|arg| !inline && arg.get_action().takes_values());
+            continue;
         }
-        return Some(commands(group, "", prefix));
+        if let Some(short) = word.strip_prefix('-').filter(|short| !short.is_empty()) {
+            let mut chars = short.chars();
+            let first = chars.next();
+            value_for = command
+                .get_arguments()
+                .find(|arg| arg.get_short() == first)
+                .filter(|arg| chars.next().is_none() && arg.get_action().takes_values());
+            continue;
+        }
+        if positionals == 0 {
+            if let Some(sub) = command.get_subcommands().find(|sub| {
+                offered(sub)
+                    && (sub.get_name() == word || sub.get_all_aliases().any(|alias| alias == word))
+            }) {
+                command = sub;
+                path.push(sub.get_name());
+                continue;
+            }
+        }
+        positionals += 1;
     }
-    let Some(mut command) = find_command(group, "", &fixed[command_index]) else {
-        return Some(Vec::new());
-    };
-
-    if let Some(child) = fixed
-        .get(command_index + 1)
-        .and_then(|name| find_command(group, command.name, name))
+    if let Some(arg) = value_for {
+        return Some(values(&path, arg, words, prefix).await);
+    }
+    // --flag=value completes the value and keeps the flag in front of it.
+    if let Some((name, value)) = prefix
+        .strip_prefix("--")
+        .and_then(|flag| flag.split_once('='))
     {
-        command = child;
-        command_index += 1;
-    } else if command_index + 1 == fixed.len() && !prefix.starts_with('-') {
-        let children = commands(group, command.name, prefix);
-        if !children.is_empty() {
-            return Some(children);
-        }
-    }
-
-    let args = &fixed[command_index + 1..];
-    if let Some(flag) = args.last().and_then(|word| word.strip_prefix("--")) {
-        if flag == "output" {
-            let values = ["table", "json", "csv"];
-            return Some(
-                values
+        let arg = command
+            .get_arguments()
+            .find(|arg| arg.get_long() == Some(name) && arg.get_action().takes_values())?;
+        return Some(match values(&path, arg, words, value).await {
+            Reply::Candidates(candidates) => Reply::Candidates(
+                candidates
                     .into_iter()
-                    .filter(|value| value.starts_with(prefix))
-                    .map(candidate)
+                    .map(|candidate| Candidate {
+                        value: format!("--{name}={}", candidate.value),
+                        display: candidate.display,
+                    })
                     .collect(),
-            );
-        }
-        if let Some(spec) = command
-            .args
-            .iter()
-            .find(|arg| arg.flag == flag && arg.takes_value)
-        {
-            return complete_arg(spec, words, prefix).await;
-        }
+            ),
+            local => local,
+        });
     }
     if prefix.starts_with('-') {
-        return Some(flags(command, args, prefix));
+        let mut names: Vec<String> = command
+            .get_arguments()
+            .filter(|arg| !arg.is_hide_set())
+            .filter_map(|arg| arg.get_long().map(|long| format!("--{long}")))
+            .filter(|name| name.starts_with(prefix))
+            .collect();
+        names.sort_unstable();
+        names.dedup();
+        return Some(Reply::Candidates(
+            names.iter().map(|name| candidate(name)).collect(),
+        ));
     }
-    let positional = positional_index(command, args);
-    match command
-        .args
+    let mut out = if positionals == 0 {
+        subcommands(command, prefix)
+    } else {
+        Vec::new()
+    };
+    let mut args = command.get_positionals().filter(|arg| !arg.is_hide_set());
+    if let Some(arg) = args.nth(positionals) {
+        match values(&path, arg, words, prefix).await {
+            Reply::Candidates(candidates) => out.extend(candidates),
+            Reply::LocalPaths if out.is_empty() => return Some(Reply::LocalPaths),
+            Reply::LocalPaths => {}
+        }
+    }
+    out.sort_by(|a, b| a.value.cmp(&b.value));
+    out.dedup_by(|a, b| a.value == b.value);
+    Some(Reply::Candidates(out))
+}
+
+/// The VALUES entries that name no argument of the clap tree, for a test.
+#[cfg(test)]
+pub fn unknown_values(root: clap::Command) -> Vec<String> {
+    let mut root = root;
+    root.build();
+    VALUES
         .iter()
-        .filter(|arg| arg.positional)
-        .nth(positional)
-    {
-        Some(spec) => complete_arg(spec, words, prefix).await,
-        None => Some(Vec::new()),
-    }
+        .filter(|spec| {
+            let mut command = &root;
+            for name in spec.path {
+                match command.find_subcommand(name) {
+                    Some(sub) => command = sub,
+                    None => return true,
+                }
+            }
+            !command
+                .get_arguments()
+                .any(|arg| arg.get_id().as_str() == spec.id)
+        })
+        .map(|spec| format!("{} {}", spec.path.join(" "), spec.id))
+        .collect()
+}
+
+/// The values of one argument: from VALUES when it is there, else clap's
+/// possible values, else local paths for a path argument.
+async fn values(path: &[&str], arg: &clap::Arg, words: &[String], prefix: &str) -> Reply {
+    let id = arg.get_id().as_str();
+    let Some(spec) = VALUES
+        .iter()
+        .find(|spec| spec.id == id && spec.path == path)
+    else {
+        let values = possible_values(arg, prefix);
+        if values.is_empty()
+            && matches!(
+                arg.get_value_hint(),
+                clap::ValueHint::AnyPath
+                    | clap::ValueHint::FilePath
+                    | clap::ValueHint::DirPath
+                    | clap::ValueHint::ExecutablePath
+            )
+        {
+            return Reply::LocalPaths;
+        }
+        return Reply::Candidates(values);
+    };
+    let candidates = match spec.kind {
+        Kind::Resource(resource) => resource_values(resource, words, prefix).await,
+        Kind::Owner(resource) => owner_names(resource, words, prefix)
+            .await
+            .map(|names| named(names, prefix, "", "")),
+        Kind::Lit => lit_values(prefix).await,
+        Kind::LitOrLocal if prefix.starts_with("lit:") => lit_values(prefix).await,
+        Kind::LitOrLocal => return Reply::LocalPaths,
+    };
+    Reply::Candidates(candidates.unwrap_or_default())
 }
 
 pub fn print(candidates: &[Candidate]) {
@@ -1865,45 +1238,100 @@ pub fn write_shell_script(shell: Shell, bin: &str) -> bool {
     }
 }
 
+// Every adapter passes the words up to the cursor, the last one the word being
+// completed, even when it is empty. A candidate ending in "/" is a directory or
+// an owner: the shell adds no space after it, so the next tab keeps going. Exit
+// status 3 (LOCAL_PATHS_EXIT) asks for the shell's own local path completion.
 fn shell_script(shell: Shell, bin: &str) -> Option<String> {
     let script = match shell {
+        // Bash splits the word under the cursor at ':' and '=' (COMP_WORDBREAKS)
+        // and replaces only what follows the last one, so the words come from the
+        // line itself and each candidate drops what comes before that point.
         Shell::Bash => {
             r#"__BIN___completion() {
+    local line="${COMP_LINE:0:COMP_POINT}" cur prefix="" reply status value _display
+    local -a words
+    read -ra words <<< "$line"
+    if [[ -z "$line" || "$line" == *[[:space:]] ]]; then
+        words+=("")
+    fi
+    cur="${words[${#words[@]}-1]}"
+    local breaks="${COMP_WORDBREAKS//[^:=]/}"
+    if [[ -n "$breaks" && "$cur" == *["$breaks"]* ]]; then
+        prefix="${cur%"${cur##*["$breaks"]}"}"
+    fi
+    reply="$(__BIN__ __complete "${words[@]:1}" 2>/dev/null)"
+    status=$?
     COMPREPLY=()
+    if [[ $status -eq 3 ]]; then
+        compopt -o filenames 2>/dev/null
+        local IFS=$'\n'
+        COMPREPLY=($(compgen -f -- "${COMP_WORDS[COMP_CWORD]}"))
+        return
+    fi
     while IFS=$'\t' read -r value _display; do
-        COMPREPLY+=("$value")
-    done < <(__BIN__ __complete "${COMP_WORDS[@]:1}")
+        [[ -z "$value" ]] && continue
+        [[ "$value" == */ ]] && compopt -o nospace 2>/dev/null
+        COMPREPLY+=("${value#"$prefix"}")
+    done <<< "$reply"
 }
 complete -F __BIN___completion __BIN__"#
         }
         Shell::Zsh => {
             r#"#compdef __BIN__
 __BIN___completion() {
-    local -a values displays
-    local line value display
-    for line in "${(@f)$(__BIN__ __complete "${words[@]:2}")}"; do
+    local -a values displays dirs dir_displays
+    local reply line value display
+    reply="$(__BIN__ __complete "${(@)words[2,CURRENT]}" 2>/dev/null)"
+    if [[ $? -eq 3 ]]; then
+        _files
+        return
+    fi
+    for line in "${(@f)reply}"; do
+        [[ -z "$line" ]] && continue
         value="${line%%$'\t'*}"
         display="${line#*$'\t'}"
-        values+=("$value")
-        displays+=("$display")
+        if [[ "$value" == */ ]]; then
+            dirs+=("$value")
+            dir_displays+=("$display")
+        else
+            values+=("$value")
+            displays+=("$display")
+        fi
     done
-    compadd -d displays -- "${values[@]}"
+    (( ${#values} )) && compadd -d displays -- "${values[@]}"
+    (( ${#dirs} )) && compadd -S '' -d dir_displays -- "${dirs[@]}"
+    return 0
 }
 compdef __BIN___completion __BIN__"#
         }
+        // Fish adds no space after a candidate ending in "/" on its own.
         Shell::Fish => {
             r#"function __BIN___completion
     set -l words (commandline -opc)
     set -e words[1]
-    command __BIN__ __complete $words (commandline -ct)
+    set -l reply (command __BIN__ __complete $words (commandline -ct) 2>/dev/null)
+    if test $status -eq 3
+        __fish_complete_path (commandline -ct)
+        return
+    end
+    printf '%s\n' $reply
 end
 complete -c __BIN__ -f -a '(__BIN___completion)'"#
         }
+        // PowerShell adds no space after a completion. With no candidates it
+        // completes local paths itself. Before 7.3, or with legacy argument
+        // passing, an empty argument only reaches the program quoted.
         Shell::PowerShell => {
             r#"Register-ArgumentCompleter -Native -CommandName '__BIN__' -ScriptBlock {
     param($wordToComplete, $commandAst, $cursorPosition)
-    $words = @($commandAst.CommandElements | ForEach-Object { $_.Extent.Text } | Select-Object -Skip 1)
-    & __BIN__ __complete @words | ForEach-Object {
+    $words = @($commandAst.CommandElements | Where-Object { $_.Extent.StartOffset -lt $cursorPosition } | ForEach-Object { $_.Extent.Text } | Select-Object -Skip 1)
+    if ($wordToComplete -eq '') {
+        if ($PSVersionTable.PSVersion -lt [version]'7.3' -or $PSNativeCommandArgumentPassing -eq 'Legacy') { $words += '""' } else { $words += '' }
+    }
+    $reply = @(& __BIN__ __complete @words 2>$null)
+    if ($LASTEXITCODE -eq 3) { return }
+    $reply | Where-Object { $_ } | ForEach-Object {
         $parts = $_ -split "`t", 2
         [System.Management.Automation.CompletionResult]::new($parts[0], $parts[0], 'ParameterValue', $parts[1])
     }
@@ -2267,48 +1695,25 @@ fn display_name(bin: &str) -> String {
     }
 }
 
-fn groups(prefix: &str) -> Vec<Candidate> {
-    let mut groups: Vec<&str> = COMMANDS.iter().map(|command| command.group).collect();
-    groups.sort_unstable();
-    groups.dedup();
-    groups
-        .into_iter()
-        .filter(|name| name.starts_with(prefix))
-        .map(candidate)
+/// Whether a clap command is offered: not hidden, not clap's own `help`, and not
+/// an internal entry point such as `__complete`.
+fn offered(command: &clap::Command) -> bool {
+    !command.is_hide_set() && command.get_name() != "help" && !command.get_name().starts_with("__")
+}
+
+fn subcommands(command: &clap::Command, prefix: &str) -> Vec<Candidate> {
+    command
+        .get_subcommands()
+        .filter(|sub| offered(sub) && sub.get_name().starts_with(prefix))
+        .map(|sub| candidate(sub.get_name()))
         .collect()
 }
 
-fn commands(group: &str, parent: &str, prefix: &str) -> Vec<Candidate> {
-    let mut names: Vec<&str> = COMMANDS
+fn possible_values(arg: &clap::Arg, prefix: &str) -> Vec<Candidate> {
+    arg.get_possible_values()
         .iter()
-        .filter(|command| {
-            group_matches(command, group)
-                && command.parent == parent
-                && command.name.starts_with(prefix)
-        })
-        .map(|command| command.name)
-        .collect();
-    names.sort_unstable();
-    names.dedup();
-    names.into_iter().map(candidate).collect()
-}
-
-fn flags(command: &CommandSpec, seen: &[String], prefix: &str) -> Vec<Candidate> {
-    let mut names = vec!["--help".to_string(), "--output".to_string()];
-    names.extend(
-        command
-            .args
-            .iter()
-            .filter(|arg| !arg.positional)
-            .map(|arg| format!("--{}", arg.flag)),
-    );
-    names.sort_unstable();
-    names.dedup();
-    names
-        .into_iter()
-        .filter(|name| name.starts_with(prefix))
-        .filter(|name| !seen.iter().any(|word| word == name))
-        .map(|name| candidate(&name))
+        .filter(|value| !value.is_hide_set() && value.get_name().starts_with(prefix))
+        .map(|value| candidate(value.get_name()))
         .collect()
 }
 
@@ -2319,52 +1724,174 @@ fn candidate(value: &str) -> Candidate {
     }
 }
 
-fn find_command(group: &str, parent: &str, name: &str) -> Option<&'static CommandSpec> {
-    COMMANDS.iter().find(|command| {
-        group_matches(command, group) && command.parent == parent && command.name == name
-    })
+/// Sorted candidates for the names that start with prefix, each followed by suffix.
+#[allow(dead_code)]
+fn named(
+    names: impl IntoIterator<Item = String>,
+    prefix: &str,
+    lead: &str,
+    suffix: &str,
+) -> Vec<Candidate> {
+    let mut out: Vec<Candidate> = names
+        .into_iter()
+        .filter(|name| !name.is_empty() && name.starts_with(prefix))
+        .map(|name| candidate(&format!("{lead}{name}{suffix}")))
+        .collect();
+    out.sort_by(|a, b| a.value.cmp(&b.value));
+    out.dedup_by(|a, b| a.value == b.value);
+    out
 }
 
-fn group_matches(command: &CommandSpec, group: &str) -> bool {
-    command.group == group || command.aliases.contains(&group)
+/// Run one step of a completion within its deadline; a failure or a late
+/// reply is None.
+#[allow(dead_code)]
+async fn step<T>(future: impl std::future::Future<Output = Result<T>>) -> Option<T> {
+    tokio::time::timeout(STEP_DEADLINE, future).await.ok()?.ok()
 }
 
-fn positional_index(command: &CommandSpec, args: &[String]) -> usize {
-    let mut positional = 0;
-    let mut i = 0;
-    while i < args.len() {
-        if let Some(flag) = args[i].strip_prefix("--") {
-            let takes_value = command
-                .args
-                .iter()
-                .any(|arg| arg.flag == flag && arg.takes_value)
-                || flag == "output";
-            i += if takes_value { 2 } else { 1 };
-        } else {
-            positional += 1;
-            i += 1;
+#[allow(dead_code)]
+fn transport() -> Option<crate::runtime::transport::Transport> {
+    crate::runtime::transport::Transport::new_with_component(
+        crate::runtime::config::Config::load(),
+        Some("completion/1"),
+    )
+    .ok()
+}
+
+/// The names of a resource that start with prefix. A resource whose names are
+/// unique per owner also offers its owners, as "owner/", and after "owner/"
+/// that owner's names.
+async fn resource_values(resource: &str, words: &[String], prefix: &str) -> Option<Vec<Candidate>> {
+    match resource {
+        "lightning.ai/Project" => {
+            if let Some((owner, name)) = prefix.split_once('/') {
+                let tr = transport()?;
+                let names = step(crate::commands::teamspace::owned_names(&tr, "", owner)).await?;
+                return Some(named(names, name, &format!("{owner}/"), ""));
+            }
+            let (names, owners) = tokio::join!(
+                listed(resource, words, prefix),
+                owner_names(resource, words, prefix)
+            );
+            let mut out = names.unwrap_or_default();
+            out.extend(named(owners.unwrap_or_default(), prefix, "", "/"));
+            out.sort_by(|a, b| a.value.cmp(&b.value));
+            Some(out)
         }
+        _ => listed(resource, words, prefix).await,
     }
-    positional
 }
 
-async fn complete_arg(spec: &ArgSpec, words: &[String], prefix: &str) -> Option<Vec<Candidate>> {
-    if !spec.values.is_empty() {
-        return Some(
-            spec.values
-                .iter()
-                .filter(|value| value.starts_with(prefix))
-                .map(|value| candidate(value))
-                .collect(),
-        );
-    }
-    if spec.resource.is_empty() {
-        return Some(Vec::new());
-    }
-    tokio::time::timeout(DEADLINE, dynamic(spec.resource, words, prefix))
+/// A resource's names from its completion listing.
+async fn listed(resource: &str, words: &[String], prefix: &str) -> Option<Vec<Candidate>> {
+    tokio::time::timeout(DEADLINE, dynamic(resource, words, prefix))
         .await
         .ok()
         .flatten()
+}
+
+/// The owners of a resource's names: the names each kind of owner lists, its
+/// configured name, and the signed-in user's when that is a kind of owner.
+#[allow(unused_variables)]
+async fn owner_names(resource: &str, words: &[String], prefix: &str) -> Option<Vec<String>> {
+    #[allow(unused_mut)]
+    let mut names: Vec<String> = Vec::new();
+    match resource {
+        "lightning.ai/Project" => {
+            names.extend(
+                listed("lightning.ai/Organization", words, prefix)
+                    .await
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|candidate| candidate.value),
+            );
+            names.extend(std::env::var("LIGHTNING_ORG").ok());
+            names.extend(crate::runtime::config::config_value("organization.name"));
+        }
+        _ => return None,
+    }
+    Some(names)
+}
+
+/// The signed-in user's name, from the login's identity lookup.
+#[allow(dead_code)]
+async fn signed_in_name() -> Option<String> {
+    let tr = transport()?;
+    let body = tokio::time::timeout(DEADLINE, tr.request("GET", "/v1/auth/user", &[], None))
+        .await
+        .ok()?
+        .ok()?;
+    body.get("username")?
+        .as_str()
+        .filter(|name| !name.is_empty())
+        .map(str::to_string)
+}
+
+/// Complete a lit://<owner>/<teamspace>/<path> one level at a time: the
+/// owners, an owner's teamspaces, then the drive's directory listing. An owner,
+/// a teamspace and a directory end in "/" so the next tab continues there.
+/// lit:///<path> lists the current teamspace.
+async fn lit_values(prefix: &str) -> Option<Vec<Candidate>> {
+    const SCHEME: &str = "lit://";
+    let Some(rest) = prefix.strip_prefix(SCHEME) else {
+        // "", "l", "li", "lit", "lit:" and "lit:/" are on their way to the scheme.
+        return Some(if SCHEME.starts_with(prefix) {
+            vec![candidate(SCHEME)]
+        } else {
+            Vec::new()
+        });
+    };
+    let tr = transport()?;
+    if let Some(path) = rest.strip_prefix('/') {
+        return lit_entries(&tr, None, None, "lit:///", path).await;
+    }
+    let Some((owner, rest)) = rest.split_once('/') else {
+        let owners = owner_names("lightning.ai/Project", &[], rest).await?;
+        return Some(named(owners, rest, SCHEME, "/"));
+    };
+    let Some((teamspace, path)) = rest.split_once('/') else {
+        let names = step(crate::commands::teamspace::owned_names(&tr, "", owner)).await?;
+        return Some(named(names, rest, &format!("{SCHEME}{owner}/"), "/"));
+    };
+    lit_entries(
+        &tr,
+        Some(owner),
+        Some(teamspace),
+        &format!("{SCHEME}{owner}/{teamspace}/"),
+        path,
+    )
+    .await
+}
+
+/// The entries of the directory path names, below base, that start with the
+/// part after its last "/".
+async fn lit_entries(
+    tr: &crate::runtime::transport::Transport,
+    owner: Option<&str>,
+    teamspace: Option<&str>,
+    base: &str,
+    path: &str,
+) -> Option<Vec<Candidate>> {
+    let (dir, partial) = path.rsplit_once('/').unwrap_or(("", path));
+    let entries = step(crate::commands::filesystem::completion_entries(
+        tr, owner, teamspace, dir,
+    ))
+    .await?;
+    let lead = if dir.is_empty() {
+        base.to_string()
+    } else {
+        format!("{base}{dir}/")
+    };
+    let mut out: Vec<Candidate> = entries
+        .into_iter()
+        .filter(|(name, _)| name.starts_with(partial))
+        .map(|(name, directory)| {
+            candidate(&format!("{lead}{name}{}", if directory { "/" } else { "" }))
+        })
+        .collect();
+    out.sort_by(|a, b| a.value.cmp(&b.value));
+    out.dedup_by(|a, b| a.value == b.value);
+    Some(out)
 }
 
 async fn dynamic(resource: &str, words: &[String], prefix: &str) -> Option<Vec<Candidate>> {
@@ -2478,6 +2005,7 @@ async fn lightning_ai_job_candidates(words: &[String], prefix: &str) -> Option<V
     #[allow(unused_mut)]
     let mut query: Vec<(&str, String)> = Vec::new();
     query.push(("limit", "50".to_string()));
+    query.push(("standalone", "true".to_string()));
     let response = svc
         .route_lightning_ai_job_list(&parent, &query)
         .await
@@ -2510,6 +2038,7 @@ async fn lightning_ai_project_candidates(words: &[String], prefix: &str) -> Opti
     let svc = crate::api::projects_service::ProjectsServiceClient::new(&tr);
     #[allow(unused_mut)]
     let mut query: Vec<(&str, String)> = Vec::new();
+    query.push(("filter_by_user_id", "true".to_string()));
     let response = svc.list_memberships(&query).await.ok()?;
     let items = response.get("memberships")?.as_array()?;
     Some(resource_candidates(items, prefix, "name", "id", ""))

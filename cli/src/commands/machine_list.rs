@@ -83,14 +83,19 @@ pub async fn run(args: MachineArgs, format: OutputFormat) -> Result<()> {
     match args.command {
         MachineCommand::List => {
             match format {
-                OutputFormat::Json => {
+                OutputFormat::Json | OutputFormat::Yaml => {
                     let rows: Vec<serde_json::Value> = NAMES
                         .iter()
                         .map(|name| serde_json::json!({ "name": name }))
                         .collect();
-                    println!("{}", serde_json::to_string(&rows).unwrap_or_default());
+                    if format == OutputFormat::Yaml {
+                        crate::runtime::output::print_yaml(&rows);
+                    } else {
+                        println!("{}", serde_json::to_string(&rows).unwrap_or_default());
+                    }
                 }
-                OutputFormat::Table => {
+                // CSV and templates are for resources; the names print as the table does.
+                OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
                     println!("{}", colors::paint(colors::Category::Header, "NAME"));
                     for name in NAMES {
                         println!("{name}");

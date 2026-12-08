@@ -748,7 +748,15 @@ impl Transport {
         }
     }
     /// Stream an authenticated API byte response into an atomic local file.
-    pub async fn download_file<F>(&self, path: &str, target: &Path, mut progress: F) -> Result<()>
+    ///
+    /// The file takes the stored object's modification time. When that cannot be
+    /// read or applied the file is still kept, and the reason is returned.
+    pub async fn download_file<F>(
+        &self,
+        path: &str,
+        target: &Path,
+        mut progress: F,
+    ) -> Result<Option<String>>
     where
         F: FnMut(i64, Option<u64>),
     {
@@ -776,6 +784,7 @@ impl Transport {
                     return Err(error);
                 }
                 let total = response.content_length();
+                let stored_mtime = stored_mtime(response.headers());
                 let mut output = tokio::fs::OpenOptions::new()
                     .write(true)
                     .create_new(true)
@@ -805,7 +814,6 @@ impl Transport {
                         format!("flush {}: {e}", temporary.display()),
                     )
                 })?;
-                drop(output);
                 if total.is_some_and(|expected| expected != written) {
                     return Err(Error::new(
                         "LightningError",
@@ -815,17 +823,26 @@ impl Transport {
                         ),
                     ));
                 }
+                let output = output.into_std().await;
+                let unset_mtime = stored_mtime
+                    .and_then(|modified| {
+                        output
+                            .set_times(std::fs::FileTimes::new().set_modified(modified))
+                            .map_err(|e| e.to_string())
+                    })
+                    .err();
+                drop(output);
                 tokio::fs::rename(&temporary, target).await.map_err(|e| {
                     Error::new(
                         "LightningError",
                         format!("replace {}: {e}", target.display()),
                     )
                 })?;
-                Ok(())
+                Ok(unset_mtime)
             }
             .await;
             match result {
-                Ok(()) => return Ok(()),
+                Ok(unset_mtime) => return Ok(unset_mtime),
                 Err(error)
                     if retryable_transfer_error(&error)
                         && attempt < MAX_ATTEMPTS
@@ -1101,6 +1118,182 @@ fn retryable_transfer_error(error: &Error) -> bool {
         .unwrap_or(true)
 }
 
+const S3_MTIME_HEADER: &str = "x-amz-meta-mtime";
+const GCS_MTIME_HEADER: &str = "x-goog-meta-mtime";
+const GCS_RESERVED_MTIME_HEADER: &str = "x-goog-meta-goog-reserved-file-mtime";
+
+/// The stored object's modification time: its S3, R2 or GCS custom metadata, else Last-Modified.
+fn stored_mtime(headers: &reqwest::header::HeaderMap) -> std::result::Result<SystemTime, String> {
+    let header = |name: &str| {
+        headers
+            .get(name)
+            .map(|value| value.to_str().unwrap_or_default())
+    };
+    let nanos = match original_mtime_nanos(&header) {
+        Some(nanos) => nanos,
+        None => {
+            let value = header("last-modified")
+                .ok_or("no usable modification time in the download response")?;
+            let seconds = imf_fixdate_seconds(value)
+                .ok_or_else(|| format!("invalid Last-Modified {value:?}"))?;
+            i64::try_from(i128::from(seconds) * 1_000_000_000)
+                .map_err(|_| "Last-Modified is out of range")?
+        }
+    };
+    let offset = Duration::from_nanos(nanos.unsigned_abs());
+    let modified = if nanos >= 0 {
+        UNIX_EPOCH.checked_add(offset)
+    } else {
+        UNIX_EPOCH.checked_sub(offset)
+    };
+    modified.ok_or_else(|| "modification time is out of range".to_string())
+}
+
+fn original_mtime_nanos<'a>(header: &impl Fn(&str) -> Option<&'a str>) -> Option<i64> {
+    let unix = match header(S3_MTIME_HEADER) {
+        None if header(GCS_MTIME_HEADER).is_none() => header(GCS_RESERVED_MTIME_HEADER),
+        value => value,
+    };
+    let nanos = match unix {
+        Some(value) => unix_mtime_nanos(value)?,
+        None => rfc3339_nanos(header(GCS_MTIME_HEADER)?)?,
+    };
+    i64::try_from(nanos).ok()
+}
+
+/// Unix seconds with up to nine fractional digits, as S3 and R2 store them.
+fn unix_mtime_nanos(value: &str) -> Option<i128> {
+    let (negative, unsigned) = match value.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, value),
+    };
+    let (whole, fraction) = match unsigned.split_once('.') {
+        Some((whole, fraction)) if (1..=9).contains(&fraction.len()) => (whole, fraction),
+        Some(_) => return None,
+        None => (unsigned, ""),
+    };
+    if !(1..=10).contains(&whole.len())
+        || !whole
+            .bytes()
+            .chain(fraction.bytes())
+            .all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    let nanos = whole.parse::<i128>().ok()? * 1_000_000_000
+        + format!("{fraction:0<9}").parse::<i128>().ok()?;
+    Some(if negative { -nanos } else { nanos })
+}
+
+/// `YYYY-MM-DDTHH:MM:SS[.fraction](Z|±HH:MM)`, as GCS stores it.
+fn rfc3339_nanos(value: &str) -> Option<i128> {
+    let bytes = value.as_bytes();
+    if bytes.len() < 20
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || bytes[10] != b'T'
+        || bytes[13] != b':'
+        || bytes[16] != b':'
+    {
+        return None;
+    }
+    let field = |start: usize, end: usize| value.get(start..end).and_then(decimal);
+    let seconds = civil_seconds(
+        field(0, 4)?,
+        field(5, 7)?,
+        field(8, 10)?,
+        field(11, 13)?,
+        field(14, 16)?,
+        field(17, 19)?,
+    )?;
+    let mut rest = value.get(19..)?;
+    let mut fraction = 0i128;
+    if let Some(after) = rest.strip_prefix('.') {
+        let digits = after.bytes().take_while(u8::is_ascii_digit).count();
+        if !(1..=9).contains(&digits) {
+            return None;
+        }
+        fraction = format!("{:0<9}", &after[..digits]).parse().ok()?;
+        rest = &after[digits..];
+    }
+    let offset = match rest.as_bytes() {
+        b"Z" => 0,
+        [sign @ (b'+' | b'-'), _, _, b':', _, _] => {
+            let (hours, minutes) = (
+                rest.get(1..3).and_then(decimal)?,
+                rest.get(4..6).and_then(decimal)?,
+            );
+            if hours > 23 || minutes > 59 {
+                return None;
+            }
+            let offset = hours * 3_600 + minutes * 60;
+            if *sign == b'-' {
+                -offset
+            } else {
+                offset
+            }
+        }
+        _ => return None,
+    };
+    Some(i128::from(seconds - offset) * 1_000_000_000 + fraction)
+}
+
+/// An IMF-fixdate such as `Sun, 06 Nov 1994 08:49:37 GMT`.
+fn imf_fixdate_seconds(value: &str) -> Option<i64> {
+    let parts: Vec<&str> = value.split_whitespace().collect();
+    if parts.len() != 6 || !parts[0].ends_with(',') || parts[5] != "GMT" || parts[3].len() != 4 {
+        return None;
+    }
+    let month = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ]
+    .iter()
+    .position(|name| *name == parts[2])? as i64
+        + 1;
+    let clock: Vec<i64> = parts[4].split(':').map(decimal).collect::<Option<_>>()?;
+    if clock.len() != 3 {
+        return None;
+    }
+    civil_seconds(
+        decimal(parts[3])?,
+        month,
+        decimal(parts[1])?,
+        clock[0],
+        clock[1],
+        clock[2],
+    )
+}
+
+fn decimal(text: &str) -> Option<i64> {
+    if text.is_empty() || text.len() > 4 || !text.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    text.parse().ok()
+}
+
+/// Seconds since the epoch for a valid UTC calendar date and time.
+fn civil_seconds(
+    year: i64,
+    month: i64,
+    day: i64,
+    hour: i64,
+    minute: i64,
+    second: i64,
+) -> Option<i64> {
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days_in_month = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return None,
+    };
+    if year < 1 || !(1..=days_in_month).contains(&day) || hour > 23 || minute > 59 || second > 59 {
+        return None;
+    }
+    Some(days_from_civil(year, month, day) * 86_400 + hour * 3_600 + minute * 60 + second)
+}
+
 fn retryable_text_error(error: &Error) -> bool {
     error
         .status
@@ -1157,7 +1350,17 @@ fn retry_after(headers: &reqwest::header::HeaderMap) -> Option<Duration> {
     if clock.len() != 3 {
         return None;
     }
-    // Days from the civil date, after Howard Hinnant's algorithm.
+    let at =
+        days_from_civil(year, month, day) * 86_400 + clock[0] * 3_600 + clock[1] * 60 + clock[2];
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_secs() as i64;
+    Some(Duration::from_secs(at.saturating_sub(now).max(0) as u64))
+}
+
+/// Days from the civil date, after Howard Hinnant's algorithm.
+fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     let (y, m) = if month <= 2 {
         (year - 1, month + 9)
     } else {
@@ -1166,13 +1369,7 @@ fn retry_after(headers: &reqwest::header::HeaderMap) -> Option<Duration> {
     let era = y.div_euclid(400);
     let yoe = y - era * 400;
     let doy = (153 * m + 2) / 5 + day - 1;
-    let days = era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468;
-    let at = days * 86_400 + clock[0] * 3_600 + clock[1] * 60 + clock[2];
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .ok()?
-        .as_secs() as i64;
-    Some(Duration::from_secs(at.saturating_sub(now).max(0) as u64))
+    era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468
 }
 
 async fn backoff(attempt: u32) {
