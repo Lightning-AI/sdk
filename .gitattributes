@@ -1,0 +1,4 @@
+# Expand the $Format placeholders in .git_archival.txt in `git archive` output,
+# including GitHub's source archives, so setuptools-scm can version a build from
+# an archive with no .git. A pattern with no slash matches in every directory.
+.git_archival.txt export-subst
