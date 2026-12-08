@@ -16,7 +16,7 @@
 #
 [package]
 name = "lightning-cli"
-version = "0.0.0"
+version = "2026.12.8-rc.4"
 edition = "2021"
 rust-version = "1.89"
 description = "The Lightning AI command line interface."
