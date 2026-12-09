@@ -235,3 +235,7 @@ uv run --group docs sphinx-build -M html python/docs/cli python/docs/cli/build -
 # License
 
 Apache-2.0. See [`../LICENSE`](../LICENSE).
+
+### Upgrade notices
+
+The SDK does not check PyPI for upgrades during package import. The CLI checks after a command completes successfully. Help and version requests skip the upgrade check, including help for a subcommand. The existing version cache and `LIGHTNING_DISABLE_VERSION_CHECK` setting still apply.

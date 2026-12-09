@@ -93,7 +93,10 @@ class VersionChecker:
 
         try:
             newer_version = self._fetch_newer_version(curr_version)
-        except requests.exceptions.RequestException:
+        except OSError:
+            # ``requests`` raises ``RequestException`` (an ``OSError``) for network failures, but a bad
+            # ``REQUESTS_CA_BUNDLE`` path raises a plain ``OSError``. The check is advisory and runs on
+            # import, so it must never break the command being started.
             # not cached, so the next run tries PyPI again once the network is back
             self._cached_version = None
             return None
@@ -102,7 +105,7 @@ class VersionChecker:
         return newer_version
 
     def _fetch_newer_version(self, curr_version: str) -> Optional[str]:
-        """Ask PyPI for the latest release. Raises ``requests.RequestException`` if PyPI can't be reached."""
+        """Ask PyPI for the latest release. Raises ``OSError`` if PyPI can't be reached."""
         # runs on every import until the result is cached, so a stalled PyPI must not hold up the command
         response = requests.get(
             f"https://pypi.org/pypi/{self.package_name}/json", timeout=_VERSION_CHECK_TIMEOUT_SECONDS
