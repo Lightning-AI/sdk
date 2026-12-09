@@ -120,7 +120,6 @@ _RUN_OPTIONS = ["--name", "test-run", "--image", "ubuntu", "--command", "echo hi
 _JOB_SDK = "lightning_sdk.cli.job.run.Job"
 _MMT_SDK = "lightning_sdk.cli.mmt.run.MMT"
 _STUDIO_SDK = "lightning_sdk.cli.studio.start.resolve_studio"
-_SANDBOX_SDK = "lightning_sdk.cli.sandbox.commands._sandbox_client"
 _DEPLOYMENT_SDK = "lightning_sdk.cli.deployment.create.Deployment"
 _VM_SDK = "lightning_sdk.cli.vm.create.VM"
 _API_DEPLOY_SDK = "lightning_sdk.cli.api.deploy.api_impl"
@@ -136,10 +135,6 @@ _API_DEPLOY_SDK = "lightning_sdk.cli.api.deploy.api_impl"
         (["run", "mmt", *_RUN_OPTIONS], _MMT_SDK),
         (["studio", "start", "--name", "dev"], _STUDIO_SDK),
         (["start", "studio", "--name", "dev"], _STUDIO_SDK),
-        (["sandbox", "run", "sbx-1", "--", "echo", "hi"], _SANDBOX_SDK),
-        (["sandboxes", "run", "sbx-1", "--", "echo", "hi"], _SANDBOX_SDK),
-        (["sandbox", "create", "--name", "cli-sandbox"], _SANDBOX_SDK),
-        (["sandbox", "start", "sbx-1"], _SANDBOX_SDK),
         (["deployment", "create", "--name", "api"], _DEPLOYMENT_SDK),
         (["deployments", "create", "--name", "api"], _DEPLOYMENT_SDK),
         (["vm", "create", "sim-1", "--machine", "H100"], _VM_SDK),
@@ -163,9 +158,6 @@ def test_execution_commands_are_temporarily_unavailable(args: list[str], sdk_tar
         "lightning job run --help",
         "lightning mmt run --help",
         "lightning studio start --help",
-        "lightning sandbox run --help",
-        "lightning sandbox create --help",
-        "lightning sandbox start --help",
         "lightning deployment create --help",
         "lightning vm create --help",
     ],
@@ -177,7 +169,7 @@ def test_execution_command_help_still_works(command: str) -> None:
     assert "Usage:" in text
 
 
-@pytest.mark.parametrize("path", ["studio env", "vm", "sandbox", "code"])
+@pytest.mark.parametrize("path", ["studio env", "vm", "code"])
 def test_group_whose_commands_are_all_unavailable_says_so_in_help(path: str) -> None:
     result = CliRunner().invoke(main_cli, [*path.split(), "--help"], catch_exceptions=False)
 
@@ -615,6 +607,52 @@ def test_other_errors_are_not_mistaken_for_a_lockdown_refusal(error: Exception) 
 
     assert isinstance(result.exception, RuntimeError)
     assert _NOTICE not in result.output
+
+
+_SANDBOX_COMMANDS = (
+    "sandbox command",
+    "sandbox commands",
+    "sandbox connect",
+    "sandbox create",
+    "sandbox delete",
+    "sandbox list",
+    "sandbox logs",
+    "sandbox run",
+    "sandbox snapshot create",
+    "sandbox snapshot delete",
+    "sandbox snapshot get",
+    "sandbox snapshot list",
+    "sandbox start",
+    "sandbox stop",
+    "sandbox update",
+)
+
+
+@pytest.mark.parametrize("path", _SANDBOX_COMMANDS)
+def test_sandbox_commands_are_never_marked_unavailable(path: str) -> None:
+    """The sandbox API decides who may use it, so the CLI sends every sandbox request and shows its answer."""
+    assert not is_temporarily_unavailable(_resolve(path))
+
+
+def test_sandbox_group_has_no_group_notice() -> None:
+    result = CliRunner().invoke(main_cli, ["sandbox", "--help"], catch_exceptions=False)
+
+    assert result.exit_code == 0
+    assert "All commands under" not in result.output
+
+
+@pytest.mark.parametrize("group", ["sandbox", "sandboxes"])
+def test_sandbox_command_shows_the_notice_when_the_api_refuses_it(group: str) -> None:
+    refusal = _api_exception(
+        403, "application/json", b'{"code":7,"message":"this API is not available during maintenance"}'
+    )
+    with patch("lightning_sdk.cli.sandbox.commands._sandbox_client") as client:
+        client.return_value.list.side_effect = refusal
+        result = CliRunner().invoke(main_cli, [group, "list"])
+
+    assert result.exit_code == 1
+    assert _NOTICE in click.unstyle(result.output)
+    assert client.return_value.list.call_count == 1
 
 
 @pytest.mark.parametrize(
