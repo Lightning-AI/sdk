@@ -30,6 +30,7 @@ from lightning_sdk._api.runtime import (
     get_path,
     lockdown,
     poll_value,
+    project_column,
     set_path,
     wait_for_state,
 )
@@ -44,7 +45,8 @@ if TYPE_CHECKING:
 
 
 class Command:
-    """A Command.
+    # A Command is one process run in a Sandbox together with its output and exit status.
+    """A Command is one process run in a Sandbox together with its output and exit status.
 
     A Command holds a local snapshot of remote state. Properties documented
     as live refresh automatically; other attributes use the snapshot until ``refresh()``.
@@ -198,27 +200,45 @@ class Command:
         return value  # type: ignore[return-value]
 
     def dict(self) -> builtins.dict[str, Any]:
-        """A curated summary of this Command.
+        """This Command's public data, read from its local snapshot without a request.
 
-        The declared summary rather than every field, so the output stays readable and
-        stable; individual members are still available directly.
+        Every public member: each field that is neither hidden nor sensitive, each
+        projection that isn't deprecated, each mapped and computed member and each
+        predicate, in the order the CLI's --help lists them, keyed by its name and None
+        when it has no value. Values are what JSON holds and what
+        ``lightning ... -o json`` prints: enums and mapped
+        members as their strings, times as the RFC 3339 text the API sent, and a
+        reference as its id, or ``{"id": ..., "type": ...}`` when its kind varies.
+        The members themselves stay available as properties.
         """
         return {
-            "id": self.id,
-            "command": self.command,
-            "running": self.running,
-            "exit_code": self.exit_code,
+            "id": project_column(self._data, {"path": "id"}),
+            "command": project_column(self._data, {"path": "command"}),
+            "exit_code": project_column(
+                self._data,
+                {
+                    "path": "exit_code",
+                    "absent_when_path": "running",
+                    "absent_when_value": True,
+                },
+            ),
+            "running": project_column(
+                self._data, {"path": "running", "default_bool_false": True}
+            ),
+            "cmd_id": project_column(self._data, {"path": "id"}),
+            "output": project_column(self._data, {"path": "output"}),
+            "sandbox_id": project_column(self._data, {"path": "sandbox_id"}),
+            "started_at": project_column(self._data, {"path": "created_at"}),
+            "stderr": project_column(self._data, {"path": "output"}),
+            "stdout": project_column(self._data, {"path": "output"}),
+            "updated_at": project_column(self._data, {"path": "updated_at"}),
         }
 
     def json(self, *, indent: int | None = 2) -> str:
-        """The summary as JSON.
-
-        Sorted keys and a default string coercion, so output is deterministic and never
-        raises on a value json cannot serialize.
-        """
+        """The public data from dict() as JSON, in its order: the table's columns first, then the rest by name."""
         import json as _json
 
-        return _json.dumps(self.dict(), indent=indent, sort_keys=True, default=str)
+        return _json.dumps(self.dict(), indent=indent, default=str)
 
     def logs(
         self,

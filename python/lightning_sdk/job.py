@@ -37,6 +37,7 @@ from lightning_sdk._api.runtime import (
     paginate,
     poll_value,
     process_stable_id,
+    project_column,
     set_path,
     wait_for_state,
 )
@@ -197,7 +198,9 @@ def _status_from_wire(raw: str) -> Status:
 
 
 class Job:
-    """A Job.
+    # A Job runs a command on one or more cloud machines, from a Docker image or a Studio's
+    # environment, until it finishes.
+    """A Job runs a command on one or more cloud machines, from a Docker image or a Studio's environment, until it finishes.
 
     A Job holds a local snapshot of remote state. Properties documented
     as live refresh automatically; other attributes use the snapshot until ``refresh()``.
@@ -1007,30 +1010,220 @@ class Job:
         return (self.num_machines or 0) > 1
 
     def dict(self) -> builtins.dict[str, Any]:
-        """A curated summary of this Job.
+        """This Job's public data, read from its local snapshot without a request.
 
-        The declared summary rather than every field, so the output stays readable and
-        stable; individual members are still available directly.
+        Every public member: each field that is neither hidden nor sensitive, each
+        projection that isn't deprecated, each mapped and computed member and each
+        predicate, in the order the CLI's --help lists them, keyed by its name and None
+        when it has no value. Values are what JSON holds and what
+        ``lightning ... -o json`` prints: enums and mapped
+        members as their strings, times as the RFC 3339 text the API sent, and a
+        reference as its id, or ``{"id": ..., "type": ...}`` when its kind varies.
+        The members themselves stay available as properties.
         """
         return {
-            "name": self.name,
-            "command": self.command,
-            "image": self.image,
-            "status": self._read_status_snapshot(),
-            "machine": self.machine,
-            "total_cost": self.total_cost,
-            "tags": self.tags,
+            "created_at": project_column(self._data, {"path": "created_at"}),
+            "name": project_column(self._data, {"path": "name"}),
+            "total_cost": project_column(self._data, {"path": "total_cost"}),
+            "command": project_column(self._data, {"path": "spec.command"}),
+            "image": project_column(
+                self._data, {"path": "spec.image", "omit_empty_string": True}
+            ),
+            "machine": project_column(
+                self._data,
+                {
+                    "path": "spec.instance_name",
+                    "map": {
+                        "a100 x 1": "lit-a100-1",
+                        "a100 x 2": "lit-a100-2",
+                        "a100 x 4": "lit-a100-4",
+                        "a100 x 8": "lit-a100-8",
+                        "a10g x 1": "lit-a10g-1",
+                        "cpu x 16": "cpu-16",
+                        "cpu x 2": "cpu-2",
+                        "cpu x 4": "cpu-4",
+                        "cpu x 8": "cpu-8",
+                        "cpu-16": "cpu-16",
+                        "cpu-2": "cpu-2",
+                        "cpu-4": "cpu-4",
+                        "cpu-8": "cpu-8",
+                        "data-large": "data-prep-mid",
+                        "data-prep-max-large": "data-prep-max-large",
+                        "data-prep-mid": "data-prep-mid",
+                        "data-prep-ultra-extra-large": "data-prep-ultra-extra-large",
+                        "g2-standard-8": "lit-l4-1",
+                        "g4dn.2xlarge": "lit-t4-1",
+                        "g6.4xlarge": "lit-l4-1",
+                        "h100 x 1": "lit-h100-1",
+                        "h100 x 2": "lit-h100-2",
+                        "h100 x 4": "lit-h100-4",
+                        "h100 x 8": "lit-h100-8",
+                        "lit-a100-1": "lit-a100-1",
+                        "lit-a100-2": "lit-a100-2",
+                        "lit-a100-4": "lit-a100-4",
+                        "lit-a100-40gb-1": "lit-a100-40gb-1",
+                        "lit-a100-40gb-2": "lit-a100-40gb-2",
+                        "lit-a100-40gb-4": "lit-a100-40gb-4",
+                        "lit-a100-40gb-8": "lit-a100-40gb-8",
+                        "lit-a100-8": "lit-a100-8",
+                        "lit-a100-80gb-1": "lit-a100-80gb-1",
+                        "lit-a100-80gb-2": "lit-a100-80gb-2",
+                        "lit-a100-80gb-4": "lit-a100-80gb-4",
+                        "lit-a100-80gb-8": "lit-a100-80gb-8",
+                        "lit-a10g-1": "lit-a10g-1",
+                        "lit-b200-1": "lit-b200-1",
+                        "lit-b200-180gb-8": "lit-b200-8",
+                        "lit-b200-8": "lit-b200-8",
+                        "lit-b200x-1": "lit-b200-1",
+                        "lit-b200x-8": "lit-b200-8",
+                        "lit-h100-1": "lit-h100-1",
+                        "lit-h100-2": "lit-h100-2",
+                        "lit-h100-4": "lit-h100-4",
+                        "lit-h100-8": "lit-h100-8",
+                        "lit-h200-1": "lit-h200-1",
+                        "lit-h200-141gb-1": "lit-h200-1",
+                        "lit-h200-141gb-2": "lit-h200-2",
+                        "lit-h200-141gb-4": "lit-h200-4",
+                        "lit-h200-141gb-8": "lit-h200-8",
+                        "lit-h200-2": "lit-h200-2",
+                        "lit-h200-4": "lit-h200-4",
+                        "lit-h200-8": "lit-h200-8",
+                        "lit-h200x-1": "lit-h200-1",
+                        "lit-h200x-2": "lit-h200-2",
+                        "lit-h200x-4": "lit-h200-4",
+                        "lit-h200x-8": "lit-h200-8",
+                        "lit-l4-1": "lit-l4-1",
+                        "lit-l4-2": "lit-l4-2",
+                        "lit-l4-4": "lit-l4-4",
+                        "lit-l4-8": "lit-l4-8",
+                        "lit-l40s-1": "lit-l40s-1",
+                        "lit-l40s-2": "lit-l40s-2",
+                        "lit-l40s-4": "lit-l40s-4",
+                        "lit-l40s-8": "lit-l40s-8",
+                        "lit-rtx-6000-pro-1": "lit-rtx-6000-pro-1",
+                        "lit-rtx-6000-pro-2": "lit-rtx-6000-pro-2",
+                        "lit-rtx-6000-pro-4": "lit-rtx-6000-pro-4",
+                        "lit-rtx-6000-pro-8": "lit-rtx-6000-pro-8",
+                        "lit-t4-1": "lit-t4-1",
+                        "lit-t4-1-small": "lit-t4-1-small",
+                        "lit-t4-2": "lit-t4-2",
+                        "lit-t4-4": "lit-t4-4",
+                        "lit-t4-8": "lit-t4-8",
+                        "n1-standard-8": "lit-t4-1",
+                    },
+                },
+            ),
+            "status": project_column(
+                self._data,
+                {
+                    "path": "state",
+                    "map": {
+                        "complete": "stopping",
+                        "completed": "completed",
+                        "creating": "pending",
+                        "delete": "stopping",
+                        "deleted": "deleted",
+                        "fail": "stopping",
+                        "failed": "failed",
+                        "not_created": "not_created",
+                        "pending": "pending",
+                        "restarting": "running",
+                        "running": "running",
+                        "stop": "stopping",
+                        "stopped": "stopped",
+                        "stopping": "stopping",
+                    },
+                },
+            ),
+            "tags": project_column(self._data, {"path": "tags", "item_field": "name"}),
+            "id": project_column(self._data, {"path": "id"}),
+            "num_machines": project_column(
+                self._data, {"path": "spec.quantity", "zero_default": "1"}
+            ),
+            "interruptible": project_column(
+                self._data, {"path": "spec.spot", "default_bool_false": True}
+            ),
+            "cloud_account": project_column(
+                self._data, {"path": "spec.cluster_id", "omit_empty_string": True}
+            ),
+            "current_run_attempt": project_column(
+                self._data,
+                {"path": "spec.current_run_attempt", "omit_numeric_zero": True},
+            ),
+            "deleted_at": project_column(self._data, {"path": "deleted_at"}),
+            "deployment_id": project_column(self._data, {"path": "deployment_id"}),
+            "endpoint": project_column(self._data, {"path": "endpoint"}),
+            "is_healthy": project_column(self._data, {"path": "is_healthy"}),
+            "is_multi_machine": self.is_multi_machine,
+            "keep_minutes": project_column(
+                self._data,
+                {
+                    "path": "spec.reserve_machines_timeout_minutes",
+                    "omit_numeric_zero": True,
+                },
+            ),
+            "max_run_attempts": project_column(
+                self._data, {"path": "spec.max_run_attempts", "omit_numeric_zero": True}
+            ),
+            "message": project_column(self._data, {"path": "message"}),
+            "multi_machine_job_id": project_column(
+                self._data, {"path": "multi_machine_job_id"}
+            ),
+            "pipeline_id": project_column(self._data, {"path": "pipeline_id"}),
+            "placement_group_id": project_column(
+                self._data,
+                {"path": "spec.placement_group_id", "omit_empty_string": True},
+            ),
+            "private_ip_address": project_column(
+                self._data, {"path": "private_ip_address"}
+            ),
+            "project_id": project_column(self._data, {"path": "project_id"}),
+            "public_ip": project_column(
+                self._data, {"path": "public_ip_address", "omit_empty_string": True}
+            ),
+            "public_ip_address": project_column(
+                self._data, {"path": "public_ip_address"}
+            ),
+            "rank": project_column(
+                self._data, {"path": "spec.rank", "omit_numeric_zero": True}
+            ),
+            "ready_at": project_column(self._data, {"path": "ready_at"}),
+            "resource_id": project_column(
+                self._data, {"path": "id", "omit_empty_string": True}
+            ),
+            "restart_timings": project_column(self._data, {"path": "restart_timings"}),
+            "server_error": project_column(self._data, {"path": "server_error"}),
+            "spec": project_column(self._data, {"path": "spec"}),
+            "started_at": project_column(self._data, {"path": "started_at"}),
+            "state": project_column(self._data, {"path": "state"}),
+            "stop_detail": project_column(self._data, {"path": "stop_detail"}),
+            "stop_phase": project_column(self._data, {"path": "stop_phase"}),
+            "stop_reason": project_column(self._data, {"path": "stop_reason"}),
+            "stopped_at": project_column(self._data, {"path": "stopped_at"}),
+            "studio": project_column(
+                self._data, {"path": "spec.cloudspace_id", "omit_empty_string": True}
+            ),
+            "studio_id": project_column(
+                self._data, {"path": "spec.cloudspace_id", "omit_empty_string": True}
+            ),
+            "teamspace": project_column(self._data, {"path": "project_id"}),
+            "timings": project_column(self._data, {"path": "timings"}),
+            "updated_at": project_column(self._data, {"path": "updated_at"}),
+            "urls": project_column(self._data, {"path": "urls"}),
+            "user_id": project_column(self._data, {"path": "user_id"}),
+            "user_logs_started_at": project_column(
+                self._data, {"path": "user_logs_started_at"}
+            ),
+            "visibility": project_column(self._data, {"path": "visibility"}),
+            "waiting_detail": project_column(self._data, {"path": "waiting_detail"}),
+            "waiting_reason": project_column(self._data, {"path": "waiting_reason"}),
         }
 
     def json(self, *, indent: int | None = 2) -> str:
-        """The summary as JSON.
-
-        Sorted keys and a default string coercion, so output is deterministic and never
-        raises on a value json cannot serialize.
-        """
+        """The public data from dict() as JSON, in its order: the table's columns first, then the rest by name."""
         import json as _json
 
-        return _json.dumps(self.dict(), indent=indent, sort_keys=True, default=str)
+        return _json.dumps(self.dict(), indent=indent, default=str)
 
     def list_artifacts(
         self, path: str = "", recursive: bool = False
@@ -2814,7 +3007,7 @@ class Job:
         updated_query: dict[str, Any] = {}
         updated_body: dict[str, Any] = {}
         set_path(updated_body, "name", _to_wire(new_name))
-        updated_data = updated_client.update_job(
+        updated_data = updated_client.route_lightning_ai_job_rename_raw(
             project_id=str((self._data.get("project_id") or "")),
             id=str(self.id),
             query=updated_query,
@@ -2836,6 +3029,60 @@ class Job:
             if re.fullmatch(".*[^ \t\r\n].*", key) is None:
                 raise InvalidArgumentError("tags cannot contain empty names")
         self._set_tags_raw(tags=tags, workload_type="job")
+        refreshed = type(self).from_id(
+            id=str(get_path(self._data, "id") or ""), teamspace=self.teamspace
+        )
+        self._data = refreshed._data
+
+    def tag(
+        self,
+        tags: list[str],
+    ) -> None:
+        """Add tags to this job and keep the ones it has. Adding a tag the job already has changes nothing. Tags that don't exist in the teamspace yet are created, which needs permission to create tags.
+
+        Args:
+            tags: The teamspace tag names to add.
+        """
+        for key in tags:
+            if re.fullmatch(".*[^ \t\r\n].*", key) is None:
+                raise InvalidArgumentError("tags cannot contain empty names")
+        current = type(self).from_id(
+            id=str(get_path(self._data, "id") or ""), teamspace=self.teamspace
+        )
+        self._set_tags_raw(
+            tags=list(dict.fromkeys([*current.tags, *tags])), workload_type="job"
+        )
+        refreshed = type(self).from_id(
+            id=str(get_path(self._data, "id") or ""), teamspace=self.teamspace
+        )
+        self._data = refreshed._data
+
+    def untag(
+        self,
+        tags: list[str],
+    ) -> None:
+        """Remove tags from this job and keep the others. Removing a tag the job doesn't have changes nothing. The platform stores tag names lowercase with single spaces, so a name written any other way is refused rather than ignored.
+
+        Args:
+            tags: The tag names to remove, lowercase with single spaces.
+        """
+        for key in tags:
+            if re.fullmatch("[^A-Z \t\r\n]+( [^A-Z \t\r\n]+)*", key) is None:
+                raise InvalidArgumentError(
+                    "tags to remove must be lowercase with single spaces, as the platform stores them"
+                )
+        current = type(self).from_id(
+            id=str(get_path(self._data, "id") or ""), teamspace=self.teamspace
+        )
+        self._set_tags_raw(
+            tags=[
+                __litgen_item
+                for __litgen_removed in [set(tags)]
+                for __litgen_item in current.tags
+                if __litgen_item not in __litgen_removed
+            ],
+            workload_type="job",
+        )
         refreshed = type(self).from_id(
             id=str(get_path(self._data, "id") or ""), teamspace=self.teamspace
         )

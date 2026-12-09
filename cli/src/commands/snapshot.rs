@@ -25,17 +25,36 @@ use crate::runtime::output::{at_path, print_list, print_resource, Column, Output
 use crate::runtime::paging::paginate;
 use crate::runtime::transport::Transport;
 
-/// Members shown in the human table, in declaration order.
+/// Members shown in the human table and CSV, in declaration order.
 ///
-/// JSON output is not limited to these: it carries every column plus the computed
-/// members, because it is the machine contract.
-pub const SUMMARY: &[&str] = &[
+/// JSON, YAML and a template are not limited to these: they carry the public data in
+/// PUBLIC, because they are the machine contract.
+/// `-o wide` shows the wide members after them, in their order.
+pub const SUMMARY: crate::runtime::output::Summary = crate::runtime::output::Summary {
+    table: &[
+        "id",
+        "status",
+        "runtime",
+        "size_bytes",
+        "source_sandbox_name",
+        "created_at",
+    ],
+    wide: &[],
+};
+
+/// The summary and wide columns a listing's --filter and --sort-by name.
+const LIST_KEYS: &[&str] = &[
     "id",
     "status",
     "runtime",
-    "size_bytes",
-    "source_sandbox_name",
+    "size-bytes",
+    "source-sandbox-name",
+    "created-at",
 ];
+
+fn parse_list_filter(raw: &str) -> std::result::Result<crate::runtime::listing::Filter, String> {
+    crate::runtime::listing::parse_filter(raw, LIST_KEYS)
+}
 
 /// Every column, in declaration order.
 ///
@@ -536,6 +555,116 @@ pub const COLUMNS: &[Column] = &[
     },
 ];
 
+/// The public data JSON, YAML and a template carry, in order: the same members
+/// every SDK's dict() returns. Hidden, sensitive and deprecated members, and
+/// members that need a request, are not in it.
+pub const PUBLIC: &[crate::runtime::output::Public] = &[
+    crate::runtime::output::Public {
+        key: "id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "status",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "size_bytes",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "created_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "runtime",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "source_sandbox_name",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "auto",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "excludes",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "expires_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "failure_reason",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "filesystem_size_bytes",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "includes_memory",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "memory_size_bytes",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "organization_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "project_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "rootfs_digest",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "runtime_image",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "source_sandbox_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "source_sandbox_instance_type",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "source_sandbox_memory_compatible",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "source_sandbox_network_policy",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "source_sandbox_purpose",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "updated_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+];
+
+/// How this resource prints, and how JSON and YAML key it.
+pub const SURFACE: crate::runtime::output::Surface = crate::runtime::output::Surface {
+    columns: COLUMNS,
+    summary: SUMMARY,
+    public: PUBLIC,
+    key: crate::runtime::output::Key {
+        name: "",
+        id: "id",
+        scope: "",
+    },
+};
+
 #[derive(Args, Debug)]
 pub struct SnapshotArgs {
     #[command(subcommand)]
@@ -545,10 +674,13 @@ pub struct SnapshotArgs {
 #[derive(Subcommand, Debug)]
 pub enum SnapshotCommand {
     /// Delete a snapshot
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "status", "size_bytes", "created_at", "runtime", "source_sandbox_name", "auto", "excludes", "expires_at", "failure_reason", "filesystem_size_bytes", "includes_memory", "memory_size_bytes", "organization_id", "project_id", "rootfs_digest", "runtime_image", "source_sandbox_id", "source_sandbox_instance_type", "source_sandbox_memory_compatible", "source_sandbox_network_policy", "source_sandbox_purpose", "updated_at"], &[], &[], &[]))]
     Delete(DeleteSnapshotArgs),
     /// Show a snapshot
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "status", "size_bytes", "created_at", "runtime", "source_sandbox_name", "auto", "excludes", "expires_at", "failure_reason", "filesystem_size_bytes", "includes_memory", "memory_size_bytes", "organization_id", "project_id", "rootfs_digest", "runtime_image", "source_sandbox_id", "source_sandbox_instance_type", "source_sandbox_memory_compatible", "source_sandbox_network_policy", "source_sandbox_purpose", "updated_at"], &[], &[], &[]))]
     Get(GetSnapshotArgs),
     /// Snapshots
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "status", "size_bytes", "created_at", "runtime", "source_sandbox_name", "auto", "excludes", "expires_at", "failure_reason", "filesystem_size_bytes", "includes_memory", "memory_size_bytes", "organization_id", "project_id", "rootfs_digest", "runtime_image", "source_sandbox_id", "source_sandbox_instance_type", "source_sandbox_memory_compatible", "source_sandbox_network_policy", "source_sandbox_purpose", "updated_at"], &[], &["id", "status", "runtime", "size-bytes", "source-sandbox-name", "created-at"], &["id", "status", "runtime", "size-bytes", "source-sandbox-name", "created-at"]))]
     List(ListSnapshotArgs),
 }
 
@@ -566,6 +698,12 @@ pub struct GetSnapshotArgs {
 
 #[derive(Args, Debug)]
 pub struct ListSnapshotArgs {
+    /// Only list snapshots whose KEY matches PATTERN, a case-insensitive glob. Can be a comma-separated list or passed multiple times, and every filter has to match. KEY is one of: id, status, runtime, size-bytes, source-sandbox-name, created-at.
+    #[arg(long = "filter", value_name = "KEY=PATTERN", value_parser = parse_list_filter)]
+    pub filter: Vec<crate::runtime::listing::Filter>,
+    /// The column to sort the snapshots by: created-at unless given.
+    #[arg(long = "sort-by", alias = "sort_by", value_name = "COLUMN", ignore_case = true, value_parser = ["id", "status", "runtime", "size-bytes", "source-sandbox-name", "created-at"])]
+    pub sort_by: Option<String>,
     /// Only snapshots of sandboxes with this name.
     #[arg(long = "name")]
     pub name: Option<String>,
@@ -613,7 +751,7 @@ pub async fn run(args: SnapshotArgs, format: OutputFormat) -> Result<()> {
                 Err(error) => return Err(error),
             };
             let _ = updated;
-            print_resource(format, COLUMNS, SUMMARY, &[], &current);
+            print_resource(format, &SURFACE, &[], &current);
             Ok(())
         }
         SnapshotCommand::Get(a) => {
@@ -622,7 +760,7 @@ pub async fn run(args: SnapshotArgs, format: OutputFormat) -> Result<()> {
             let _ = &parent;
             let handle = a.id.as_str();
             let found = resolve(&tr, &svc, &parent, handle).await?;
-            print_resource(format, COLUMNS, SUMMARY, &[], &found);
+            print_resource(format, &SURFACE, &[], &found);
             Ok(())
         }
         SnapshotCommand::List(a) => {
@@ -663,13 +801,16 @@ pub async fn run(args: SnapshotArgs, format: OutputFormat) -> Result<()> {
                 },
             )
             .await?;
-            print_list(
-                format,
+            let derived: Vec<Vec<(&'static str, String)>> =
+                items.iter().map(|_| Vec::new()).collect();
+            let (derived, items) = crate::runtime::listing::select(
                 COLUMNS,
-                SUMMARY,
-                &items.iter().map(|_| Vec::new()).collect::<Vec<_>>(),
-                &items,
+                derived,
+                items,
+                &a.filter,
+                Some(a.sort_by.as_deref().unwrap_or("created_at")),
             );
+            print_list(format, &SURFACE, &derived, &items);
             Ok(())
         }
     }

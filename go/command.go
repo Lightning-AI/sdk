@@ -21,7 +21,6 @@ package lit
 // import what only those need.
 import (
 	"context"
-	"encoding/json"
 	"time"
 
 	"github.com/lightning-ai/sdk/go/internal/api"
@@ -32,6 +31,8 @@ import (
 //
 // It holds a local snapshot. Methods documented as live refresh automatically; other
 // accessors use the snapshot until Refresh is called.
+// A Command is one process run in a Sandbox together with its output and exit
+// status.
 type Command struct {
 	svc  *api.SandboxesServiceClient
 	ctxv *runtime.Context
@@ -205,35 +206,39 @@ func (r *Command) Logs(ctx context.Context, options ...CommandLogsOptions) ([]Co
 	return (&commandLogs{resource: r}).Logs(ctx, options...)
 }
 
-// Dict returns a curated summary of this Command.
+// Dict returns this Command's public data, read from its local snapshot
+// without a request.
 //
-// The declared summary rather than every field, so output stays readable and stable;
-// individual members remain available directly.
+// It has every public member: each field that is neither hidden nor sensitive,
+// each projection that isn't deprecated, each mapped and computed member and each
+// predicate, keyed by its snake_case name and nil when it has no value. Values are
+// what JSON holds and what `lightning ... -o json` prints: enums and mapped
+// members as their strings, times as the RFC 3339 text the API sent, and a
+// reference as its id, or {"id": ..., "type": ...} when its kind varies. The
+// members themselves stay available as methods.
 func (r *Command) Dict() map[string]any {
 	if r == nil {
 		return nil
 	}
 	return map[string]any{
-		"id":      r.ID(),
-		"command": r.Command(),
-		"running": r.Running(),
-		"exit_code": func() any {
-			value := r.ExitCode()
-			if value == nil {
-				return nil
-			}
-			return *value
-		}(),
+		"id":         runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "id"}),
+		"command":    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "command"}),
+		"exit_code":  runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "exit_code", AbsentWhenPath: "running", AbsentWhenValue: true}),
+		"running":    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "running", DefaultBoolFalse: true}),
+		"cmd_id":     runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "id"}),
+		"output":     runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "output"}),
+		"sandbox_id": runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "sandbox_id"}),
+		"started_at": runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "created_at"}),
+		"stderr":     runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "output"}),
+		"stdout":     runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "output"}),
+		"updated_at": runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "updated_at"}),
 	}
 }
 
-// JSON returns the summary as indented JSON.
+// JSON returns the public data from Dict as indented JSON, in its order: the
+// table's columns first, then the rest by name, as the CLI's -o json prints it.
 func (r *Command) JSON() (string, error) {
-	data, err := json.MarshalIndent(r.Dict(), "", "  ")
-	if err != nil {
-		return "", err
-	}
-	return string(data), nil
+	return runtime.PublicJSON([]string{"id", "command", "exit_code", "running", "cmd_id", "output", "sandbox_id", "started_at", "stderr", "stdout", "updated_at"}, r.Dict())
 }
 
 // GetCommand resolves an existing Command by id.

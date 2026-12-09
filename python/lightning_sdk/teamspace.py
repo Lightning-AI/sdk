@@ -37,6 +37,7 @@ from lightning_sdk._api.runtime import (
     get_path,
     lockdown,
     paginate,
+    project_column,
     set_path,
 )
 from lightning_sdk._api.runtime.files import FileEntry
@@ -122,7 +123,9 @@ class BucketCredentials:
 
 
 class Teamspace:
-    """A Teamspace.
+    # A Teamspace holds a team's Studios, jobs, deployments, files, and secrets, and belongs
+    # to an organization or a user.
+    """A Teamspace holds a team's Studios, jobs, deployments, files, and secrets, and belongs to an organization or a user.
 
     A Teamspace holds a local snapshot of remote state. Properties documented
     as live refresh automatically; other attributes use the snapshot until ``refresh()``.
@@ -213,6 +216,17 @@ class Teamspace:
         return value  # type: ignore[return-value]
 
     @property
+    def created_at(self) -> datetime | None:
+        """When the teamspace was created.
+
+        Reads the local snapshot; never makes a request.
+        """
+        value = self._data.get("created_at")
+        if value is None:
+            return None
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+
+    @property
     def name(self) -> str:
         """The name.
 
@@ -290,24 +304,44 @@ class Teamspace:
         return value  # type: ignore[return-value]
 
     def dict(self) -> builtins.dict[str, Any]:
-        """A curated summary of this Teamspace.
+        """This Teamspace's public data, read from its local snapshot without a request.
 
-        The declared summary rather than every field, so the output stays readable and
-        stable; individual members are still available directly.
+        Every public member: each field that is neither hidden nor sensitive, each
+        projection that isn't deprecated, each mapped and computed member and each
+        predicate, in the order the CLI's --help lists them, keyed by its name and None
+        when it has no value. Values are what JSON holds and what
+        ``lightning ... -o json`` prints: enums and mapped
+        members as their strings, times as the RFC 3339 text the API sent, and a
+        reference as its id, or ``{"id": ..., "type": ...}`` when its kind varies.
+        The members themselves stay available as properties.
         """
         return {
-            "name": self.name,
+            "created_at": project_column(self._data, {"path": "created_at"}),
+            "name": project_column(self._data, {"path": "name"}),
+            "avatar_version": project_column(self._data, {"path": "avatar_version"}),
+            "default_cloud_account": project_column(
+                self._data,
+                {
+                    "path": "project_settings.preferred_cluster",
+                    "omit_empty_string": True,
+                },
+            ),
+            "id": project_column(self._data, {"path": "id"}),
+            "owner": project_column(self._data, {"path": "owner_id"}),
+            "start_studios_on_interruptible": project_column(
+                self._data,
+                {
+                    "path": "project_settings.start_studio_on_spot_instance",
+                    "default_bool_false": True,
+                },
+            ),
         }
 
     def json(self, *, indent: int | None = 2) -> str:
-        """The summary as JSON.
-
-        Sorted keys and a default string coercion, so output is deterministic and never
-        raises on a value json cannot serialize.
-        """
+        """The public data from dict() as JSON, in its order: the table's columns first, then the rest by name."""
         import json as _json
 
-        return _json.dumps(self.dict(), indent=indent, sort_keys=True, default=str)
+        return _json.dumps(self.dict(), indent=indent, default=str)
 
     def bucket_credentials(
         self,

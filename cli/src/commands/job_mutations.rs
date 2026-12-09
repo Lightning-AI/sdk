@@ -16,12 +16,11 @@
 //
 //! job-mutations commands composed from ordinary resource operations.
 
-use clap::Args;
-
 use crate::runtime::config::Config;
 use crate::runtime::errors::Result;
 use crate::runtime::output::OutputFormat;
 use crate::runtime::transport::Transport;
+use clap::Args;
 
 #[derive(Args, Debug)]
 pub struct JobMutationsRenameArgs {
@@ -36,6 +35,22 @@ pub struct JobMutationsSetTagsArgs {
     /// NAME of the job
     pub job: String,
     /// The teamspace tag names the job should have.
+    pub tags: Vec<String>,
+}
+
+#[derive(Args, Debug)]
+pub struct JobMutationsTagArgs {
+    /// NAME of the job
+    pub job: String,
+    /// The teamspace tag names to add.
+    pub tags: Vec<String>,
+}
+
+#[derive(Args, Debug)]
+pub struct JobMutationsUntagArgs {
+    /// NAME of the job
+    pub job: String,
+    /// The tag names to remove, lowercase with single spaces.
     pub tags: Vec<String>,
 }
 
@@ -87,7 +102,7 @@ pub async fn run_rename(a: JobMutationsRenameArgs, format: OutputFormat) -> Resu
         serde_json::json!(a.new_name.clone()),
     );
     let updated = updated_svc
-        .update_job(
+        .route_lightning_ai_job_rename_raw(
             &crate::runtime::output::at_path(parent, "project_id"),
             &parent_id,
             &[],
@@ -136,6 +151,330 @@ pub async fn run_set_tags(a: JobMutationsSetTagsArgs, format: OutputFormat) -> R
         &mut updated_body,
         &["tags"],
         serde_json::json!(a.tags.clone()),
+    );
+    let updated = updated_svc
+        .route_lightning_ai_job_set_tags_raw(
+            &crate::runtime::output::at_path(parent, "project_id"),
+            &("job".to_string()).to_string(),
+            &crate::runtime::output::at_path(parent, "id"),
+            &[],
+            Some(serde_json::Value::Object(updated_body)),
+        )
+        .await?;
+    let _ = &updated;
+    let refreshed_svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
+    let refreshed_reply = refreshed_svc
+        .route_lightning_ai_job_from_id(
+            &(Some(&crate::runtime::output::member_value(
+                crate::commands::job::COLUMNS,
+                "teamspace",
+                &parent,
+            ))
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_string())
+            .to_string()
+            .clone(),
+            &(crate::runtime::output::at_path(parent, "id")).to_string(),
+            &[],
+        )
+        .await?;
+    let mut refreshed = refreshed_reply;
+    if let Some(object) = refreshed.as_object_mut() {
+        if !object.contains_key("id") {
+            object.insert(
+                "id".to_string(),
+                serde_json::json!(crate::runtime::output::at_path(parent, "id")),
+            );
+        }
+    }
+    if let Some(object) = refreshed.as_object_mut() {
+        if !object.contains_key("project_id") {
+            object.insert(
+                "project_id".to_string(),
+                serde_json::json!((Some(&crate::runtime::output::member_value(
+                    crate::commands::job::COLUMNS,
+                    "teamspace",
+                    &parent
+                ))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default()
+                .to_string())
+                .to_string()),
+            );
+        }
+    }
+    let _ = &refreshed;
+    Ok(())
+}
+
+/// Dispatch the inline `tag` operation.
+pub async fn run_tag(a: JobMutationsTagArgs, format: OutputFormat) -> Result<()> {
+    let cfg = Config::load();
+    let tr = Transport::new(cfg.clone())?;
+    let _ = &cfg;
+    let _ = format;
+    let _ = &a;
+    let parent_svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
+    let parent_scope = crate::commands::job::resolve_parent(&tr, &cfg, None).await?;
+    let parent_value =
+        crate::commands::job::resolve(&tr, &parent_svc, &parent_scope, &a.job).await?;
+    let parent = &parent_value;
+    let parent_id = crate::runtime::output::value_at_path(parent, "id")
+        .and_then(serde_json::Value::as_str)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
+        .ok_or_else(|| {
+            crate::runtime::errors::Error::new(
+                "InvalidResponseError",
+                "resolved resource is missing its ID",
+            )
+        })?;
+    let _ = &parent_id;
+    for key in a.tags.iter() {
+        if !matches!(regex::Regex::new(".*[^ \t\r\n].*").expect("validated recipe regex").find(key), Some(found) if found.start() == 0 && found.end() == key.len())
+        {
+            return Err(crate::runtime::errors::Error::new(
+                "InvalidArgumentError",
+                "tags cannot contain empty names",
+            ));
+        }
+    }
+    let current_svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
+    let current_reply = current_svc
+        .route_lightning_ai_job_from_id(
+            &(Some(&crate::runtime::output::member_value(
+                crate::commands::job::COLUMNS,
+                "teamspace",
+                &parent,
+            ))
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_string())
+            .to_string()
+            .clone(),
+            &(crate::runtime::output::at_path(parent, "id")).to_string(),
+            &[],
+        )
+        .await?;
+    let mut current = current_reply;
+    if let Some(object) = current.as_object_mut() {
+        if !object.contains_key("id") {
+            object.insert(
+                "id".to_string(),
+                serde_json::json!(crate::runtime::output::at_path(parent, "id")),
+            );
+        }
+    }
+    if let Some(object) = current.as_object_mut() {
+        if !object.contains_key("project_id") {
+            object.insert(
+                "project_id".to_string(),
+                serde_json::json!((Some(&crate::runtime::output::member_value(
+                    crate::commands::job::COLUMNS,
+                    "teamspace",
+                    &parent
+                ))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default()
+                .to_string())
+                .to_string()),
+            );
+        }
+    }
+    let _ = &current;
+    let updated_svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
+    let mut updated_body = serde_json::Map::new();
+    set_path(
+        &mut updated_body,
+        &["tags"],
+        serde_json::json!(
+            ({
+                let base = serde_json::json!(Some(&crate::runtime::output::member_value(
+                    crate::commands::job::COLUMNS,
+                    "tags",
+                    &current
+                ))
+                .cloned()
+                .unwrap_or(serde_json::Value::Null));
+                let with = serde_json::json!(a.tags.clone());
+                let mut merged: Vec<String> = Vec::new();
+                for item in base
+                    .as_array()
+                    .into_iter()
+                    .chain(with.as_array())
+                    .flatten()
+                    .filter_map(serde_json::Value::as_str)
+                {
+                    if !merged.iter().any(|seen| seen == item) {
+                        merged.push(item.to_string());
+                    }
+                }
+                merged
+            })
+        ),
+    );
+    let updated = updated_svc
+        .route_lightning_ai_job_set_tags_raw(
+            &crate::runtime::output::at_path(parent, "project_id"),
+            &("job".to_string()).to_string(),
+            &crate::runtime::output::at_path(parent, "id"),
+            &[],
+            Some(serde_json::Value::Object(updated_body)),
+        )
+        .await?;
+    let _ = &updated;
+    let refreshed_svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
+    let refreshed_reply = refreshed_svc
+        .route_lightning_ai_job_from_id(
+            &(Some(&crate::runtime::output::member_value(
+                crate::commands::job::COLUMNS,
+                "teamspace",
+                &parent,
+            ))
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_string())
+            .to_string()
+            .clone(),
+            &(crate::runtime::output::at_path(parent, "id")).to_string(),
+            &[],
+        )
+        .await?;
+    let mut refreshed = refreshed_reply;
+    if let Some(object) = refreshed.as_object_mut() {
+        if !object.contains_key("id") {
+            object.insert(
+                "id".to_string(),
+                serde_json::json!(crate::runtime::output::at_path(parent, "id")),
+            );
+        }
+    }
+    if let Some(object) = refreshed.as_object_mut() {
+        if !object.contains_key("project_id") {
+            object.insert(
+                "project_id".to_string(),
+                serde_json::json!((Some(&crate::runtime::output::member_value(
+                    crate::commands::job::COLUMNS,
+                    "teamspace",
+                    &parent
+                ))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default()
+                .to_string())
+                .to_string()),
+            );
+        }
+    }
+    let _ = &refreshed;
+    Ok(())
+}
+
+/// Dispatch the inline `untag` operation.
+pub async fn run_untag(a: JobMutationsUntagArgs, format: OutputFormat) -> Result<()> {
+    let cfg = Config::load();
+    let tr = Transport::new(cfg.clone())?;
+    let _ = &cfg;
+    let _ = format;
+    let _ = &a;
+    let parent_svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
+    let parent_scope = crate::commands::job::resolve_parent(&tr, &cfg, None).await?;
+    let parent_value =
+        crate::commands::job::resolve(&tr, &parent_svc, &parent_scope, &a.job).await?;
+    let parent = &parent_value;
+    let parent_id = crate::runtime::output::value_at_path(parent, "id")
+        .and_then(serde_json::Value::as_str)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
+        .ok_or_else(|| {
+            crate::runtime::errors::Error::new(
+                "InvalidResponseError",
+                "resolved resource is missing its ID",
+            )
+        })?;
+    let _ = &parent_id;
+    for key in a.tags.iter() {
+        if !matches!(regex::Regex::new("[^A-Z \t\r\n]+( [^A-Z \t\r\n]+)*").expect("validated recipe regex").find(key), Some(found) if found.start() == 0 && found.end() == key.len())
+        {
+            return Err(crate::runtime::errors::Error::new(
+                "InvalidArgumentError",
+                "tags to remove must be lowercase with single spaces, as the platform stores them",
+            ));
+        }
+    }
+    let current_svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
+    let current_reply = current_svc
+        .route_lightning_ai_job_from_id(
+            &(Some(&crate::runtime::output::member_value(
+                crate::commands::job::COLUMNS,
+                "teamspace",
+                &parent,
+            ))
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_string())
+            .to_string()
+            .clone(),
+            &(crate::runtime::output::at_path(parent, "id")).to_string(),
+            &[],
+        )
+        .await?;
+    let mut current = current_reply;
+    if let Some(object) = current.as_object_mut() {
+        if !object.contains_key("id") {
+            object.insert(
+                "id".to_string(),
+                serde_json::json!(crate::runtime::output::at_path(parent, "id")),
+            );
+        }
+    }
+    if let Some(object) = current.as_object_mut() {
+        if !object.contains_key("project_id") {
+            object.insert(
+                "project_id".to_string(),
+                serde_json::json!((Some(&crate::runtime::output::member_value(
+                    crate::commands::job::COLUMNS,
+                    "teamspace",
+                    &parent
+                ))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default()
+                .to_string())
+                .to_string()),
+            );
+        }
+    }
+    let _ = &current;
+    let updated_svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
+    let mut updated_body = serde_json::Map::new();
+    set_path(
+        &mut updated_body,
+        &["tags"],
+        serde_json::json!(
+            ({
+                let base = serde_json::json!(Some(&crate::runtime::output::member_value(
+                    crate::commands::job::COLUMNS,
+                    "tags",
+                    &current
+                ))
+                .cloned()
+                .unwrap_or(serde_json::Value::Null));
+                let with = serde_json::json!(a.tags.clone());
+                let removed: std::collections::HashSet<&str> = with
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(serde_json::Value::as_str)
+                    .collect();
+                base.as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(serde_json::Value::as_str)
+                    .filter(|item| !removed.contains(item))
+                    .map(str::to_string)
+                    .collect::<Vec<String>>()
+            })
+        ),
     );
     let updated = updated_svc
         .route_lightning_ai_job_set_tags_raw(

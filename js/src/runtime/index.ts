@@ -54,6 +54,8 @@ export { Transport, USER_AGENT } from "./transport.js";
 export {
   cloneValue,
   cloneRecord,
+  projectColumn,
+  type PublicColumn,
   readBoolean,
   bigintFromWire,
   floatFromWire,

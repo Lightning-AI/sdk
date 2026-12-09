@@ -16,12 +16,11 @@
 //
 //! deployment-mutations commands composed from ordinary resource operations.
 
-use clap::Args;
-
 use crate::runtime::config::Config;
 use crate::runtime::errors::Result;
 use crate::runtime::output::OutputFormat;
 use crate::runtime::transport::Transport;
+use clap::Args;
 
 fn parse_json(raw: &str) -> std::result::Result<serde_json::Value, String> {
     let value: serde_json::Value =
@@ -783,9 +782,18 @@ pub async fn run_create(a: DeploymentMutationsCreateArgs, format: OutputFormat) 
     let _ = &created;
     crate::runtime::output::print_resource(
         format,
-        crate::commands::deployment::COLUMNS,
-        crate::commands::deployment::SUMMARY,
-        &[],
+        &crate::commands::deployment::SURFACE,
+        &(if crate::runtime::output::prints_summary(format) {
+            crate::commands::deployment::row(
+                &tr,
+                &cfg,
+                &created,
+                format == crate::runtime::output::OutputFormat::Wide,
+            )
+            .await?
+        } else {
+            Vec::new()
+        }),
         &created,
     );
     Ok(())

@@ -677,3 +677,259 @@ func Unwrap(data map[string]any, root string) map[string]any {
 	}
 	return Map(data, root)
 }
+
+// PublicColumn is how one public member is read from a resource's wire
+// snapshot: the same steps, in the same order, as the CLI's -o json, so Dict
+// and the CLI agree. Zero fields are steps the member doesn't take.
+type PublicColumn struct {
+	Path                   string
+	ReferenceDiscriminator string
+	AbsentWhenPath         string
+	AbsentWhenValue        bool
+	AbsentWhenMissingPath  string
+	OmitNumericZero        bool
+	OmitEmptyString        bool
+	DefaultBoolFalse       bool
+	// ZeroDefault is the JSON literal an absent or zero value reads as.
+	ZeroDefault          string
+	InvertBool           bool
+	Slug                 bool
+	MapEntriesKeyField   string
+	MapEntriesValueField string
+	ItemField            string
+	Map                  map[string]string
+	Default              string
+	Absent               string
+	NestedMaps           []PublicNestedMap
+}
+
+// PublicNestedMap translates the mapped strings at Path inside a member's
+// value. "*" is each array item and "{}" each object value.
+type PublicNestedMap struct {
+	Path    []string
+	Map     map[string]string
+	Default string
+}
+
+type missingValue struct{}
+
+// publicAt is the value at a dotted path: nil for an explicit null, and
+// missingValue{} when a segment is absent.
+func publicAt(data any, path string) any {
+	current := data
+	for _, part := range strings.Split(path, ".") {
+		object, ok := current.(map[string]any)
+		if !ok {
+			return missingValue{}
+		}
+		next, exists := object[part]
+		if !exists {
+			return missingValue{}
+		}
+		current = next
+	}
+	return current
+}
+
+func publicAbsent(value any) bool {
+	_, missing := value.(missingValue)
+	return missing || value == nil
+}
+
+func publicNumber(value any) (float64, bool) {
+	switch number := value.(type) {
+	case json.Number:
+		parsed, err := strconv.ParseFloat(string(number), 64)
+		return parsed, err == nil
+	case float64:
+		return number, true
+	case float32:
+		return float64(number), true
+	case int:
+		return float64(number), true
+	case int32:
+		return float64(number), true
+	case int64:
+		return float64(number), true
+	case uint32:
+		return float64(number), true
+	case uint64:
+		return float64(number), true
+	case string:
+		parsed, err := strconv.ParseFloat(number, 64)
+		return parsed, err == nil
+	}
+	return 0, false
+}
+
+func publicIsZero(value any) bool {
+	number, ok := publicNumber(value)
+	return ok && number == 0
+}
+
+func publicMapNested(value any, path []string, mapping map[string]string, fallback string) any {
+	if len(path) == 0 {
+		text, ok := value.(string)
+		if !ok {
+			return value
+		}
+		if mapped, ok := mapping[text]; ok {
+			return mapped
+		}
+		if fallback != "" {
+			return fallback
+		}
+		return value
+	}
+	segment, rest := path[0], path[1:]
+	switch segment {
+	case "*":
+		items, ok := value.([]any)
+		if !ok {
+			return value
+		}
+		out := make([]any, len(items))
+		for i, item := range items {
+			out[i] = publicMapNested(item, rest, mapping, fallback)
+		}
+		return out
+	case "{}":
+		object, ok := value.(map[string]any)
+		if !ok {
+			return value
+		}
+		out := make(map[string]any, len(object))
+		for key, item := range object {
+			out[key] = publicMapNested(item, rest, mapping, fallback)
+		}
+		return out
+	default:
+		object, ok := value.(map[string]any)
+		if !ok {
+			return value
+		}
+		nested, exists := object[segment]
+		if !exists {
+			return value
+		}
+		out := CloneMap(object)
+		out[segment] = publicMapNested(nested, rest, mapping, fallback)
+		return out
+	}
+}
+
+func (c PublicColumn) present(raw any) any {
+	presented := CloneJSONValue(raw)
+	if c.InvertBool {
+		flag, _ := raw.(bool)
+		presented = !flag
+	}
+	if text, ok := raw.(string); ok && c.Slug {
+		presented = strings.ReplaceAll(strings.ToLower(text), " ", "-")
+	}
+	if c.MapEntriesKeyField != "" {
+		entries := map[string]any{}
+		for key, value := range StringMapEntries(raw, c.MapEntriesKeyField, c.MapEntriesValueField) {
+			entries[key] = value
+		}
+		presented = entries
+	}
+	if c.ItemField != "" {
+		items := []any{}
+		for _, item := range StringItems(raw, c.ItemField) {
+			items = append(items, item)
+		}
+		presented = items
+	}
+	if text, ok := raw.(string); ok && len(c.Map) > 0 {
+		if mapped, ok := c.Map[text]; ok {
+			presented = mapped
+		} else if c.Default != "" {
+			presented = c.Default
+		}
+	}
+	for _, nested := range c.NestedMaps {
+		presented = publicMapNested(presented, nested.Path, nested.Map, nested.Default)
+	}
+	return presented
+}
+
+// ProjectColumn reads one public member's JSON value from a wire snapshot, or
+// nil when it has no value.
+func ProjectColumn(data map[string]any, c PublicColumn) any {
+	if c.ReferenceDiscriminator != "" {
+		id, kind := publicAt(data, c.Path), publicAt(data, c.ReferenceDiscriminator)
+		if _, missing := id.(missingValue); missing {
+			return nil
+		}
+		if _, missing := kind.(missingValue); missing {
+			return nil
+		}
+		return map[string]any{"id": id, "type": kind}
+	}
+	if c.AbsentWhenMissingPath != "" && publicAbsent(publicAt(data, c.AbsentWhenMissingPath)) {
+		return nil
+	}
+	if c.AbsentWhenPath != "" {
+		state, _ := publicAt(data, c.AbsentWhenPath).(bool)
+		if state == c.AbsentWhenValue {
+			return nil
+		}
+	}
+	found := publicAt(data, c.Path)
+	if c.ZeroDefault != "" && (publicAbsent(found) || publicIsZero(found)) {
+		decoder := json.NewDecoder(strings.NewReader(c.ZeroDefault))
+		decoder.UseNumber()
+		var value any
+		if decoder.Decode(&value) != nil {
+			return nil
+		}
+		return value
+	}
+	if !publicAbsent(found) {
+		if c.OmitNumericZero && publicIsZero(found) {
+			return nil
+		}
+		presented := c.present(found)
+		if text, ok := presented.(string); ok && c.OmitEmptyString && text == "" {
+			return nil
+		}
+		return presented
+	}
+	if c.DefaultBoolFalse {
+		return c.present(false)
+	}
+	if c.Absent != "" {
+		return c.Absent
+	}
+	return nil
+}
+
+// PublicJSON writes values as an indented JSON object with its keys in the
+// order given, the public data's order, which a Go map can't keep.
+func PublicJSON(keys []string, values map[string]any) (string, error) {
+	var out strings.Builder
+	out.WriteString("{")
+	for i, key := range keys {
+		if i > 0 {
+			out.WriteString(",")
+		}
+		name, err := json.Marshal(key)
+		if err != nil {
+			return "", err
+		}
+		value, err := json.MarshalIndent(values[key], "  ", "  ")
+		if err != nil {
+			return "", err
+		}
+		out.WriteString("\n  ")
+		out.Write(name)
+		out.WriteString(": ")
+		out.Write(value)
+	}
+	if len(keys) > 0 {
+		out.WriteString("\n")
+	}
+	out.WriteString("}")
+	return out.String(), nil
+}

@@ -32,10 +32,19 @@ const userAgentTemplate = "lightning-go/{version} (go/{lang_version}; {os}/{arch
 
 const modulePath = "github.com/lightning-ai/sdk/go"
 
-var clientVersion = packageVersion()
+// clientVersion is what the build info gives, until the root package calls
+// ClientVersion as it initializes, before any request.
+var clientVersion = packageVersion("")
 
-// ClientVersion is the version read from the module's build info.
-func ClientVersion() string { return clientVersion }
+// ClientVersion is the version read from the module's build info or, for a
+// build from source that records no commit, from archival: the root package's
+// .git_archival.txt, which git archive fills in for a source archive. It is
+// also the version the user agent reports from then on.
+func ClientVersion(archival string) string {
+	clientVersion = packageVersion(archival)
+	clientID = strings.Fields(UserAgent("") + " ")[0]
+	return clientVersion
+}
 
 var (
 	// clientID is the product token, repeated in X-Lightning-Client.
@@ -72,24 +81,28 @@ func ApplyClientHeaders(headers http.Header, component string) {
 // commit, such as a test binary.
 const devVersion = "0.0.0-dev"
 
-func packageVersion() string {
+func packageVersion(archival string) string {
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
 		return devVersion
 	}
-	return buildVersion(info)
+	return buildVersion(info, archival)
 }
 
 // buildVersion is the version the build info gives this module: the release
 // its module version was tagged from, or, for any other build,
-// 0.0.0-dev+<commit> where the build records the commit and 0.0.0-dev where it
-// doesn't.
-func buildVersion(info *debug.BuildInfo) string {
+// 0.0.0-dev+<commit> where the build records the commit. A build from source
+// with no module version, (devel) or a local replacement, that records no
+// commit takes the version archival gives.
+func buildVersion(info *debug.BuildInfo, archival string) string {
 	if info.Main.Path == modulePath {
 		if version := moduleVersion(info.Main.Version); version != devVersion {
 			return version
 		}
-		return checkoutVersion(info.Settings)
+		if version := checkoutVersion(info.Settings); version != devVersion || !fromSource(info.Main.Version) {
+			return version
+		}
+		return archivalVersion(archival)
 	}
 	for _, dependency := range info.Deps {
 		if dependency.Path != modulePath {
@@ -97,9 +110,48 @@ func buildVersion(info *debug.BuildInfo) string {
 		}
 		// A replacement by a local directory has no version.
 		if dependency.Replace != nil {
+			if fromSource(dependency.Replace.Version) {
+				return archivalVersion(archival)
+			}
 			return moduleVersion(dependency.Replace.Version)
 		}
 		return moduleVersion(dependency.Version)
+	}
+	return devVersion
+}
+
+// fromSource reports whether a module version is the go command's for a module
+// built from a directory rather than downloaded.
+func fromSource(version string) bool {
+	return version == "" || version == "(devel)"
+}
+
+var (
+	// releaseTag is a release's tag, v and the version the release writes into
+	// package manifests: X.Y.Z, X.Y.Z-rc.N or X.Y.Z.postN. A describe-name with
+	// commits after the tag (…-N-g<commit>) doesn't match.
+	releaseTag = regexp.MustCompile(`^v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-rc\.(?:0|[1-9][0-9]*)|\.post(?:0|[1-9][0-9]*))?)$`)
+	commitHash = regexp.MustCompile(`^[0-9a-f]{40}$`)
+)
+
+// archivalVersion is the version a .git_archival.txt gives, once git archive
+// has filled it in: the release its describe-name tags, or else
+// 0.0.0-dev+<commit> from its node. Left unfilled, it holds $Format:…$
+// placeholders, which give devVersion.
+func archivalVersion(content string) string {
+	fields := map[string]string{}
+	for _, line := range strings.Split(content, "\n") {
+		if key, value, ok := strings.Cut(line, ":"); ok {
+			if _, seen := fields[key]; !seen {
+				fields[key] = strings.TrimSpace(value)
+			}
+		}
+	}
+	if m := releaseTag.FindStringSubmatch(fields["describe-name"]); m != nil {
+		return m[1]
+	}
+	if node := fields["node"]; commitHash.MatchString(node) {
+		return devVersion + "+" + node[:12]
 	}
 	return devVersion
 }

@@ -31,6 +31,7 @@ import {
 } from "./values.js";
 import {
   loadConfig,
+  projectColumn,
   Transport,
   findOne,
   floatFromWire,
@@ -90,7 +91,7 @@ export interface SnapshotWaitOptions {
 }
 
 /**
- * A Snapshot.
+ * A Snapshot captures a Sandbox's filesystem, so that a new Sandbox can start from it.
  *
  * A Snapshot holds a local snapshot of remote state. Getters use that snapshot;
  * methods documented as live refresh automatically.
@@ -252,30 +253,84 @@ export class Snapshot {
   }
 
   /**
-   * A curated summary of this Snapshot.
+   * This Snapshot's public data, read from its local snapshot without a request.
    *
-   * The declared summary rather than every field, so output stays readable and stable;
-   * individual members remain available directly.
+   * Every public member: each field that is neither hidden nor sensitive, each
+   * projection that isn't deprecated, each mapped and computed member and each
+   * predicate, in the order the CLI's --help lists them, keyed by its snake_case
+   * name and null when it has no value. Values
+   * are what JSON holds and what `lightning ... -o json` prints: enums and mapped
+   * members as their strings, times as the RFC 3339 text the API sent, and a
+   * reference as its id, or `{id, type}` when its kind varies. The members
+   * themselves stay available as properties.
    */
   toDict(): Record<string, unknown> {
     return {
-      id: this.id,
-      status: this.status,
-      runtime: this.runtime,
-      sizeBytes: this.sizeBytes,
-      sourceSandboxName: this.sourceSandboxName,
+      id: projectColumn(this.data, { path: "id" }),
+      status: projectColumn(this.data, { path: "status" }),
+      size_bytes: projectColumn(this.data, { path: "size_bytes" }),
+      created_at: projectColumn(this.data, { path: "created_at" }),
+      runtime: projectColumn(this.data, { path: "runtime" }),
+      source_sandbox_name: projectColumn(this.data, {
+        path: "source_sandbox_name",
+      }),
+      auto: projectColumn(this.data, {
+        path: "source_sandbox_persistent",
+        defaultBoolFalse: true,
+      }),
+      excludes: projectColumn(this.data, { path: "tar_excludes" }),
+      expires_at: projectColumn(this.data, { path: "expires_at" }),
+      failure_reason: projectColumn(this.data, { path: "failure_reason" }),
+      filesystem_size_bytes: projectColumn(this.data, {
+        path: "filesystem_size_bytes",
+      }),
+      includes_memory: projectColumn(this.data, { path: "includes_memory" }),
+      memory_size_bytes: projectColumn(this.data, {
+        path: "memory_size_bytes",
+      }),
+      organization_id: projectColumn(this.data, { path: "organization_id" }),
+      project_id: projectColumn(this.data, { path: "project_id" }),
+      rootfs_digest: projectColumn(this.data, { path: "rootfs_digest" }),
+      runtime_image: projectColumn(this.data, { path: "runtime_image" }),
+      source_sandbox_id: projectColumn(this.data, {
+        path: "source_sandbox_id",
+      }),
+      source_sandbox_instance_type: projectColumn(this.data, {
+        path: "source_sandbox_instance_type",
+      }),
+      source_sandbox_memory_compatible: projectColumn(this.data, {
+        path: "source_sandbox_memory_compatible",
+      }),
+      source_sandbox_network_policy: projectColumn(this.data, {
+        path: "source_sandbox_network_policy",
+        nestedMaps: [
+          [
+            ["mode"],
+            {
+              "allow-all": "allow-all",
+              "default-deny": "default-deny",
+              "deny-all": "deny-all",
+            },
+            "allow-all",
+          ],
+        ],
+      }),
+      source_sandbox_purpose: projectColumn(this.data, {
+        path: "source_sandbox_purpose",
+      }),
+      updated_at: projectColumn(this.data, { path: "updated_at" }),
     };
   }
 
-  /** The summary as indented JSON, with sorted keys so output is deterministic. */
-  toJSON(): string {
-    const dict = this.toDict();
-    const sorted = Object.fromEntries(
-      Object.entries(dict).sort(([a], [b]) => a.localeCompare(b)),
-    );
-    return JSON.stringify(sorted, null, 2);
+  /** The public data from toDict, which is what `JSON.stringify` serializes this Snapshot as. */
+  toJSON(): Record<string, unknown> {
+    return this.toDict();
   }
 
+  /** The public data as JSON text, indented by `indent` spaces (2 by default), as Python's json() returns it. */
+  json(indent: number = 2): string {
+    return JSON.stringify(this.toJSON(), null, indent);
+  }
   /** Resolve an existing Snapshot by id. */
   static async get(params: GetSnapshotParams): Promise<Snapshot> {
     const svc = Snapshot.client();

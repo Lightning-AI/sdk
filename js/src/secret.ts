@@ -23,6 +23,7 @@ import type { Teamspace } from "./teamspace.js";
 import { SecretServiceClient } from "./secret-service.js";
 import {
   loadConfig,
+  projectColumn,
   Transport,
   findOne,
   floatFromWire,
@@ -161,7 +162,7 @@ export interface ListSecretParams {
 export interface ListSecretParams {}
 
 /**
- * A Secret.
+ * A Secret is a named value, such as an API token, kept in a teamspace or your account and given to its Studios and jobs as an environment variable.
  *
  * A Secret holds a local snapshot of remote state. Getters use that snapshot;
  * methods documented as live refresh automatically.
@@ -270,30 +271,61 @@ export class Secret {
   }
 
   /**
-   * A curated summary of this Secret.
+   * This Secret's public data, read from its local snapshot without a request.
    *
-   * The declared summary rather than every field, so output stays readable and stable;
-   * individual members remain available directly.
+   * Every public member: each field that is neither hidden nor sensitive, each
+   * projection that isn't deprecated, each mapped and computed member and each
+   * predicate, in the order the CLI's --help lists them, keyed by its snake_case
+   * name and null when it has no value. Values
+   * are what JSON holds and what `lightning ... -o json` prints: enums and mapped
+   * members as their strings, times as the RFC 3339 text the API sent, and a
+   * reference as its id, or `{id, type}` when its kind varies. The members
+   * themselves stay available as properties.
    */
   toDict(): Record<string, unknown> {
     return {
-      id: this.id,
-      name: this.name,
-      type: this.type,
-      createdAt: this.createdAt,
-      updatedAt: this.updatedAt,
+      id: projectColumn(this.data, { path: "id" }),
+      name: projectColumn(this.data, { path: "name" }),
+      created_at: projectColumn(this.data, { path: "created_at" }),
+      updated_at: projectColumn(this.data, { path: "updated_at" }),
+      type: projectColumn(this.data, {
+        path: "type",
+        map: {
+          SECRET_TYPE_ACCESS_CREDENTIALS: "access_credentials",
+          SECRET_TYPE_DOCKER_REGISTRY: "docker_registry",
+          SECRET_TYPE_GCP_CREDENTIALS: "gcp_credentials",
+          SECRET_TYPE_HF_TOKEN: "hf_token",
+          SECRET_TYPE_R2_CREDENTIALS: "r2_credentials",
+          SECRET_TYPE_SNOWFLAKE_CREDENTIALS: "snowflake_credentials",
+          SECRET_TYPE_SSH_PRIVATE_KEY: "ssh_private_key",
+          SECRET_TYPE_UNSPECIFIED: "generic",
+          access_credentials: "access_credentials",
+          docker_registry: "docker_registry",
+          gcp_credentials: "gcp_credentials",
+          generic: "generic",
+          hf_token: "hf_token",
+          r2_credentials: "r2_credentials",
+          snowflake_credentials: "snowflake_credentials",
+          ssh_private_key: "ssh_private_key",
+        },
+      }),
+      cluster_id: projectColumn(this.data, { path: "cluster_id" }),
+      org_id: projectColumn(this.data, { path: "org_id" }),
+      platform_managed: projectColumn(this.data, { path: "platform_managed" }),
+      project_id: projectColumn(this.data, { path: "project_id" }),
+      user_id: projectColumn(this.data, { path: "user_id" }),
     };
   }
 
-  /** The summary as indented JSON, with sorted keys so output is deterministic. */
-  toJSON(): string {
-    const dict = this.toDict();
-    const sorted = Object.fromEntries(
-      Object.entries(dict).sort(([a], [b]) => a.localeCompare(b)),
-    );
-    return JSON.stringify(sorted, null, 2);
+  /** The public data from toDict, which is what `JSON.stringify` serializes this Secret as. */
+  toJSON(): Record<string, unknown> {
+    return this.toDict();
   }
 
+  /** The public data as JSON text, indented by `indent` spaces (2 by default), as Python's json() returns it. */
+  json(indent: number = 2): string {
+    return JSON.stringify(this.toJSON(), null, indent);
+  }
   /**
    * Create a new Secret.
    */

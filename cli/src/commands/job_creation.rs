@@ -16,12 +16,11 @@
 //
 //! job-creation commands composed from ordinary resource operations.
 
-use clap::Args;
-
 use crate::runtime::config::Config;
 use crate::runtime::errors::Result;
 use crate::runtime::output::OutputFormat;
 use crate::runtime::transport::Transport;
+use clap::Args;
 
 fn mapped_to_wire(value: &str, mapping: &[(&str, &str)]) -> String {
     mapping
@@ -1424,9 +1423,18 @@ pub async fn run_run(a: JobCreationRunArgs, format: OutputFormat) -> Result<()> 
     let _ = &created;
     crate::runtime::output::print_resource(
         format,
-        crate::commands::job::COLUMNS,
-        crate::commands::job::SUMMARY,
-        &crate::commands::job::computed(&cfg, &created),
+        &crate::commands::job::SURFACE,
+        &(if crate::runtime::output::prints_summary(format) {
+            crate::commands::job::row(
+                &tr,
+                &cfg,
+                &created,
+                format == crate::runtime::output::OutputFormat::Wide,
+            )
+            .await?
+        } else {
+            crate::commands::job::computed(&cfg, &created)
+        }),
         &created,
     );
     Ok(())

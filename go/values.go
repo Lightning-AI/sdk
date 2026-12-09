@@ -970,13 +970,14 @@ type MountTarget struct {
 }
 
 // NetworkPolicy is a typed nested API value.
-// NetworkPolicy controls outbound network access for a sandbox.
+// NetworkPolicy controls outbound network access for a CPU (gVisor) sandbox.
+// Restricting policies are rejected on GPU and InfiniBand (VM-backed) sandboxes.
 type NetworkPolicy struct {
 	// The network access policy mode. - "allow-all": permit all outbound traffic. - "deny-all": block all outbound traffic. - "custom": specify explicit allow/deny rules via the fields below. - "default-allow": allow all traffic except for explicit deny rules. - "default-deny": deny all traffic except for explicit allow rules.
 	Mode NetworkPolicyMode `json:"mode,omitempty"`
-	// List of domain names the sandbox is allowed to connect to. Only applies when mode is "custom". Supports wildcard patterns (e.g., "*.example.com" matches all subdomains).
+	// Not supported: non-empty values are rejected by the API. List the destinations' IP ranges in allowed_cidrs instead.
 	AllowedDomains []string `json:"allowed_domains,omitempty"`
-	// List of IP address ranges (in CIDR notation) the sandbox is allowed to connect to. Traffic to these addresses bypasses domain-based restrictions.
+	// List of IPv4 address ranges (in CIDR notation) the sandbox is allowed to connect to.
 	AllowedCidrs []string `json:"allowed_cidrs,omitempty"`
 	// List of IP address ranges (in CIDR notation) the sandbox is blocked from connecting to. These rules take precedence over all allowed rules.
 	DeniedCidrs []string `json:"denied_cidrs,omitempty"`

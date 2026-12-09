@@ -25,11 +25,15 @@ use crate::runtime::output::{at_path, print_list, print_resource, Column, Output
 use crate::runtime::paging::paginate;
 use crate::runtime::transport::Transport;
 
-/// Members shown in the human table, in declaration order.
+/// Members shown in the human table and CSV, in declaration order.
 ///
-/// JSON output is not limited to these: it carries every column plus the computed
-/// members, because it is the machine contract.
-pub const SUMMARY: &[&str] = &["name"];
+/// JSON, YAML and a template are not limited to these: they carry the public data in
+/// PUBLIC, because they are the machine contract.
+/// `-o wide` shows the wide members after them, in their order.
+pub const SUMMARY: crate::runtime::output::Summary = crate::runtime::output::Summary {
+    table: &["name"],
+    wide: &[],
+};
 
 /// Every column, in declaration order.
 ///
@@ -81,6 +85,32 @@ pub const COLUMNS: &[Column] = &[
     },
 ];
 
+/// The public data JSON, YAML and a template carry, in order: the same members
+/// every SDK's dict() returns. Hidden, sensitive and deprecated members, and
+/// members that need a request, are not in it.
+pub const PUBLIC: &[crate::runtime::output::Public] = &[
+    crate::runtime::output::Public {
+        key: "name",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+];
+
+/// How this resource prints, and how JSON and YAML key it.
+pub const SURFACE: crate::runtime::output::Surface = crate::runtime::output::Surface {
+    columns: COLUMNS,
+    summary: SUMMARY,
+    public: PUBLIC,
+    key: crate::runtime::output::Key {
+        name: "name",
+        id: "id",
+        scope: "",
+    },
+};
+
 #[derive(Args, Debug)]
 pub struct UserArgs {
     #[command(subcommand)]
@@ -91,14 +121,19 @@ pub struct UserArgs {
 pub enum UserCommand {
     /// Show a user
     #[command(hide = true)]
+    #[command(after_long_help = crate::runtime::output::fields_help(&["name", "id"], &[], &[], &[]))]
     FromId(FromIdUserArgs),
     /// Show a user
+    #[command(after_long_help = crate::runtime::output::fields_help(&["name", "id"], &[], &[], &[]))]
     Get(GetUserArgs),
     /// Organizations this user belongs to
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "default_cloud_account", "id", "is_personal"], &[], &[], &[]))]
     Organizations(UserOrganizationsArgs),
     /// Secret metadata belonging to this user
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     Secrets(UserSecretsArgs),
     /// Teamspaces owned by this user
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "avatar_version", "default_cloud_account", "id", "owner", "start_studios_on_interruptible"], &[], &[], &[]))]
     Teamspaces(UserTeamspacesArgs),
     /// Create a Teamspace in the authenticated user's personal organization
     CreateTeamspace(crate::commands::user_operations::UserOperationsCreateTeamspaceArgs),
@@ -150,7 +185,7 @@ pub async fn run(args: UserArgs, format: OutputFormat) -> Result<()> {
             let _ = &parent;
             let handle = a.id.as_str();
             let found = resolve_identity_from_id(&tr, &parent, handle).await?;
-            print_resource(format, COLUMNS, SUMMARY, &[], &found);
+            print_resource(format, &SURFACE, &[], &found);
             Ok(())
         }
         UserCommand::Get(a) => {
@@ -180,7 +215,7 @@ pub async fn run(args: UserArgs, format: OutputFormat) -> Result<()> {
                     resolve(&tr, &svc, &parent, &name).await?
                 }
             };
-            print_resource(format, COLUMNS, SUMMARY, &[], &found);
+            print_resource(format, &SURFACE, &[], &found);
             Ok(())
         }
         UserCommand::Organizations(a) => {
@@ -232,8 +267,7 @@ pub async fn run(args: UserArgs, format: OutputFormat) -> Result<()> {
             .await?;
             print_list(
                 format,
-                crate::commands::organization::COLUMNS,
-                crate::commands::organization::SUMMARY,
+                &crate::commands::organization::SURFACE,
                 &items
                     .iter()
                     // Computed members belong to the target's module; not reached across
@@ -293,8 +327,7 @@ pub async fn run(args: UserArgs, format: OutputFormat) -> Result<()> {
             .await?;
             print_list(
                 format,
-                crate::commands::secret::COLUMNS,
-                crate::commands::secret::SUMMARY,
+                &crate::commands::secret::SURFACE,
                 &items
                     .iter()
                     // Computed members belong to the target's module; not reached across
@@ -406,8 +439,7 @@ pub async fn run(args: UserArgs, format: OutputFormat) -> Result<()> {
             }
             print_list(
                 format,
-                crate::commands::teamspace::COLUMNS,
-                crate::commands::teamspace::SUMMARY,
+                &crate::commands::teamspace::SURFACE,
                 &items
                     .iter()
                     // Computed members belong to the target's module; not reached across

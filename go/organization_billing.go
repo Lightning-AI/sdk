@@ -479,6 +479,7 @@ func (c *organizationBilling) GetActivity(ctx context.Context, options ...Organi
 	var teamspaces []*Teamspace = o.Teamspaces
 	var filters *BillingActivityFilters = o.Filters
 	var cursor *BillingActivityCursor = o.Cursor
+	_ = teamspace
 	if teamspace != nil && teamspaces != nil {
 		return BillingActivity{}, &Error{Class: "InvalidArgumentError", Message: "Provide at most one of 'teamspace' or 'teamspaces'."}
 	}
@@ -524,12 +525,15 @@ func (c *organizationBilling) GetActivity(ctx context.Context, options ...Organi
 	}
 	recipeReference11 := teamspace
 	if recipeReference11 != nil {
-		if recipeReference11.ID() == "" {
+		if recipeReference11.ID() == "" && recipeReference11.Name() != "" {
 			resolved, err := GetTeamspace(ctx, recipeReference11.Name(), TeamspaceOptions{OwnerRef: c.resource})
 			if err != nil {
 				return BillingActivity{}, err
 			}
 			recipeReference11 = resolved
+		}
+		if recipeReference11.ID() == "" {
+			return BillingActivity{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("teamspace: Teamspace %q has no ID; pass one from GetTeamspace", recipeReference11.Name())}
 		}
 		if recipeReference11Owner, recipeReference11Kind := runtime.String(recipeReference11.data, "owner_id"), runtime.String(recipeReference11.data, "owner_type"); recipeReference11Kind == "organization" && recipeReference11Owner != c.resource.ID() {
 			return BillingActivity{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("Teamspace '%s' belongs to %s '%s', not '%s'.", recipeReference11.Name(), recipeReference11Kind, recipeReference11Owner, c.resource.Name())}
@@ -543,12 +547,15 @@ func (c *organizationBilling) GetActivity(ctx context.Context, options ...Organi
 	if teamspaces != nil {
 		recipeReference13 = make([]string, 0, len(teamspaces))
 		for _, recipeReference13Item := range teamspaces {
-			if recipeReference13Item.ID() == "" {
+			if recipeReference13Item.ID() == "" && recipeReference13Item.Name() != "" {
 				resolved, err := GetTeamspace(ctx, recipeReference13Item.Name(), TeamspaceOptions{OwnerRef: c.resource})
 				if err != nil {
 					return BillingActivity{}, err
 				}
 				recipeReference13Item = resolved
+			}
+			if recipeReference13Item.ID() == "" {
+				return BillingActivity{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("teamspaces: Teamspace %q has no ID; pass one from GetTeamspace", recipeReference13Item.Name())}
 			}
 			if recipeReference13ItemOwner, recipeReference13ItemKind := runtime.String(recipeReference13Item.data, "owner_id"), runtime.String(recipeReference13Item.data, "owner_type"); recipeReference13ItemKind == "organization" && recipeReference13ItemOwner != c.resource.ID() {
 				return BillingActivity{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("Teamspace '%s' belongs to %s '%s', not '%s'.", recipeReference13Item.Name(), recipeReference13ItemKind, recipeReference13ItemOwner, c.resource.Name())}
@@ -680,12 +687,15 @@ func (c *organizationBilling) GetActivityFilterResourceNames(ctx context.Context
 	var pageToken *string = o.PageToken
 	recipeReference1 := teamspace
 	if recipeReference1 != nil {
-		if recipeReference1.ID() == "" {
+		if recipeReference1.ID() == "" && recipeReference1.Name() != "" {
 			resolved, err := GetTeamspace(ctx, recipeReference1.Name(), TeamspaceOptions{OwnerRef: c.resource})
 			if err != nil {
 				return BillingActivityResourceNames{}, err
 			}
 			recipeReference1 = resolved
+		}
+		if recipeReference1.ID() == "" {
+			return BillingActivityResourceNames{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("teamspace: Teamspace %q has no ID; pass one from GetTeamspace", recipeReference1.Name())}
 		}
 		if recipeReference1Owner, recipeReference1Kind := runtime.String(recipeReference1.data, "owner_id"), runtime.String(recipeReference1.data, "owner_type"); recipeReference1Kind == "organization" && recipeReference1Owner != c.resource.ID() {
 			return BillingActivityResourceNames{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("Teamspace '%s' belongs to %s '%s', not '%s'.", recipeReference1.Name(), recipeReference1Kind, recipeReference1Owner, c.resource.Name())}
@@ -734,12 +744,15 @@ func (c *organizationBilling) GetActivityFilterValues(ctx context.Context, optio
 	var teamspace *Teamspace = o.Teamspace
 	recipeReference1 := teamspace
 	if recipeReference1 != nil {
-		if recipeReference1.ID() == "" {
+		if recipeReference1.ID() == "" && recipeReference1.Name() != "" {
 			resolved, err := GetTeamspace(ctx, recipeReference1.Name(), TeamspaceOptions{OwnerRef: c.resource})
 			if err != nil {
 				return BillingActivityFilterValues{}, err
 			}
 			recipeReference1 = resolved
+		}
+		if recipeReference1.ID() == "" {
+			return BillingActivityFilterValues{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("teamspace: Teamspace %q has no ID; pass one from GetTeamspace", recipeReference1.Name())}
 		}
 		if recipeReference1Owner, recipeReference1Kind := runtime.String(recipeReference1.data, "owner_id"), runtime.String(recipeReference1.data, "owner_type"); recipeReference1Kind == "organization" && recipeReference1Owner != c.resource.ID() {
 			return BillingActivityFilterValues{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("Teamspace '%s' belongs to %s '%s', not '%s'.", recipeReference1.Name(), recipeReference1Kind, recipeReference1Owner, c.resource.Name())}
@@ -785,6 +798,7 @@ func (c *organizationBilling) GetActivityGroupDailyTotals(ctx context.Context, g
 	var teamspace *Teamspace = o.Teamspace
 	var teamspaces []*Teamspace = o.Teamspaces
 	var filters *BillingActivityFilters = o.Filters
+	_ = teamspace
 	if teamspace != nil && teamspaces != nil {
 		return BillingActivityGroupDailyTotals{}, &Error{Class: "InvalidArgumentError", Message: "Provide at most one of 'teamspace' or 'teamspaces'."}
 	}
@@ -826,12 +840,15 @@ func (c *organizationBilling) GetActivityGroupDailyTotals(ctx context.Context, g
 	}
 	recipeReference10 := teamspace
 	if recipeReference10 != nil {
-		if recipeReference10.ID() == "" {
+		if recipeReference10.ID() == "" && recipeReference10.Name() != "" {
 			resolved, err := GetTeamspace(ctx, recipeReference10.Name(), TeamspaceOptions{OwnerRef: c.resource})
 			if err != nil {
 				return BillingActivityGroupDailyTotals{}, err
 			}
 			recipeReference10 = resolved
+		}
+		if recipeReference10.ID() == "" {
+			return BillingActivityGroupDailyTotals{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("teamspace: Teamspace %q has no ID; pass one from GetTeamspace", recipeReference10.Name())}
 		}
 		if recipeReference10Owner, recipeReference10Kind := runtime.String(recipeReference10.data, "owner_id"), runtime.String(recipeReference10.data, "owner_type"); recipeReference10Kind == "organization" && recipeReference10Owner != c.resource.ID() {
 			return BillingActivityGroupDailyTotals{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("Teamspace '%s' belongs to %s '%s', not '%s'.", recipeReference10.Name(), recipeReference10Kind, recipeReference10Owner, c.resource.Name())}
@@ -845,12 +862,15 @@ func (c *organizationBilling) GetActivityGroupDailyTotals(ctx context.Context, g
 	if teamspaces != nil {
 		recipeReference12 = make([]string, 0, len(teamspaces))
 		for _, recipeReference12Item := range teamspaces {
-			if recipeReference12Item.ID() == "" {
+			if recipeReference12Item.ID() == "" && recipeReference12Item.Name() != "" {
 				resolved, err := GetTeamspace(ctx, recipeReference12Item.Name(), TeamspaceOptions{OwnerRef: c.resource})
 				if err != nil {
 					return BillingActivityGroupDailyTotals{}, err
 				}
 				recipeReference12Item = resolved
+			}
+			if recipeReference12Item.ID() == "" {
+				return BillingActivityGroupDailyTotals{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("teamspaces: Teamspace %q has no ID; pass one from GetTeamspace", recipeReference12Item.Name())}
 			}
 			if recipeReference12ItemOwner, recipeReference12ItemKind := runtime.String(recipeReference12Item.data, "owner_id"), runtime.String(recipeReference12Item.data, "owner_type"); recipeReference12ItemKind == "organization" && recipeReference12ItemOwner != c.resource.ID() {
 				return BillingActivityGroupDailyTotals{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("Teamspace '%s' belongs to %s '%s', not '%s'.", recipeReference12Item.Name(), recipeReference12ItemKind, recipeReference12ItemOwner, c.resource.Name())}
@@ -959,6 +979,7 @@ func (c *organizationBilling) GetActivityGroupTotals(ctx context.Context, groupB
 	var teamspace *Teamspace = o.Teamspace
 	var teamspaces []*Teamspace = o.Teamspaces
 	var filters *BillingActivityFilters = o.Filters
+	_ = teamspace
 	if teamspace != nil && teamspaces != nil {
 		return BillingActivityGroupTotals{}, &Error{Class: "InvalidArgumentError", Message: "Provide at most one of 'teamspace' or 'teamspaces'."}
 	}
@@ -1000,12 +1021,15 @@ func (c *organizationBilling) GetActivityGroupTotals(ctx context.Context, groupB
 	}
 	recipeReference10 := teamspace
 	if recipeReference10 != nil {
-		if recipeReference10.ID() == "" {
+		if recipeReference10.ID() == "" && recipeReference10.Name() != "" {
 			resolved, err := GetTeamspace(ctx, recipeReference10.Name(), TeamspaceOptions{OwnerRef: c.resource})
 			if err != nil {
 				return BillingActivityGroupTotals{}, err
 			}
 			recipeReference10 = resolved
+		}
+		if recipeReference10.ID() == "" {
+			return BillingActivityGroupTotals{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("teamspace: Teamspace %q has no ID; pass one from GetTeamspace", recipeReference10.Name())}
 		}
 		if recipeReference10Owner, recipeReference10Kind := runtime.String(recipeReference10.data, "owner_id"), runtime.String(recipeReference10.data, "owner_type"); recipeReference10Kind == "organization" && recipeReference10Owner != c.resource.ID() {
 			return BillingActivityGroupTotals{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("Teamspace '%s' belongs to %s '%s', not '%s'.", recipeReference10.Name(), recipeReference10Kind, recipeReference10Owner, c.resource.Name())}
@@ -1019,12 +1043,15 @@ func (c *organizationBilling) GetActivityGroupTotals(ctx context.Context, groupB
 	if teamspaces != nil {
 		recipeReference12 = make([]string, 0, len(teamspaces))
 		for _, recipeReference12Item := range teamspaces {
-			if recipeReference12Item.ID() == "" {
+			if recipeReference12Item.ID() == "" && recipeReference12Item.Name() != "" {
 				resolved, err := GetTeamspace(ctx, recipeReference12Item.Name(), TeamspaceOptions{OwnerRef: c.resource})
 				if err != nil {
 					return BillingActivityGroupTotals{}, err
 				}
 				recipeReference12Item = resolved
+			}
+			if recipeReference12Item.ID() == "" {
+				return BillingActivityGroupTotals{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("teamspaces: Teamspace %q has no ID; pass one from GetTeamspace", recipeReference12Item.Name())}
 			}
 			if recipeReference12ItemOwner, recipeReference12ItemKind := runtime.String(recipeReference12Item.data, "owner_id"), runtime.String(recipeReference12Item.data, "owner_type"); recipeReference12ItemKind == "organization" && recipeReference12ItemOwner != c.resource.ID() {
 				return BillingActivityGroupTotals{}, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("Teamspace '%s' belongs to %s '%s', not '%s'.", recipeReference12Item.Name(), recipeReference12ItemKind, recipeReference12ItemOwner, c.resource.Name())}

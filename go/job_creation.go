@@ -102,6 +102,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	if numMachines != nil && int64(*numMachines) < 1 {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "A job needs to run on at least one machine"}
 	}
+	_ = studio
 	if image != nil && studio != nil {
 		return nil, &Error{Class: "FailedPreconditionError", Message: "image and studio are mutually exclusive as both define the environment to run the job in"}
 	}
@@ -114,6 +115,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	if !(image != nil) && command == string("") {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "command is required when using a studio"}
 	}
+	_ = teamspace
 	if teamspace != nil && !(teamspace != nil) && teamspace != nil && func(value *Teamspace) string {
 		if value == nil {
 			return ""
@@ -122,41 +124,12 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	}(teamspace) == string("") {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "The teamspace passed has no name. Pass its name, or a Teamspace from Teamspace.from_id."}
 	}
+	_ = studio
 	if studio != nil && !(studio != nil) {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "The Studio passed has no name. Pass its name, or a Studio from Studio.from_id."}
 	}
-	var recipeValue3 string
-	var recipeValue3Present bool
-	if !recipeValue3Present {
-		if teamspace != nil {
-			recipeValue3 = func(value *Teamspace) string {
-				if value == nil {
-					return ""
-				}
-				return value.Name()
-			}(teamspace)
-			recipeValue3Present = true
-		}
-	}
-	if !recipeValue3Present {
-		recipeEnvironment1, recipeEnvironment1Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
-		if recipeEnvironment1Present {
-			recipeValue3 = recipeEnvironment1
-			recipeValue3Present = true
-		}
-	}
-	if !recipeValue3Present {
-		recipeConfig2, recipeConfig2Present := runtime.ConfigValue("teamspace.name")
-		if recipeConfig2Present {
-			recipeValue3 = recipeConfig2
-			recipeValue3Present = true
-		}
-	}
-	if !recipeValue3Present {
-		recipeValue3 = string("")
-		recipeValue3Present = true
-	}
 	var namedTeamspace *Teamspace
+	_ = teamspace
 	var recipeValue4 string
 	var recipeValue4Present bool
 	if !recipeValue4Present {
@@ -186,6 +159,37 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		return value.ID()
 	}(teamspace) != string("") {
 		var err error
+		var recipeValue3 string
+		var recipeValue3Present bool
+		if !recipeValue3Present {
+			if teamspace != nil {
+				recipeValue3 = func(value *Teamspace) string {
+					if value == nil {
+						return ""
+					}
+					return value.Name()
+				}(teamspace)
+				recipeValue3Present = true
+			}
+		}
+		if !recipeValue3Present {
+			recipeEnvironment1, recipeEnvironment1Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
+			if recipeEnvironment1Present {
+				recipeValue3 = recipeEnvironment1
+				recipeValue3Present = true
+			}
+		}
+		if !recipeValue3Present {
+			recipeConfig2, recipeConfig2Present := runtime.ConfigValue("teamspace.name")
+			if recipeConfig2Present {
+				recipeValue3 = recipeConfig2
+				recipeValue3Present = true
+			}
+		}
+		if !recipeValue3Present {
+			recipeValue3 = string("")
+			recipeValue3Present = true
+		}
 		namedTeamspace, err = GetTeamspace(ctx, recipeValue3, TeamspaceOptions{Owner: func() string {
 			if owner == nil {
 				return ""
@@ -196,40 +200,42 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 			return nil, err
 		}
 	}
-	var recipeValue7 string
-	var recipeValue7Present bool
-	if !recipeValue7Present {
-		if teamspace != nil {
-			recipeValue7 = func(value *Teamspace) string {
-				if value == nil {
-					return ""
-				}
-				return value.Name()
-			}(teamspace)
-			recipeValue7Present = true
-		}
-	}
-	if !recipeValue7Present {
-		recipeEnvironment5, recipeEnvironment5Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
-		if recipeEnvironment5Present {
-			recipeValue7 = recipeEnvironment5
-			recipeValue7Present = true
-		}
-	}
-	if !recipeValue7Present {
-		recipeConfig6, recipeConfig6Present := runtime.ConfigValue("teamspace.name")
-		if recipeConfig6Present {
-			recipeValue7 = recipeConfig6
-			recipeValue7Present = true
-		}
-	}
-	if !recipeValue7Present {
-		recipeValue7 = string("")
-		recipeValue7Present = true
-	}
 	var defaultTeamspace *Teamspace
+	_ = teamspace
+	_ = studio
 	if !(teamspace != nil) && !(studio != nil) {
 		var err error
+		var recipeValue7 string
+		var recipeValue7Present bool
+		if !recipeValue7Present {
+			if teamspace != nil {
+				recipeValue7 = func(value *Teamspace) string {
+					if value == nil {
+						return ""
+					}
+					return value.Name()
+				}(teamspace)
+				recipeValue7Present = true
+			}
+		}
+		if !recipeValue7Present {
+			recipeEnvironment5, recipeEnvironment5Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
+			if recipeEnvironment5Present {
+				recipeValue7 = recipeEnvironment5
+				recipeValue7Present = true
+			}
+		}
+		if !recipeValue7Present {
+			recipeConfig6, recipeConfig6Present := runtime.ConfigValue("teamspace.name")
+			if recipeConfig6Present {
+				recipeValue7 = recipeConfig6
+				recipeValue7Present = true
+			}
+		}
+		if !recipeValue7Present {
+			recipeValue7 = string("")
+			recipeValue7Present = true
+		}
 		defaultTeamspace, err = GetTeamspace(ctx, recipeValue7, TeamspaceOptions{Owner: func() string {
 			if owner == nil {
 				return ""
@@ -240,38 +246,9 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 			return nil, err
 		}
 	}
-	var recipeValue10 string
-	var recipeValue10Present bool
-	if !recipeValue10Present {
-		if teamspace != nil {
-			recipeValue10 = func(value *Teamspace) string {
-				if value == nil {
-					return ""
-				}
-				return value.Name()
-			}(teamspace)
-			recipeValue10Present = true
-		}
-	}
-	if !recipeValue10Present {
-		recipeEnvironment8, recipeEnvironment8Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
-		if recipeEnvironment8Present {
-			recipeValue10 = recipeEnvironment8
-			recipeValue10Present = true
-		}
-	}
-	if !recipeValue10Present {
-		recipeConfig9, recipeConfig9Present := runtime.ConfigValue("teamspace.name")
-		if recipeConfig9Present {
-			recipeValue10 = recipeConfig9
-			recipeValue10Present = true
-		}
-	}
-	if !recipeValue10Present {
-		recipeValue10 = string("")
-		recipeValue10Present = true
-	}
 	var defaultTeamspaceStudioName *Teamspace
+	_ = teamspace
+	_ = studio
 	var recipeValue11 string
 	var recipeValue11Present bool
 	if !recipeValue11Present {
@@ -296,6 +273,37 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		return value.ID()
 	}(studio) {
 		var err error
+		var recipeValue10 string
+		var recipeValue10Present bool
+		if !recipeValue10Present {
+			if teamspace != nil {
+				recipeValue10 = func(value *Teamspace) string {
+					if value == nil {
+						return ""
+					}
+					return value.Name()
+				}(teamspace)
+				recipeValue10Present = true
+			}
+		}
+		if !recipeValue10Present {
+			recipeEnvironment8, recipeEnvironment8Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
+			if recipeEnvironment8Present {
+				recipeValue10 = recipeEnvironment8
+				recipeValue10Present = true
+			}
+		}
+		if !recipeValue10Present {
+			recipeConfig9, recipeConfig9Present := runtime.ConfigValue("teamspace.name")
+			if recipeConfig9Present {
+				recipeValue10 = recipeConfig9
+				recipeValue10Present = true
+			}
+		}
+		if !recipeValue10Present {
+			recipeValue10 = string("")
+			recipeValue10Present = true
+		}
 		defaultTeamspaceStudioName, err = GetTeamspace(ctx, recipeValue10, TeamspaceOptions{Owner: func() string {
 			if owner == nil {
 				return ""
@@ -306,38 +314,9 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 			return nil, err
 		}
 	}
-	var recipeValue14 string
-	var recipeValue14Present bool
-	if !recipeValue14Present {
-		if teamspace != nil {
-			recipeValue14 = func(value *Teamspace) string {
-				if value == nil {
-					return ""
-				}
-				return value.Name()
-			}(teamspace)
-			recipeValue14Present = true
-		}
-	}
-	if !recipeValue14Present {
-		recipeEnvironment12, recipeEnvironment12Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
-		if recipeEnvironment12Present {
-			recipeValue14 = recipeEnvironment12
-			recipeValue14Present = true
-		}
-	}
-	if !recipeValue14Present {
-		recipeConfig13, recipeConfig13Present := runtime.ConfigValue("teamspace.name")
-		if recipeConfig13Present {
-			recipeValue14 = recipeConfig13
-			recipeValue14Present = true
-		}
-	}
-	if !recipeValue14Present {
-		recipeValue14 = string("")
-		recipeValue14Present = true
-	}
 	var defaultTeamspaceNameOnly *Teamspace
+	_ = teamspace
+	_ = studio
 	var recipeValue15 string
 	var recipeValue15Present bool
 	if !recipeValue15Present {
@@ -367,6 +346,37 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		return value.ID()
 	}(studio) {
 		var err error
+		var recipeValue14 string
+		var recipeValue14Present bool
+		if !recipeValue14Present {
+			if teamspace != nil {
+				recipeValue14 = func(value *Teamspace) string {
+					if value == nil {
+						return ""
+					}
+					return value.Name()
+				}(teamspace)
+				recipeValue14Present = true
+			}
+		}
+		if !recipeValue14Present {
+			recipeEnvironment12, recipeEnvironment12Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
+			if recipeEnvironment12Present {
+				recipeValue14 = recipeEnvironment12
+				recipeValue14Present = true
+			}
+		}
+		if !recipeValue14Present {
+			recipeConfig13, recipeConfig13Present := runtime.ConfigValue("teamspace.name")
+			if recipeConfig13Present {
+				recipeValue14 = recipeConfig13
+				recipeValue14Present = true
+			}
+		}
+		if !recipeValue14Present {
+			recipeValue14 = string("")
+			recipeValue14Present = true
+		}
 		defaultTeamspaceNameOnly, err = GetTeamspace(ctx, recipeValue14, TeamspaceOptions{Owner: func() string {
 			if owner == nil {
 				return ""
@@ -377,38 +387,9 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 			return nil, err
 		}
 	}
-	var recipeValue18 string
-	var recipeValue18Present bool
-	if !recipeValue18Present {
-		if teamspace != nil {
-			recipeValue18 = func(value *Teamspace) string {
-				if value == nil {
-					return ""
-				}
-				return value.Name()
-			}(teamspace)
-			recipeValue18Present = true
-		}
-	}
-	if !recipeValue18Present {
-		recipeEnvironment16, recipeEnvironment16Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
-		if recipeEnvironment16Present {
-			recipeValue18 = recipeEnvironment16
-			recipeValue18Present = true
-		}
-	}
-	if !recipeValue18Present {
-		recipeConfig17, recipeConfig17Present := runtime.ConfigValue("teamspace.name")
-		if recipeConfig17Present {
-			recipeValue18 = recipeConfig17
-			recipeValue18Present = true
-		}
-	}
-	if !recipeValue18Present {
-		recipeValue18 = string("")
-		recipeValue18Present = true
-	}
 	var defaultTeamspaceStudioObject *Teamspace
+	_ = teamspace
+	_ = studio
 	var recipeValue19 string
 	var recipeValue19Present bool
 	if !recipeValue19Present {
@@ -439,6 +420,37 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		return value.ID()
 	}(studio) != string("") && recipeEnvironment20Present {
 		var err error
+		var recipeValue18 string
+		var recipeValue18Present bool
+		if !recipeValue18Present {
+			if teamspace != nil {
+				recipeValue18 = func(value *Teamspace) string {
+					if value == nil {
+						return ""
+					}
+					return value.Name()
+				}(teamspace)
+				recipeValue18Present = true
+			}
+		}
+		if !recipeValue18Present {
+			recipeEnvironment16, recipeEnvironment16Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
+			if recipeEnvironment16Present {
+				recipeValue18 = recipeEnvironment16
+				recipeValue18Present = true
+			}
+		}
+		if !recipeValue18Present {
+			recipeConfig17, recipeConfig17Present := runtime.ConfigValue("teamspace.name")
+			if recipeConfig17Present {
+				recipeValue18 = recipeConfig17
+				recipeValue18Present = true
+			}
+		}
+		if !recipeValue18Present {
+			recipeValue18 = string("")
+			recipeValue18Present = true
+		}
 		defaultTeamspaceStudioObject, err = GetTeamspace(ctx, recipeValue18, TeamspaceOptions{Owner: func() string {
 			if owner == nil {
 				return ""
@@ -449,38 +461,9 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 			return nil, err
 		}
 	}
-	var recipeValue23 string
-	var recipeValue23Present bool
-	if !recipeValue23Present {
-		if teamspace != nil {
-			recipeValue23 = func(value *Teamspace) string {
-				if value == nil {
-					return ""
-				}
-				return value.Name()
-			}(teamspace)
-			recipeValue23Present = true
-		}
-	}
-	if !recipeValue23Present {
-		recipeEnvironment21, recipeEnvironment21Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
-		if recipeEnvironment21Present {
-			recipeValue23 = recipeEnvironment21
-			recipeValue23Present = true
-		}
-	}
-	if !recipeValue23Present {
-		recipeConfig22, recipeConfig22Present := runtime.ConfigValue("teamspace.name")
-		if recipeConfig22Present {
-			recipeValue23 = recipeConfig22
-			recipeValue23Present = true
-		}
-	}
-	if !recipeValue23Present {
-		recipeValue23 = string("")
-		recipeValue23Present = true
-	}
 	var defaultTeamspaceStudioObjectConfig *Teamspace
+	_ = teamspace
+	_ = studio
 	var recipeValue24 string
 	var recipeValue24Present bool
 	if !recipeValue24Present {
@@ -512,6 +495,37 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		return value.ID()
 	}(studio) != string("") && !(recipeEnvironment25Present) && recipeConfig26Present {
 		var err error
+		var recipeValue23 string
+		var recipeValue23Present bool
+		if !recipeValue23Present {
+			if teamspace != nil {
+				recipeValue23 = func(value *Teamspace) string {
+					if value == nil {
+						return ""
+					}
+					return value.Name()
+				}(teamspace)
+				recipeValue23Present = true
+			}
+		}
+		if !recipeValue23Present {
+			recipeEnvironment21, recipeEnvironment21Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
+			if recipeEnvironment21Present {
+				recipeValue23 = recipeEnvironment21
+				recipeValue23Present = true
+			}
+		}
+		if !recipeValue23Present {
+			recipeConfig22, recipeConfig22Present := runtime.ConfigValue("teamspace.name")
+			if recipeConfig22Present {
+				recipeValue23 = recipeConfig22
+				recipeValue23Present = true
+			}
+		}
+		if !recipeValue23Present {
+			recipeValue23 = string("")
+			recipeValue23Present = true
+		}
 		defaultTeamspaceStudioObjectConfig, err = GetTeamspace(ctx, recipeValue23, TeamspaceOptions{Owner: func() string {
 			if owner == nil {
 				return ""
@@ -522,38 +536,8 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 			return nil, err
 		}
 	}
-	var recipeValue29 string
-	var recipeValue29Present bool
-	if !recipeValue29Present {
-		if teamspace != nil {
-			recipeValue29 = func(value *Teamspace) string {
-				if value == nil {
-					return ""
-				}
-				return value.Name()
-			}(teamspace)
-			recipeValue29Present = true
-		}
-	}
-	if !recipeValue29Present {
-		recipeEnvironment27, recipeEnvironment27Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
-		if recipeEnvironment27Present {
-			recipeValue29 = recipeEnvironment27
-			recipeValue29Present = true
-		}
-	}
-	if !recipeValue29Present {
-		recipeConfig28, recipeConfig28Present := runtime.ConfigValue("teamspace.name")
-		if recipeConfig28Present {
-			recipeValue29 = recipeConfig28
-			recipeValue29Present = true
-		}
-	}
-	if !recipeValue29Present {
-		recipeValue29 = string("")
-		recipeValue29Present = true
-	}
 	var emptyTeamspace *Teamspace
+	_ = teamspace
 	if teamspace != nil && teamspace != nil && func(value *Teamspace) string {
 		if value == nil {
 			return ""
@@ -561,6 +545,37 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		return value.ID()
 	}(teamspace) == string("") {
 		var err error
+		var recipeValue29 string
+		var recipeValue29Present bool
+		if !recipeValue29Present {
+			if teamspace != nil {
+				recipeValue29 = func(value *Teamspace) string {
+					if value == nil {
+						return ""
+					}
+					return value.Name()
+				}(teamspace)
+				recipeValue29Present = true
+			}
+		}
+		if !recipeValue29Present {
+			recipeEnvironment27, recipeEnvironment27Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
+			if recipeEnvironment27Present {
+				recipeValue29 = recipeEnvironment27
+				recipeValue29Present = true
+			}
+		}
+		if !recipeValue29Present {
+			recipeConfig28, recipeConfig28Present := runtime.ConfigValue("teamspace.name")
+			if recipeConfig28Present {
+				recipeValue29 = recipeConfig28
+				recipeValue29Present = true
+			}
+		}
+		if !recipeValue29Present {
+			recipeValue29 = string("")
+			recipeValue29Present = true
+		}
 		emptyTeamspace, err = GetTeamspace(ctx, recipeValue29, TeamspaceOptions{Owner: func() string {
 			if owner == nil {
 				return ""
@@ -571,6 +586,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 			return nil, err
 		}
 	}
+	_ = teamspace
 	var recipeValue47 string
 	var recipeValue47Present bool
 	if !recipeValue47Present {
@@ -604,12 +620,15 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		var recipeValue31Present bool
 		if !recipeValue31Present {
 			recipeReference30 := teamspace
-			if recipeReference30 != nil && recipeReference30.ID() == "" {
+			if recipeReference30 != nil && recipeReference30.ID() == "" && recipeReference30.Name() != "" {
 				resolved, err := GetTeamspace(ctx, recipeReference30.Name())
 				if err != nil {
-					return nil, err
+					return nil, fmt.Errorf("teamspace: %w", err)
 				}
 				recipeReference30 = resolved
+			}
+			if recipeReference30 != nil && recipeReference30.ID() == "" {
+				return nil, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("teamspace: Teamspace %q has no ID; pass one from GetTeamspace", recipeReference30.Name())}
 			}
 			if teamspace != nil {
 				recipeValue31 = recipeReference30.ID()
@@ -747,6 +766,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	if err != nil {
 		return nil, err
 	}
+	_ = teamspace
 	var recipeValue49 string
 	var recipeValue49Present bool
 	if !recipeValue49Present {
@@ -813,7 +833,6 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	}(teamspace) != string("") && recipeValue51 != recipeStepField52 {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "The teamspace passed has a different name from the teamspace its id loads."}
 	}
-	_ = studio != nil
 	var namedStudio *Studio
 	if !(image != nil) && studio != nil && studio != nil && func(value *Studio) string {
 		if value == nil {
@@ -822,6 +841,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		return value.Name()
 	}(studio) != string("") {
 		var err error
+		_ = studio != nil
 		namedStudio, err = GetStudio(ctx, func(value *Studio) string {
 			if value == nil {
 				return ""
@@ -832,23 +852,23 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 			return nil, err
 		}
 	}
-	recipeEnvironment53, recipeEnvironment53Present := os.LookupEnv("LIGHTNING_CLOUD_SPACE_ID")
-	_ = recipeEnvironment53Present
 	var currentStudio *Studio
+	_ = studio
 	_, recipeEnvironment54Present := os.LookupEnv("LIGHTNING_CLOUD_SPACE_ID")
 	recipeEnvironment55, recipeEnvironment55Present := os.LookupEnv("LIGHTNING_CLOUD_PROJECT_ID")
 	recipeStepField56Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
 	recipeStepField56, _ := recipeStepField56Raw.(string)
 	if !(image != nil) && !(studio != nil) && recipeEnvironment54Present && recipeEnvironment55Present && recipeEnvironment55 == recipeStepField56 {
 		var err error
+		recipeEnvironment53, recipeEnvironment53Present := os.LookupEnv("LIGHTNING_CLOUD_SPACE_ID")
+		_ = recipeEnvironment53Present
 		currentStudio, err = GetStudio(ctx, "", StudioOptions{ID: recipeEnvironment53, Teamspace: resolvedTeamspace})
 		if err != nil {
 			return nil, err
 		}
 	}
-	recipeConfig57, recipeConfig57Present := runtime.ConfigValue("studio.name")
-	_ = recipeConfig57Present
 	var configuredStudio *Studio
+	_ = studio
 	var recipeStepData58 map[string]any
 	if currentStudio != nil {
 		recipeStepData58 = currentStudio.data
@@ -859,6 +879,8 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	_, recipeConfig60Present := runtime.ConfigValue("studio.name")
 	if !(image != nil) && !(studio != nil) && !(recipeStepField59Present) && recipeConfig60Present {
 		var err error
+		recipeConfig57, recipeConfig57Present := runtime.ConfigValue("studio.name")
+		_ = recipeConfig57Present
 		configuredStudio, err = GetStudio(ctx, recipeConfig57, StudioOptions{Teamspace: resolvedTeamspace})
 		if err != nil {
 			return nil, err
@@ -888,6 +910,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	if !(image != nil) && !(recipeStepField62Present) && !(recipeStepField64Present) && !(recipeStepField66Present) {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "Cannot autodetect Studio. Either use the SDK from within a Studio or pass a name!"}
 	}
+	_ = studio
 	var recipeStepData67 map[string]any
 	if namedStudio != nil {
 		recipeStepData67 = namedStudio.data

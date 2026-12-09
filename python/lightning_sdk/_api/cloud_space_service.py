@@ -322,6 +322,7 @@ _create_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("requested_run_duration_seconds", "requestedRunDurationSeconds", "", False),
         ("cluster_override", "clusterOverride", "", False),
         ("placement_group_id", "placementGroupId", "", False),
+        ("no_run_duration", "noRunDuration", "", False),
     ],
 }
 
@@ -603,7 +604,6 @@ _create_lightning_run_json_fields: dict[str, list[tuple[str, str, str, bool]]] =
         ("read_only", "readOnly", "", False),
         ("type", "type", "", False),
         ("nfs_version", "nfsVersion", "", False),
-        ("baremetal", "baremetal", "", False),
         ("storage_id", "storageId", "", False),
         ("region", "region", "", False),
     ],
@@ -668,6 +668,7 @@ _create_lightning_run_json_fields: dict[str, list[tuple[str, str, str, bool]]] =
         ("requested_run_duration_seconds", "requestedRunDurationSeconds", "", False),
         ("cluster_override", "clusterOverride", "", False),
         ("placement_group_id", "placementGroupId", "", False),
+        ("no_run_duration", "noRunDuration", "", False),
     ],
     "grid.v1.UserRequestedFlowComputeConfig": [
         ("name", "name", "", False),
@@ -983,6 +984,7 @@ _fork_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("requested_run_duration_seconds", "requestedRunDurationSeconds", "", False),
         ("cluster_override", "clusterOverride", "", False),
         ("placement_group_id", "placementGroupId", "", False),
+        ("no_run_duration", "noRunDuration", "", False),
     ],
 }
 
@@ -1281,6 +1283,7 @@ _get_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("requested_run_duration_seconds", "requestedRunDurationSeconds", "", False),
         ("cluster_override", "clusterOverride", "", False),
         ("placement_group_id", "placementGroupId", "", False),
+        ("no_run_duration", "noRunDuration", "", False),
     ],
 }
 
@@ -1455,6 +1458,7 @@ _get_cloud_space_instance_status_json_fields: dict[
         ("requested_run_duration_seconds", "requestedRunDurationSeconds", "", False),
         ("cluster_override", "clusterOverride", "", False),
         ("placement_group_id", "placementGroupId", "", False),
+        ("no_run_duration", "noRunDuration", "", False),
     ],
 }
 
@@ -1767,6 +1771,7 @@ _list_cloud_spaces_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("requested_run_duration_seconds", "requestedRunDurationSeconds", "", False),
         ("cluster_override", "clusterOverride", "", False),
         ("placement_group_id", "placementGroupId", "", False),
+        ("no_run_duration", "noRunDuration", "", False),
     ],
 }
 
@@ -2087,6 +2092,7 @@ _update_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("requested_run_duration_seconds", "requestedRunDurationSeconds", "", False),
         ("cluster_override", "clusterOverride", "", False),
         ("placement_group_id", "placementGroupId", "", False),
+        ("no_run_duration", "noRunDuration", "", False),
     ],
 }
 
@@ -2120,6 +2126,7 @@ _update_cloud_space_instance_config_json_fields: dict[
         ("requested_run_duration_seconds", "requestedRunDurationSeconds", "", False),
         ("cluster_override", "clusterOverride", "", False),
         ("placement_group_id", "placementGroupId", "", False),
+        ("no_run_duration", "noRunDuration", "", False),
     ],
 }
 
@@ -2153,6 +2160,7 @@ _update_cloud_space_sleep_config_json_fields: dict[
         ("requested_run_duration_seconds", "requestedRunDurationSeconds", "", False),
         ("cluster_override", "clusterOverride", "", False),
         ("placement_group_id", "placementGroupId", "", False),
+        ("no_run_duration", "noRunDuration", "", False),
     ],
 }
 

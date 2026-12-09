@@ -16,9 +16,21 @@
 
 package lit
 
-import "github.com/lightning-ai/sdk/go/internal/api/runtime"
+import (
+	_ "embed"
+
+	"github.com/lightning-ai/sdk/go/internal/api/runtime"
+)
+
+// archival is .git_archival.txt, which git archive fills in where the release
+// repository marks it export-subst: a source archive has no git history, so
+// this is how a build from one knows its commit, or a release's its tag.
+//
+//go:embed .git_archival.txt
+var archival string
 
 // Version is the release this client reports in its user agent, read from the
 // module's build info. A build that is not a release reports
-// 0.0.0-dev+<commit>, or 0.0.0-dev when the build records no commit.
-var Version = runtime.ClientVersion()
+// 0.0.0-dev+<commit>, or 0.0.0-dev when the build records no commit. A build
+// from source that records no commit takes its version from .git_archival.txt.
+var Version = runtime.ClientVersion(archival)

@@ -57,11 +57,31 @@ fn confirm(prompt: &str, yes: bool) -> Result<()> {
 }
 use crate::runtime::paging::paginate;
 
-/// Members shown in the human table, in declaration order.
+/// Members shown in the human table and CSV, in declaration order.
 ///
-/// JSON output is not limited to these: it carries every column plus the computed
-/// members, because it is the machine contract.
-pub const SUMMARY: &[&str] = &["name", "status", "machine"];
+/// JSON, YAML and a template are not limited to these: they carry the public data in
+/// PUBLIC, because they are the machine contract.
+/// `-o wide` shows the wide members after them, in their order.
+pub const SUMMARY: crate::runtime::output::Summary = crate::runtime::output::Summary {
+    table: &["name", "status", "machine", "creator", "created_at"],
+    wide: &["id", "cloud_account_name", "interruptible"],
+};
+
+/// The summary and wide columns a listing's --filter and --sort-by name.
+const LIST_KEYS: &[&str] = &[
+    "name",
+    "status",
+    "machine",
+    "creator",
+    "created-at",
+    "id",
+    "cloud-account-name",
+    "interruptible",
+];
+
+fn parse_list_filter(raw: &str) -> std::result::Result<crate::runtime::listing::Filter, String> {
+    crate::runtime::listing::parse_filter(raw, LIST_KEYS)
+}
 
 /// Every column, in declaration order.
 ///
@@ -72,6 +92,27 @@ pub const COLUMNS: &[Column] = &[
     Column {
         key: "id",
         path: "id",
+        reference_discriminator: "",
+        absent_when_path: "",
+        absent_when_value: false,
+        absent_when_missing_path: "",
+        omit_numeric_zero: false,
+        omit_empty_string: false,
+        default_bool_false: false,
+        zero_default: "",
+        invert_bool: false,
+        slug: false,
+        map_entries_key_field: "",
+        map_entries_value_field: "",
+        item_field: "",
+        map: &[],
+        nested_maps: &[],
+        default: "",
+        absent: "",
+    },
+    Column {
+        key: "created_at",
+        path: "created_at",
         reference_discriminator: "",
         absent_when_path: "",
         absent_when_value: false,
@@ -565,6 +606,269 @@ pub const COLUMNS: &[Column] = &[
     },
 ];
 
+/// The public data JSON, YAML and a template carry, in order: the same members
+/// every SDK's dict() returns. Hidden, sensitive and deprecated members, and
+/// members that need a request, are not in it.
+pub const PUBLIC: &[crate::runtime::output::Public] = &[
+    crate::runtime::output::Public {
+        key: "created_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "name",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "machine",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "status",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "interruptible",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "auto_sleep",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "auto_sleep_time",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "cloud_account",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "env",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "placement_group_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "public_ip",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "stop_detail",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "stop_phase",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "stop_reason",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "stopped_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "teamspace",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+];
+
+/// How this resource prints, and how JSON and YAML key it.
+pub const SURFACE: crate::runtime::output::Surface = crate::runtime::output::Surface {
+    columns: COLUMNS,
+    summary: SUMMARY,
+    public: PUBLIC,
+    key: crate::runtime::output::Key {
+        name: "name",
+        id: "id",
+        scope: "",
+    },
+};
+
+/// The summary members that need requests. Only the table and CSV print them, and
+/// --filter and --sort-by can read them.
+#[allow(dead_code)]
+const REQUEST_MEMBERS: &[&str] = &["creator", "cloud_account_name"];
+
+/// The request members only -o wide shows: resolved for it, or for a --filter
+/// or --sort-by naming one.
+#[allow(dead_code)]
+const WIDE_REQUEST_MEMBERS: &[&str] = &["cloud_account_name"];
+
+/// One printed row's derived members, including the summary members that need
+/// requests, such as a referenced resource's name, and with wide the wide ones.
+pub(crate) async fn row(
+    tr: &Transport,
+    cfg: &Config,
+    value: &serde_json::Value,
+    wide: bool,
+) -> Result<Vec<(&'static str, String)>> {
+    row_with(tr, cfg, value, wide, &mut std::collections::HashMap::new()).await
+}
+
+/// row, reusing the lookups earlier rows made: each referenced id is read once.
+async fn row_with(
+    tr: &Transport,
+    cfg: &Config,
+    value: &serde_json::Value,
+    wide: bool,
+    lookups: &mut std::collections::HashMap<String, String>,
+) -> Result<Vec<(&'static str, String)>> {
+    let _ = (cfg, wide);
+    fn text(value: &serde_json::Value, path: &str) -> String {
+        let mut cur = value;
+        for seg in path.split('.') {
+            match cur.get(seg) {
+                Some(next) => cur = next,
+                None => return String::new(),
+            }
+        }
+        match cur {
+            serde_json::Value::String(s) => s.clone(),
+            other => other.to_string(),
+        }
+    }
+    let mut row: Vec<(&'static str, String)> = Vec::new();
+    row.push(("creator", {
+    let mut result: Option<String> = None;
+    if result.is_none() && !text(value, "user_id").is_empty() {
+        let creator_name = {
+            let key = text(value, "user_id");
+            if key.is_empty() {
+                String::new()
+            } else {
+                let parent = text(value, "project_id");
+                let listed = format!("lookup_teamspace_member_list\0username\0{parent}");
+                if !lookups.contains_key(&listed) {
+                    match lookup_teamspace_member_list(tr, &parent).await {
+                        Ok(items) => {
+                            for item in &items {
+                                let matched = text(item, "user_id");
+                                if !matched.is_empty() {
+                                    lookups.insert(format!("{listed}\0{matched}"), text(item, "username"));
+                                }
+                            }
+                        }
+                        Err(error) => eprintln!("warning: could not resolve creator in {parent} ({error}); showing raw user_id values instead"),
+                    }
+                    lookups.insert(listed.clone(), String::new());
+                }
+                lookups.get(&format!("{listed}\0{key}")).cloned().unwrap_or(key)
+            }
+        };
+        result = Some(format!("{}", creator_name));
+    }
+    result.unwrap_or_default()
+}));
+    if wide {
+        row.push(("cloud_account_name", {
+    let mut result: Option<String> = None;
+    if result.is_none() && !text(value, "cluster_id").is_empty() {
+        let cloud_account_listed_name = {
+            let key = text(value, "cluster_id");
+            if key.is_empty() {
+                String::new()
+            } else {
+                let parent = text(value, "project_id");
+                let listed = format!("lookup_cloud_account_list\0cluster_name\0{parent}");
+                if !lookups.contains_key(&listed) {
+                    match lookup_cloud_account_list(tr, &parent).await {
+                        Ok(items) => {
+                            for item in &items {
+                                let matched = text(item, "cluster_id");
+                                if !matched.is_empty() {
+                                    lookups.insert(format!("{listed}\0{matched}"), text(item, "cluster_name"));
+                                }
+                            }
+                        }
+                        Err(error) => eprintln!("warning: could not resolve cloud_account_name in {parent} ({error}); showing raw cluster_id values instead"),
+                    }
+                    lookups.insert(listed.clone(), String::new());
+                }
+                lookups.get(&format!("{listed}\0{key}")).cloned().unwrap_or(key)
+            }
+        };
+        result = Some(format!("{}", cloud_account_listed_name));
+    }
+    result.unwrap_or_default()
+}));
+    }
+    Ok(row)
+}
+
+/// The derived members of every printed row, one row after another.
+pub(crate) async fn rows(
+    tr: &Transport,
+    cfg: &Config,
+    items: &[serde_json::Value],
+    wide: bool,
+) -> Result<Vec<Vec<(&'static str, String)>>> {
+    let mut out = Vec::with_capacity(items.len());
+    let mut lookups = std::collections::HashMap::new();
+    for item in items {
+        out.push(row_with(tr, cfg, item, wide, &mut lookups).await?);
+    }
+    Ok(out)
+}
+
+/// Every cloud account under parent, which a summary column matches rows against.
+async fn lookup_cloud_account_list(tr: &Transport, parent: &str) -> Result<Vec<serde_json::Value>> {
+    let svc = crate::api::projects_service::ProjectsServiceClient::new(tr);
+    let mut items: Vec<serde_json::Value> = Vec::new();
+    crate::runtime::paging::paginate(
+        |token: String| {
+            let svc = &svc;
+            async move {
+                let query: Vec<(&str, String)> = vec![];
+                let _ = token;
+                svc.list_project_cluster_bindings(parent, &query).await
+            }
+        },
+        "clusters",
+        "",
+        |item| {
+            items.push(item.clone());
+            true
+        },
+    )
+    .await?;
+    Ok(items)
+}
+
+/// Every teamspace member under parent, which a summary column matches rows against.
+async fn lookup_teamspace_member_list(
+    tr: &Transport,
+    parent: &str,
+) -> Result<Vec<serde_json::Value>> {
+    let svc = crate::api::projects_service::ProjectsServiceClient::new(tr);
+    let mut items: Vec<serde_json::Value> = Vec::new();
+    crate::runtime::paging::paginate(
+        |token: String| {
+            let svc = &svc;
+            async move {
+                let query: Vec<(&str, String)> = vec![];
+                let _ = token;
+                svc.list_project_memberships(parent, &query).await
+            }
+        },
+        "memberships",
+        "",
+        |item| {
+            items.push(item.clone());
+            true
+        },
+    )
+    .await?;
+    Ok(items)
+}
+
 #[derive(Args, Debug)]
 pub struct StudioArgs {
     #[command(subcommand)]
@@ -574,17 +878,21 @@ pub struct StudioArgs {
 #[derive(Subcommand, Debug)]
 pub enum StudioCommand {
     /// Delete this Studio
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &[], &[]))]
     Delete(DeleteStudioArgs),
     /// Read the current env of a studio
     Env(EnvStudioArgs),
     /// Show a studio
     #[command(hide = true)]
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &[], &[]))]
     FromId(FromIdStudioArgs),
     /// Show a studio
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &[], &[]))]
     Get(GetStudioArgs),
     /// Read the current interruptible of a studio
     Interruptible(InterruptibleStudioArgs),
     /// List studios
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &["name", "status", "machine", "creator", "created-at", "id", "cloud-account-name", "interruptible"], &["name", "status", "machine", "creator", "created-at", "id", "cloud-account-name", "interruptible"]))]
     List(ListStudioArgs),
     /// Read the current machine of a studio
     Machine(MachineStudioArgs),
@@ -711,6 +1019,15 @@ pub struct InterruptibleStudioArgs {
 
 #[derive(Args, Debug)]
 pub struct ListStudioArgs {
+    /// Only list studios whose KEY matches PATTERN, a case-insensitive glob. Can be a comma-separated list or passed multiple times, and every filter has to match. KEY is one of: name, status, machine, creator, created-at, id, cloud-account-name, interruptible.
+    #[arg(long = "filter", value_name = "KEY=PATTERN", value_parser = parse_list_filter)]
+    pub filter: Vec<crate::runtime::listing::Filter>,
+    /// The column to sort the studios by: name unless given.
+    #[arg(long = "sort-by", alias = "sort_by", value_name = "COLUMN", ignore_case = true, value_parser = ["name", "status", "machine", "creator", "created-at", "id", "cloud-account-name", "interruptible"])]
+    pub sort_by: Option<String>,
+    /// If --teamspace is not given, list studios in every teamspace you can access.
+    #[arg(long = "all", default_value_t = false)]
+    pub all: bool,
     /// Scope the operation to a specific teamspace
     #[arg(long = "teamspace")]
     pub teamspace: Option<String>,
@@ -765,7 +1082,7 @@ pub async fn run(args: StudioArgs, format: OutputFormat) -> Result<()> {
             let query: Vec<(&str, String)> = Vec::new();
             let updated = op_svc.delete_cloud_space(&parent, &id, &query).await?;
             let _ = updated;
-            print_resource(format, COLUMNS, SUMMARY, &[], &current);
+            print_resource(format, &SURFACE, &[], &current);
             Ok(())
         }
         StudioCommand::Env(a) => {
@@ -790,7 +1107,20 @@ pub async fn run(args: StudioArgs, format: OutputFormat) -> Result<()> {
             let direct_svc = crate::api::cloud_space_service::CloudSpaceServiceClient::new(&tr);
             let reply = direct_svc.get_cloud_space(&parent, handle, &[]).await?;
             let found = reply;
-            print_resource(format, COLUMNS, SUMMARY, &[], &found);
+            // Request-computed members are only the table's and CSV's, and the
+            // wide ones -o wide's.
+            let derived = if crate::runtime::output::prints_summary(format) {
+                row(
+                    &tr,
+                    &cfg,
+                    &found,
+                    format == crate::runtime::output::OutputFormat::Wide,
+                )
+                .await?
+            } else {
+                Vec::new()
+            };
+            print_resource(format, &SURFACE, &derived, &found);
             Ok(())
         }
         StudioCommand::Get(a) => {
@@ -842,7 +1172,20 @@ pub async fn run(args: StudioArgs, format: OutputFormat) -> Result<()> {
                     resolve(&tr, &svc, &parent, &name).await?
                 }
             };
-            print_resource(format, COLUMNS, SUMMARY, &[], &found);
+            // Request-computed members are only the table's and CSV's, and the
+            // wide ones -o wide's.
+            let derived = if crate::runtime::output::prints_summary(format) {
+                row(
+                    &tr,
+                    &cfg,
+                    &found,
+                    format == crate::runtime::output::OutputFormat::Wide,
+                )
+                .await?
+            } else {
+                Vec::new()
+            };
+            print_resource(format, &SURFACE, &derived, &found);
             Ok(())
         }
         StudioCommand::Interruptible(a) => {
@@ -861,38 +1204,113 @@ pub async fn run(args: StudioArgs, format: OutputFormat) -> Result<()> {
         }
         StudioCommand::List(a) => {
             let _ = &a;
-            let parent = resolve_parent(&tr, &cfg, a.teamspace.as_deref()).await?;
+            let parent = if a.all && a.teamspace.is_none() {
+                String::new()
+            } else {
+                resolve_parent(&tr, &cfg, a.teamspace.as_deref()).await?
+            };
             let _ = &parent;
-            let mut items: Vec<serde_json::Value> = Vec::new();
-            let query_filters: Vec<(&str, String)> = vec![];
-            paginate(
-                |token: String| {
-                    let svc = &svc;
-                    let query_filters = query_filters.clone();
-                    let parent = parent.clone();
-                    async move {
-                        let mut query = query_filters;
-                        if !token.is_empty() {
-                            query.push(("page_token", token));
+            // Each parent's id, and the name that qualifies its items' keys when --all
+            // lists several.
+            let parents: Vec<(String, Option<String>)> = if a.all && a.teamspace.is_none() {
+                let parent_svc = crate::api::projects_service::ProjectsServiceClient::new(&tr);
+                let mut ids: Vec<(String, Option<String>)> = Vec::new();
+                paginate(
+                    |token: String| {
+                        let parent_svc = &parent_svc;
+                        async move {
+                            let query: Vec<(&str, String)> =
+                                vec![("filter_by_user_id", "true".to_string())];
+                            let _ = token;
+                            parent_svc.list_memberships(&query).await
                         }
-                        svc.list_cloud_spaces(&parent, &query).await
-                    }
-                },
-                "cloudspaces",
-                "next_page_token",
-                |item| {
-                    items.push(item.clone());
-                    true
-                },
-            )
-            .await?;
-            print_list(
-                format,
-                COLUMNS,
-                SUMMARY,
-                &items.iter().map(|_| Vec::new()).collect::<Vec<_>>(),
-                &items,
+                    },
+                    "memberships",
+                    "",
+                    |item| {
+                        let id = crate::runtime::output::at_path(item, "project_id");
+                        if !id.is_empty() {
+                            let name = crate::runtime::output::at_path(item, "name");
+                            ids.push((id.clone(), Some(if name.is_empty() { id } else { name })));
+                        }
+                        true
+                    },
+                )
+                .await?;
+                ids
+            } else {
+                vec![(parent.clone(), None)]
+            };
+            let mut listed: Vec<serde_json::Value> = Vec::new();
+            let mut listed_under: Vec<Option<String>> = Vec::new();
+            for (parent, parent_label) in parents {
+                let mut items: Vec<serde_json::Value> = Vec::new();
+                let query_filters: Vec<(&str, String)> = vec![];
+                paginate(
+                    |token: String| {
+                        let svc = &svc;
+                        let query_filters = query_filters.clone();
+                        let parent = parent.clone();
+                        async move {
+                            let mut query = query_filters;
+                            if !token.is_empty() {
+                                query.push(("page_token", token));
+                            }
+                            svc.list_cloud_spaces(&parent, &query).await
+                        }
+                    },
+                    "cloudspaces",
+                    "next_page_token",
+                    |item| {
+                        items.push(item.clone());
+                        true
+                    },
+                )
+                .await?;
+                listed_under.extend(std::iter::repeat(parent_label).take(items.len()));
+                listed.extend(items);
+            }
+            let items = listed;
+            // Request-computed members cost a lookup per parent: resolve them only for the
+            // table and CSV, or for a --filter or --sort-by that names one.
+            #[allow(unused_mut)]
+            let mut named: Vec<&str> = Vec::new();
+            named.extend(
+                a.filter
+                    .iter()
+                    .flat_map(|filter| filter.0.iter().map(|(key, _)| key.as_str())),
             );
+            named.push(a.sort_by.as_deref().unwrap_or("name"));
+            let mut derived: Vec<Vec<(&'static str, String)>> =
+                if crate::runtime::output::needs_request_members(format, REQUEST_MEMBERS, &named) {
+                    rows(
+                        &tr,
+                        &cfg,
+                        &items,
+                        format == crate::runtime::output::OutputFormat::Wide
+                            || crate::runtime::output::names_request_member(
+                                WIDE_REQUEST_MEMBERS,
+                                &named,
+                            ),
+                    )
+                    .await?
+                } else {
+                    items.iter().map(|_| Vec::new()).collect()
+                };
+            // An item --all found under one of several parents keys as <parent>/<name>.
+            for (row, label) in derived.iter_mut().zip(&listed_under) {
+                if let Some(label) = label {
+                    row.push((crate::runtime::output::PARENT, label.clone()));
+                }
+            }
+            let (derived, items) = crate::runtime::listing::select(
+                COLUMNS,
+                derived,
+                items,
+                &a.filter,
+                Some(a.sort_by.as_deref().unwrap_or("name")),
+            );
+            print_list(format, &SURFACE, &derived, &items);
             Ok(())
         }
         StudioCommand::Machine(a) => {

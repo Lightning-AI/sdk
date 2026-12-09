@@ -16,12 +16,11 @@
 //
 //! studio-creation commands composed from ordinary resource operations.
 
-use clap::Args;
-
 use crate::runtime::config::Config;
 use crate::runtime::errors::Result;
 use crate::runtime::output::OutputFormat;
 use crate::runtime::transport::Transport;
+use clap::Args;
 
 fn mapped_to_wire(value: &str, mapping: &[(&str, &str)]) -> String {
     mapping
@@ -45,9 +44,6 @@ pub struct StudioCreationCreateArgs {
     /// The base Studio template to create from, by ID or name; when omitted, the current Studio's template, else the default one.
     #[arg(long = "studio-type")]
     pub studio_type: Option<String>,
-    /// Create the Studio without the teamspace's and user's secrets as environment variables.
-    #[arg(long = "disable-secrets", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
-    pub disable_secrets: Option<bool>,
 }
 
 /// Dispatch the inline `create` operation.
@@ -1256,13 +1252,6 @@ pub async fn run_create(a: StudioCreationCreateArgs, format: OutputFormat) -> Re
             serde_json::json!(value),
         );
     }
-    if let Some(value) = &(a.disable_secrets) {
-        set_path(
-            &mut created_body,
-            &["disable_secrets"],
-            serde_json::json!(value),
-        );
-    }
     let created = created_svc
         .create_cloud_space(
             &(crate::runtime::output::at_path(&resolved_teamspace, "id"))
@@ -1296,9 +1285,18 @@ pub async fn run_create(a: StudioCreationCreateArgs, format: OutputFormat) -> Re
     let _ = &run;
     crate::runtime::output::print_resource(
         format,
-        crate::commands::studio::COLUMNS,
-        crate::commands::studio::SUMMARY,
-        &[],
+        &crate::commands::studio::SURFACE,
+        &(if crate::runtime::output::prints_summary(format) {
+            crate::commands::studio::row(
+                &tr,
+                &cfg,
+                &created,
+                format == crate::runtime::output::OutputFormat::Wide,
+            )
+            .await?
+        } else {
+            Vec::new()
+        }),
         &created,
     );
     Ok(())

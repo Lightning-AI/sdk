@@ -47,6 +47,7 @@ from lightning_sdk._api.runtime import (
     poll_state_or_fallback_after_present,
     poll_state_or_present_failure,
     poll_value,
+    project_column,
     set_path,
     wait_for_state,
 )
@@ -254,7 +255,9 @@ def _status_from_wire(raw: str) -> Status:
 
 
 class Studio:
-    """A Studio.
+    # A Studio is a persistent cloud development machine with its own environment and files
+    # that you can start, stop, and move between machines.
+    """A Studio is a persistent cloud development machine with its own environment and files that you can start, stop, and move between machines.
 
     A Studio holds a local snapshot of remote state. Properties documented
     as live refresh automatically; other attributes use the snapshot until ``refresh()``.
@@ -370,6 +373,17 @@ class Studio:
         """
         value = self._data.get("id")
         return value  # type: ignore[return-value]
+
+    @property
+    def created_at(self) -> datetime | None:
+        """When the Studio was created.
+
+        Reads the local snapshot; never makes a request.
+        """
+        value = self._data.get("created_at")
+        if value is None:
+            return None
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
 
     @property
     def name(self) -> str:
@@ -790,26 +804,181 @@ class Studio:
         return Teamspace._from_wire(data, transport=self._transport)
 
     def dict(self) -> builtins.dict[str, Any]:
-        """A curated summary of this Studio.
+        """This Studio's public data, read from its local snapshot without a request.
 
-        The declared summary rather than every field, so the output stays readable and
-        stable; individual members are still available directly.
+        Every public member: each field that is neither hidden nor sensitive, each
+        projection that isn't deprecated, each mapped and computed member and each
+        predicate, in the order the CLI's --help lists them, keyed by its name and None
+        when it has no value. Values are what JSON holds and what
+        ``lightning ... -o json`` prints: enums and mapped
+        members as their strings, times as the RFC 3339 text the API sent, and a
+        reference as its id, or ``{"id": ..., "type": ...}`` when its kind varies.
+        The members themselves stay available as properties.
         """
         return {
-            "name": self.name,
-            "status": self._read_status_snapshot(),
-            "machine": self._read_machine_snapshot(),
+            "created_at": project_column(self._data, {"path": "created_at"}),
+            "name": project_column(self._data, {"path": "name"}),
+            "machine": project_column(
+                self._data,
+                {
+                    "path": "code_status.in_use.compute_config.name",
+                    "omit_empty_string": True,
+                    "map": {
+                        "a100 x 1": "lit-a100-1",
+                        "a100 x 2": "lit-a100-2",
+                        "a100 x 4": "lit-a100-4",
+                        "a100 x 8": "lit-a100-8",
+                        "a10g x 1": "lit-a10g-1",
+                        "cpu x 16": "cpu-16",
+                        "cpu x 2": "cpu-2",
+                        "cpu x 4": "cpu-4",
+                        "cpu x 8": "cpu-8",
+                        "cpu-16": "cpu-16",
+                        "cpu-2": "cpu-2",
+                        "cpu-4": "cpu-4",
+                        "cpu-8": "cpu-8",
+                        "data-large": "data-prep-mid",
+                        "data-prep-max-large": "data-prep-max-large",
+                        "data-prep-mid": "data-prep-mid",
+                        "data-prep-ultra-extra-large": "data-prep-ultra-extra-large",
+                        "g2-standard-8": "lit-l4-1",
+                        "g4dn.2xlarge": "lit-t4-1",
+                        "g6.4xlarge": "lit-l4-1",
+                        "h100 x 1": "lit-h100-1",
+                        "h100 x 2": "lit-h100-2",
+                        "h100 x 4": "lit-h100-4",
+                        "h100 x 8": "lit-h100-8",
+                        "lit-a100-1": "lit-a100-1",
+                        "lit-a100-2": "lit-a100-2",
+                        "lit-a100-4": "lit-a100-4",
+                        "lit-a100-40gb-1": "lit-a100-40gb-1",
+                        "lit-a100-40gb-2": "lit-a100-40gb-2",
+                        "lit-a100-40gb-4": "lit-a100-40gb-4",
+                        "lit-a100-40gb-8": "lit-a100-40gb-8",
+                        "lit-a100-8": "lit-a100-8",
+                        "lit-a100-80gb-1": "lit-a100-80gb-1",
+                        "lit-a100-80gb-2": "lit-a100-80gb-2",
+                        "lit-a100-80gb-4": "lit-a100-80gb-4",
+                        "lit-a100-80gb-8": "lit-a100-80gb-8",
+                        "lit-a10g-1": "lit-a10g-1",
+                        "lit-b200-1": "lit-b200-1",
+                        "lit-b200-180gb-8": "lit-b200-8",
+                        "lit-b200-8": "lit-b200-8",
+                        "lit-b200x-1": "lit-b200-1",
+                        "lit-b200x-8": "lit-b200-8",
+                        "lit-h100-1": "lit-h100-1",
+                        "lit-h100-2": "lit-h100-2",
+                        "lit-h100-4": "lit-h100-4",
+                        "lit-h100-8": "lit-h100-8",
+                        "lit-h200-1": "lit-h200-1",
+                        "lit-h200-141gb-1": "lit-h200-1",
+                        "lit-h200-141gb-2": "lit-h200-2",
+                        "lit-h200-141gb-4": "lit-h200-4",
+                        "lit-h200-141gb-8": "lit-h200-8",
+                        "lit-h200-2": "lit-h200-2",
+                        "lit-h200-4": "lit-h200-4",
+                        "lit-h200-8": "lit-h200-8",
+                        "lit-h200x-1": "lit-h200-1",
+                        "lit-h200x-2": "lit-h200-2",
+                        "lit-h200x-4": "lit-h200-4",
+                        "lit-h200x-8": "lit-h200-8",
+                        "lit-l4-1": "lit-l4-1",
+                        "lit-l4-2": "lit-l4-2",
+                        "lit-l4-4": "lit-l4-4",
+                        "lit-l4-8": "lit-l4-8",
+                        "lit-l40s-1": "lit-l40s-1",
+                        "lit-l40s-2": "lit-l40s-2",
+                        "lit-l40s-4": "lit-l40s-4",
+                        "lit-l40s-8": "lit-l40s-8",
+                        "lit-rtx-6000-pro-1": "lit-rtx-6000-pro-1",
+                        "lit-rtx-6000-pro-2": "lit-rtx-6000-pro-2",
+                        "lit-rtx-6000-pro-4": "lit-rtx-6000-pro-4",
+                        "lit-rtx-6000-pro-8": "lit-rtx-6000-pro-8",
+                        "lit-t4-1": "lit-t4-1",
+                        "lit-t4-1-small": "lit-t4-1-small",
+                        "lit-t4-2": "lit-t4-2",
+                        "lit-t4-4": "lit-t4-4",
+                        "lit-t4-8": "lit-t4-8",
+                        "n1-standard-8": "lit-t4-1",
+                    },
+                },
+            ),
+            "status": project_column(
+                self._data,
+                {
+                    "path": "code_status.in_use.phase",
+                    "map": {
+                        "": "stopped",
+                        "CLOUD_SPACE_INSTANCE_STATE_DELETED": "deleted",
+                        "CLOUD_SPACE_INSTANCE_STATE_FAILED": "failed",
+                        "CLOUD_SPACE_INSTANCE_STATE_IMAGE_BUILDING": "pending",
+                        "CLOUD_SPACE_INSTANCE_STATE_PENDING": "pending",
+                        "CLOUD_SPACE_INSTANCE_STATE_RUNNING": "running",
+                        "CLOUD_SPACE_INSTANCE_STATE_STOPPED": "stopped",
+                        "CLOUD_SPACE_INSTANCE_STATE_STOPPING": "stopping",
+                        "CLOUD_SPACE_INSTANCE_STATE_UNSPECIFIED": "pending",
+                        "completed": "completed",
+                        "deleted": "deleted",
+                        "failed": "failed",
+                        "not_created": "not_created",
+                        "pending": "pending",
+                        "running": "running",
+                        "stopped": "stopped",
+                        "stopping": "stopping",
+                    },
+                    "absent": "stopped",
+                },
+            ),
+            "id": project_column(self._data, {"path": "id"}),
+            "interruptible": project_column(
+                self._data,
+                {
+                    "path": "code_status.in_use.compute_config.spot",
+                    "absent_when_missing_path": "code_status.in_use.compute_config",
+                    "default_bool_false": True,
+                },
+            ),
+            "auto_sleep": project_column(
+                self._data,
+                {
+                    "path": "code_config.disable_auto_shutdown",
+                    "default_bool_false": True,
+                    "invert_bool": True,
+                },
+            ),
+            "auto_sleep_time": project_column(
+                self._data, {"path": "code_config.idle_shutdown_seconds"}
+            ),
+            "cloud_account": project_column(self._data, {"path": "cluster_id"}),
+            "env": project_column(
+                self._data, {"path": "env", "map_entries": ("name", "value")}
+            ),
+            "placement_group_id": project_column(
+                self._data,
+                {
+                    "path": "code_config.compute_config.placement_group_id",
+                    "omit_empty_string": True,
+                },
+            ),
+            "public_ip": project_column(
+                self._data,
+                {
+                    "path": "code_status.in_use.public_ip_address",
+                    "omit_empty_string": True,
+                },
+            ),
+            "stop_detail": project_column(self._data, {"path": "stop_detail"}),
+            "stop_phase": project_column(self._data, {"path": "stop_phase"}),
+            "stop_reason": project_column(self._data, {"path": "stop_reason"}),
+            "stopped_at": project_column(self._data, {"path": "stopped_at"}),
+            "teamspace": project_column(self._data, {"path": "project_id"}),
         }
 
     def json(self, *, indent: int | None = 2) -> str:
-        """The summary as JSON.
-
-        Sorted keys and a default string coercion, so output is deterministic and never
-        raises on a value json cannot serialize.
-        """
+        """The public data from dict() as JSON, in its order: the table's columns first, then the rest by name."""
         import json as _json
 
-        return _json.dumps(self.dict(), indent=indent, sort_keys=True, default=str)
+        return _json.dumps(self.dict(), indent=indent, default=str)
 
     def run(
         self,
@@ -1102,7 +1271,6 @@ class Studio:
         teamspace: str | Teamspace | None = None,
         cloud: CloudProvider | str | None = None,
         studio_type: str | None = None,
-        disable_secrets: bool | None = None,
     ) -> "Studio":
         """Create a Studio and initialize its local-source run.
 
@@ -1115,8 +1283,6 @@ class Studio:
                 cloud account, else the teamspace's preferred one.
             studio_type: The base Studio template to create from, by ID or name; when omitted,
                 the current Studio's template, else the default one.
-            disable_secrets: Create the Studio without the teamspace's and user's secrets as
-                environment variables.
         """
         from lightning_sdk.teamspace import Teamspace
 
@@ -3137,8 +3303,6 @@ class Studio:
                 "cloud_space_environment_template_id",
                 _to_wire(created_arg_studio_type),
             )
-        if disable_secrets is not None:
-            set_path(created_body, "disable_secrets", _to_wire(disable_secrets))
         created_data = created_client.create_cloud_space(
             project_id=str(str(get_path(resolved_teamspace._data, "id") or "")),
             query=created_query,

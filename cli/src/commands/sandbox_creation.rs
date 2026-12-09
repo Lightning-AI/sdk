@@ -16,12 +16,11 @@
 //
 //! sandbox-creation commands composed from ordinary resource operations.
 
-use clap::Args;
-
 use crate::runtime::config::Config;
 use crate::runtime::errors::Result;
 use crate::runtime::output::OutputFormat;
 use crate::runtime::transport::Transport;
+use clap::Args;
 
 fn parse_json(raw: &str) -> std::result::Result<serde_json::Value, String> {
     let value: serde_json::Value =
@@ -69,7 +68,7 @@ pub struct SandboxCreationCreateArgs {
     /// Keep the filesystem across stops through automatic snapshots.
     #[arg(long = "persistent", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
     pub persistent: Option<bool>,
-    /// The egress policy.
+    /// The egress policy; CPU sandboxes only.
     #[arg(long = "network-policy", value_name = "JSON", value_parser = parse_json)]
     pub network_policy: Option<serde_json::Value>,
     /// The writable disk size in GB; CPU sandboxes only.
@@ -378,8 +377,7 @@ pub async fn run_create(a: SandboxCreationCreateArgs, format: OutputFormat) -> R
     let _ = &running;
     crate::runtime::output::print_resource(
         format,
-        crate::commands::sandbox::COLUMNS,
-        crate::commands::sandbox::SUMMARY,
+        &crate::commands::sandbox::SURFACE,
         &[],
         &running,
     );

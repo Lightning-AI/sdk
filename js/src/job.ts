@@ -76,6 +76,7 @@ import {
   configValue,
   processStableId,
   loadConfig,
+  projectColumn,
   Transport,
   findOne,
   floatFromWire,
@@ -296,7 +297,7 @@ export interface JobWaitOptions {
 }
 
 /**
- * A Job.
+ * A Job runs a command on one or more cloud machines, from a Docker image or a Studio's environment, until it finishes.
  *
  * A Job holds a local snapshot of remote state. Getters use that snapshot;
  * methods documented as live refresh automatically.
@@ -1566,16 +1567,17 @@ export class Job {
     const updatedRecipeQuery: Record<string, string> = {};
     const updatedRecipeBody: Record<string, unknown> = {};
     setPath(updatedRecipeBody, ["name"], newName);
-    const updatedRecipeData = await updatedRecipeClient.updateJob(
-      String(
-        (this as unknown as { data: Record<string, unknown> }).data[
-          "project_id"
-        ] ?? "",
-      ),
-      String(this.id),
-      updatedRecipeQuery,
-      updatedRecipeBody,
-    );
+    const updatedRecipeData =
+      await updatedRecipeClient.routeLightningAiJobRenameRaw(
+        String(
+          (this as unknown as { data: Record<string, unknown> }).data[
+            "project_id"
+          ] ?? "",
+        ),
+        String(this.id),
+        updatedRecipeQuery,
+        updatedRecipeBody,
+      );
     const updated = (
       this.constructor as unknown as {
         fromWire(svc: JobsServiceClient, data: Record<string, unknown>): Job;
@@ -1607,6 +1609,109 @@ export class Job {
       throw new InvalidArgumentError("tags cannot contain empty names");
     }
     await this._setTagsRaw(tags, "job");
+    const refreshed = await (
+      this.constructor as typeof import("./job.js").Job
+    ).fromId(
+      globalThis.String(
+        readPath((this as unknown as { data: Record<string, unknown> }).data, [
+          "id",
+        ]) ?? "",
+      ),
+      this.teamspace,
+    );
+    (this as unknown as { data: Record<string, unknown> }).data = (
+      refreshed as unknown as { data: Record<string, unknown> }
+    ).data;
+  }
+
+  /**
+   * Add tags to this job and keep the ones it has. Adding a tag the job already has changes nothing. Tags that don't exist in the teamspace yet are created, which needs permission to create tags.
+   * @param tags The teamspace tag names to add.
+   */
+  async tag(tags: string[]): globalThis.Promise<void> {
+    if (
+      tags.some(
+        (key) =>
+          !((value: string) => {
+            const match = new globalThis.RegExp(".*[^ \t\r\n].*").exec(value);
+            return (
+              match !== null &&
+              match.index === 0 &&
+              match[0].length === value.length
+            );
+          })(key),
+      )
+    ) {
+      throw new InvalidArgumentError("tags cannot contain empty names");
+    }
+    const current = await (
+      this.constructor as typeof import("./job.js").Job
+    ).fromId(
+      globalThis.String(
+        readPath((this as unknown as { data: Record<string, unknown> }).data, [
+          "id",
+        ]) ?? "",
+      ),
+      this.teamspace,
+    );
+    await this._setTagsRaw([...new Set([...current.tags, ...tags])], "job");
+    const refreshed = await (
+      this.constructor as typeof import("./job.js").Job
+    ).fromId(
+      globalThis.String(
+        readPath((this as unknown as { data: Record<string, unknown> }).data, [
+          "id",
+        ]) ?? "",
+      ),
+      this.teamspace,
+    );
+    (this as unknown as { data: Record<string, unknown> }).data = (
+      refreshed as unknown as { data: Record<string, unknown> }
+    ).data;
+  }
+
+  /**
+   * Remove tags from this job and keep the others. Removing a tag the job doesn't have changes nothing. The platform stores tag names lowercase with single spaces, so a name written any other way is refused rather than ignored.
+   * @param tags The tag names to remove, lowercase with single spaces.
+   */
+  async untag(tags: string[]): globalThis.Promise<void> {
+    if (
+      tags.some(
+        (key) =>
+          !((value: string) => {
+            const match = new globalThis.RegExp(
+              "[^A-Z \t\r\n]+( [^A-Z \t\r\n]+)*",
+            ).exec(value);
+            return (
+              match !== null &&
+              match.index === 0 &&
+              match[0].length === value.length
+            );
+          })(key),
+      )
+    ) {
+      throw new InvalidArgumentError(
+        "tags to remove must be lowercase with single spaces, as the platform stores them",
+      );
+    }
+    const current = await (
+      this.constructor as typeof import("./job.js").Job
+    ).fromId(
+      globalThis.String(
+        readPath((this as unknown as { data: Record<string, unknown> }).data, [
+          "id",
+        ]) ?? "",
+      ),
+      this.teamspace,
+    );
+    await this._setTagsRaw(
+      ((items: readonly string[], removed: Set<string>) =>
+        items.filter((item) => !removed.has(item)))(
+        current.tags,
+        new Set(tags),
+      ),
+      "job",
+    );
     const refreshed = await (
       this.constructor as typeof import("./job.js").Job
     ).fromId(
@@ -2235,32 +2340,227 @@ export class Job {
   }
 
   /**
-   * A curated summary of this Job.
+   * This Job's public data, read from its local snapshot without a request.
    *
-   * The declared summary rather than every field, so output stays readable and stable;
-   * individual members remain available directly.
+   * Every public member: each field that is neither hidden nor sensitive, each
+   * projection that isn't deprecated, each mapped and computed member and each
+   * predicate, in the order the CLI's --help lists them, keyed by its snake_case
+   * name and null when it has no value. Values
+   * are what JSON holds and what `lightning ... -o json` prints: enums and mapped
+   * members as their strings, times as the RFC 3339 text the API sent, and a
+   * reference as its id, or `{id, type}` when its kind varies. The members
+   * themselves stay available as properties.
    */
   toDict(): Record<string, unknown> {
     return {
-      name: this.name,
-      command: this.command,
-      image: this.image,
-      status: this.readStatusSnapshot(),
-      machine: this.machine,
-      totalCost: this.totalCost,
-      tags: this.tags,
+      created_at: projectColumn(this.data, { path: "created_at" }),
+      name: projectColumn(this.data, { path: "name" }),
+      total_cost: projectColumn(this.data, { path: "total_cost" }),
+      command: projectColumn(this.data, { path: "spec.command" }),
+      image: projectColumn(this.data, {
+        path: "spec.image",
+        omitEmptyString: true,
+      }),
+      machine: projectColumn(this.data, {
+        path: "spec.instance_name",
+        map: {
+          "a100 x 1": "lit-a100-1",
+          "a100 x 2": "lit-a100-2",
+          "a100 x 4": "lit-a100-4",
+          "a100 x 8": "lit-a100-8",
+          "a10g x 1": "lit-a10g-1",
+          "cpu x 16": "cpu-16",
+          "cpu x 2": "cpu-2",
+          "cpu x 4": "cpu-4",
+          "cpu x 8": "cpu-8",
+          "cpu-16": "cpu-16",
+          "cpu-2": "cpu-2",
+          "cpu-4": "cpu-4",
+          "cpu-8": "cpu-8",
+          "data-large": "data-prep-mid",
+          "data-prep-max-large": "data-prep-max-large",
+          "data-prep-mid": "data-prep-mid",
+          "data-prep-ultra-extra-large": "data-prep-ultra-extra-large",
+          "g2-standard-8": "lit-l4-1",
+          "g4dn.2xlarge": "lit-t4-1",
+          "g6.4xlarge": "lit-l4-1",
+          "h100 x 1": "lit-h100-1",
+          "h100 x 2": "lit-h100-2",
+          "h100 x 4": "lit-h100-4",
+          "h100 x 8": "lit-h100-8",
+          "lit-a100-1": "lit-a100-1",
+          "lit-a100-2": "lit-a100-2",
+          "lit-a100-4": "lit-a100-4",
+          "lit-a100-40gb-1": "lit-a100-40gb-1",
+          "lit-a100-40gb-2": "lit-a100-40gb-2",
+          "lit-a100-40gb-4": "lit-a100-40gb-4",
+          "lit-a100-40gb-8": "lit-a100-40gb-8",
+          "lit-a100-8": "lit-a100-8",
+          "lit-a100-80gb-1": "lit-a100-80gb-1",
+          "lit-a100-80gb-2": "lit-a100-80gb-2",
+          "lit-a100-80gb-4": "lit-a100-80gb-4",
+          "lit-a100-80gb-8": "lit-a100-80gb-8",
+          "lit-a10g-1": "lit-a10g-1",
+          "lit-b200-1": "lit-b200-1",
+          "lit-b200-180gb-8": "lit-b200-8",
+          "lit-b200-8": "lit-b200-8",
+          "lit-b200x-1": "lit-b200-1",
+          "lit-b200x-8": "lit-b200-8",
+          "lit-h100-1": "lit-h100-1",
+          "lit-h100-2": "lit-h100-2",
+          "lit-h100-4": "lit-h100-4",
+          "lit-h100-8": "lit-h100-8",
+          "lit-h200-1": "lit-h200-1",
+          "lit-h200-141gb-1": "lit-h200-1",
+          "lit-h200-141gb-2": "lit-h200-2",
+          "lit-h200-141gb-4": "lit-h200-4",
+          "lit-h200-141gb-8": "lit-h200-8",
+          "lit-h200-2": "lit-h200-2",
+          "lit-h200-4": "lit-h200-4",
+          "lit-h200-8": "lit-h200-8",
+          "lit-h200x-1": "lit-h200-1",
+          "lit-h200x-2": "lit-h200-2",
+          "lit-h200x-4": "lit-h200-4",
+          "lit-h200x-8": "lit-h200-8",
+          "lit-l4-1": "lit-l4-1",
+          "lit-l4-2": "lit-l4-2",
+          "lit-l4-4": "lit-l4-4",
+          "lit-l4-8": "lit-l4-8",
+          "lit-l40s-1": "lit-l40s-1",
+          "lit-l40s-2": "lit-l40s-2",
+          "lit-l40s-4": "lit-l40s-4",
+          "lit-l40s-8": "lit-l40s-8",
+          "lit-rtx-6000-pro-1": "lit-rtx-6000-pro-1",
+          "lit-rtx-6000-pro-2": "lit-rtx-6000-pro-2",
+          "lit-rtx-6000-pro-4": "lit-rtx-6000-pro-4",
+          "lit-rtx-6000-pro-8": "lit-rtx-6000-pro-8",
+          "lit-t4-1": "lit-t4-1",
+          "lit-t4-1-small": "lit-t4-1-small",
+          "lit-t4-2": "lit-t4-2",
+          "lit-t4-4": "lit-t4-4",
+          "lit-t4-8": "lit-t4-8",
+          "n1-standard-8": "lit-t4-1",
+        },
+      }),
+      status: projectColumn(this.data, {
+        path: "state",
+        map: {
+          complete: "stopping",
+          completed: "completed",
+          creating: "pending",
+          delete: "stopping",
+          deleted: "deleted",
+          fail: "stopping",
+          failed: "failed",
+          not_created: "not_created",
+          pending: "pending",
+          restarting: "running",
+          running: "running",
+          stop: "stopping",
+          stopped: "stopped",
+          stopping: "stopping",
+        },
+      }),
+      tags: projectColumn(this.data, { path: "tags", itemField: "name" }),
+      id: projectColumn(this.data, { path: "id" }),
+      num_machines: projectColumn(this.data, {
+        path: "spec.quantity",
+        zeroDefault: "1",
+      }),
+      interruptible: projectColumn(this.data, {
+        path: "spec.spot",
+        defaultBoolFalse: true,
+      }),
+      cloud_account: projectColumn(this.data, {
+        path: "spec.cluster_id",
+        omitEmptyString: true,
+      }),
+      current_run_attempt: projectColumn(this.data, {
+        path: "spec.current_run_attempt",
+        omitNumericZero: true,
+      }),
+      deleted_at: projectColumn(this.data, { path: "deleted_at" }),
+      deployment_id: projectColumn(this.data, { path: "deployment_id" }),
+      endpoint: projectColumn(this.data, { path: "endpoint" }),
+      is_healthy: projectColumn(this.data, { path: "is_healthy" }),
+      is_multi_machine: this.isMultiMachine,
+      keep_minutes: projectColumn(this.data, {
+        path: "spec.reserve_machines_timeout_minutes",
+        omitNumericZero: true,
+      }),
+      max_run_attempts: projectColumn(this.data, {
+        path: "spec.max_run_attempts",
+        omitNumericZero: true,
+      }),
+      message: projectColumn(this.data, { path: "message" }),
+      multi_machine_job_id: projectColumn(this.data, {
+        path: "multi_machine_job_id",
+      }),
+      pipeline_id: projectColumn(this.data, { path: "pipeline_id" }),
+      placement_group_id: projectColumn(this.data, {
+        path: "spec.placement_group_id",
+        omitEmptyString: true,
+      }),
+      private_ip_address: projectColumn(this.data, {
+        path: "private_ip_address",
+      }),
+      project_id: projectColumn(this.data, { path: "project_id" }),
+      public_ip: projectColumn(this.data, {
+        path: "public_ip_address",
+        omitEmptyString: true,
+      }),
+      public_ip_address: projectColumn(this.data, {
+        path: "public_ip_address",
+      }),
+      rank: projectColumn(this.data, {
+        path: "spec.rank",
+        omitNumericZero: true,
+      }),
+      ready_at: projectColumn(this.data, { path: "ready_at" }),
+      resource_id: projectColumn(this.data, {
+        path: "id",
+        omitEmptyString: true,
+      }),
+      restart_timings: projectColumn(this.data, { path: "restart_timings" }),
+      server_error: projectColumn(this.data, { path: "server_error" }),
+      spec: projectColumn(this.data, { path: "spec" }),
+      started_at: projectColumn(this.data, { path: "started_at" }),
+      state: projectColumn(this.data, { path: "state" }),
+      stop_detail: projectColumn(this.data, { path: "stop_detail" }),
+      stop_phase: projectColumn(this.data, { path: "stop_phase" }),
+      stop_reason: projectColumn(this.data, { path: "stop_reason" }),
+      stopped_at: projectColumn(this.data, { path: "stopped_at" }),
+      studio: projectColumn(this.data, {
+        path: "spec.cloudspace_id",
+        omitEmptyString: true,
+      }),
+      studio_id: projectColumn(this.data, {
+        path: "spec.cloudspace_id",
+        omitEmptyString: true,
+      }),
+      teamspace: projectColumn(this.data, { path: "project_id" }),
+      timings: projectColumn(this.data, { path: "timings" }),
+      updated_at: projectColumn(this.data, { path: "updated_at" }),
+      urls: projectColumn(this.data, { path: "urls" }),
+      user_id: projectColumn(this.data, { path: "user_id" }),
+      user_logs_started_at: projectColumn(this.data, {
+        path: "user_logs_started_at",
+      }),
+      visibility: projectColumn(this.data, { path: "visibility" }),
+      waiting_detail: projectColumn(this.data, { path: "waiting_detail" }),
+      waiting_reason: projectColumn(this.data, { path: "waiting_reason" }),
     };
   }
 
-  /** The summary as indented JSON, with sorted keys so output is deterministic. */
-  toJSON(): string {
-    const dict = this.toDict();
-    const sorted = Object.fromEntries(
-      Object.entries(dict).sort(([a], [b]) => a.localeCompare(b)),
-    );
-    return JSON.stringify(sorted, null, 2);
+  /** The public data from toDict, which is what `JSON.stringify` serializes this Job as. */
+  toJSON(): Record<string, unknown> {
+    return this.toDict();
   }
 
+  /** The public data as JSON text, indented by `indent` spaces (2 by default), as Python's json() returns it. */
+  json(indent: number = 2): string {
+    return JSON.stringify(this.toJSON(), null, indent);
+  }
   /**
    * Resolve by wire id.
    *

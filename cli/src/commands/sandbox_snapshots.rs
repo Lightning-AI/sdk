@@ -16,12 +16,11 @@
 //
 //! sandbox-snapshots commands composed from ordinary resource operations.
 
-use clap::Args;
-
 use crate::runtime::config::Config;
 use crate::runtime::errors::Result;
 use crate::runtime::output::OutputFormat;
 use crate::runtime::transport::Transport;
+use clap::Args;
 
 #[derive(Args, Debug)]
 pub struct SandboxSnapshotsDeleteSnapshotArgs {
@@ -108,8 +107,7 @@ pub async fn run_get_snapshot(
     let _ = &snapshot;
     crate::runtime::output::print_resource(
         format,
-        crate::commands::snapshot::COLUMNS,
-        crate::commands::snapshot::SUMMARY,
+        &crate::commands::snapshot::SURFACE,
         &[],
         &snapshot,
     );
@@ -205,8 +203,7 @@ pub async fn run_list_snapshots(
         .unwrap_or_default();
     crate::runtime::output::print_list(
         format,
-        crate::commands::snapshot::COLUMNS,
-        crate::commands::snapshot::SUMMARY,
+        &crate::commands::snapshot::SURFACE,
         &snapshots_rows
             .iter()
             .map(|_| Vec::new())

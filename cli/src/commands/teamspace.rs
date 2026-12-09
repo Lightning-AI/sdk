@@ -27,11 +27,22 @@ use crate::runtime::output::{
 use crate::runtime::paging::paginate;
 use crate::runtime::transport::Transport;
 
-/// Members shown in the human table, in declaration order.
+/// Members shown in the human table and CSV, in declaration order.
 ///
-/// JSON output is not limited to these: it carries every column plus the computed
-/// members, because it is the machine contract.
-pub const SUMMARY: &[&str] = &["name"];
+/// JSON, YAML and a template are not limited to these: they carry the public data in
+/// PUBLIC, because they are the machine contract.
+/// `-o wide` shows the wide members after them, in their order.
+pub const SUMMARY: crate::runtime::output::Summary = crate::runtime::output::Summary {
+    table: &["name", "created_at"],
+    wide: &[],
+};
+
+/// The summary and wide columns a listing's --filter and --sort-by name.
+const LIST_KEYS: &[&str] = &["name", "created-at"];
+
+fn parse_list_filter(raw: &str) -> std::result::Result<crate::runtime::listing::Filter, String> {
+    crate::runtime::listing::parse_filter(raw, LIST_KEYS)
+}
 
 /// Every column, in declaration order.
 ///
@@ -42,6 +53,27 @@ pub const COLUMNS: &[Column] = &[
     Column {
         key: "id",
         path: "id",
+        reference_discriminator: "",
+        absent_when_path: "",
+        absent_when_value: false,
+        absent_when_missing_path: "",
+        omit_numeric_zero: false,
+        omit_empty_string: false,
+        default_bool_false: false,
+        zero_default: "",
+        invert_bool: false,
+        slug: false,
+        map_entries_key_field: "",
+        map_entries_value_field: "",
+        item_field: "",
+        map: &[],
+        nested_maps: &[],
+        default: "",
+        absent: "",
+    },
+    Column {
+        key: "created_at",
+        path: "created_at",
         reference_discriminator: "",
         absent_when_path: "",
         absent_when_value: false,
@@ -167,6 +199,52 @@ pub const COLUMNS: &[Column] = &[
     },
 ];
 
+/// The public data JSON, YAML and a template carry, in order: the same members
+/// every SDK's dict() returns. Hidden, sensitive and deprecated members, and
+/// members that need a request, are not in it.
+pub const PUBLIC: &[crate::runtime::output::Public] = &[
+    crate::runtime::output::Public {
+        key: "created_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "name",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "avatar_version",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "default_cloud_account",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "owner",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "start_studios_on_interruptible",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+];
+
+/// How this resource prints, and how JSON and YAML key it.
+pub const SURFACE: crate::runtime::output::Surface = crate::runtime::output::Surface {
+    columns: COLUMNS,
+    summary: SUMMARY,
+    public: PUBLIC,
+    key: crate::runtime::output::Key {
+        name: "name",
+        id: "id",
+        scope: "",
+    },
+};
+
 #[derive(Args, Debug)]
 pub struct TeamspaceArgs {
     #[command(subcommand)]
@@ -176,21 +254,28 @@ pub struct TeamspaceArgs {
 #[derive(Subcommand, Debug)]
 pub enum TeamspaceCommand {
     /// Cloud accounts available to this Teamspace
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "healthy", "id", "name", "region", "cluster_id", "cluster_name", "cluster_region", "is_cluster_healthy", "project_id", "updated_at"], &[], &[], &[]))]
     CloudAccounts(TeamspaceCloudAccountsArgs),
     /// Show a teamspace
     #[command(hide = true)]
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "avatar_version", "default_cloud_account", "id", "owner", "start_studios_on_interruptible"], &[], &[], &[]))]
     FromId(FromIdTeamspaceArgs),
     /// Show a teamspace
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "avatar_version", "default_cloud_account", "id", "owner", "start_studios_on_interruptible"], &[], &[], &[]))]
     Get(GetTeamspaceArgs),
     /// Jobs belonging to this Teamspace
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "total_cost", "command", "image", "machine", "status", "tags", "id", "num_machines", "interruptible", "cloud_account", "current_run_attempt", "deleted_at", "deployment_id", "endpoint", "is_healthy", "is_multi_machine", "keep_minutes", "max_run_attempts", "message", "multi_machine_job_id", "pipeline_id", "placement_group_id", "private_ip_address", "project_id", "public_ip", "public_ip_address", "rank", "ready_at", "resource_id", "restart_timings", "server_error", "spec", "started_at", "state", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "studio", "studio_id", "teamspace", "timings", "updated_at", "urls", "user_id", "user_logs_started_at", "visibility", "waiting_detail", "waiting_reason"], &["id", "cloud_account_name", "num_machines", "interruptible"], &[], &[]))]
     Jobs(TeamspaceJobsArgs),
     /// List teamspaces
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "avatar_version", "default_cloud_account", "id", "owner", "start_studios_on_interruptible"], &[], &["name", "created-at"], &["name", "created-at"]))]
     List(ListTeamspaceArgs),
     /// Read the current owner of a teamspace
     Owner(OwnerTeamspaceArgs),
     /// Secret metadata belonging to this Teamspace
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     Secrets(TeamspaceSecretsArgs),
     /// Studios belonging to this Teamspace
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &[], &[]))]
     Studios(TeamspaceStudiosArgs),
     /// Connect an existing data source to this Teamspace
     NewDataConnection(
@@ -243,7 +328,14 @@ pub struct TeamspaceJobsArgs {
 }
 
 #[derive(Args, Debug)]
-pub struct ListTeamspaceArgs {}
+pub struct ListTeamspaceArgs {
+    /// Only list teamspaces whose KEY matches PATTERN, a case-insensitive glob. Can be a comma-separated list or passed multiple times, and every filter has to match. KEY is one of: name, created-at.
+    #[arg(long = "filter", value_name = "KEY=PATTERN", value_parser = parse_list_filter)]
+    pub filter: Vec<crate::runtime::listing::Filter>,
+    /// The column to sort the teamspaces by: name unless given.
+    #[arg(long = "sort-by", alias = "sort_by", value_name = "COLUMN", ignore_case = true, value_parser = ["name", "created-at"])]
+    pub sort_by: Option<String>,
+}
 
 #[derive(Args, Debug)]
 pub struct OwnerTeamspaceArgs {
@@ -321,8 +413,7 @@ pub async fn run(args: TeamspaceArgs, format: OutputFormat) -> Result<()> {
             .await?;
             print_list(
                 format,
-                crate::commands::cloud_account::COLUMNS,
-                crate::commands::cloud_account::SUMMARY,
+                &crate::commands::cloud_account::SURFACE,
                 &items
                     .iter()
                     // Computed members belong to the target's module; not reached across
@@ -341,7 +432,7 @@ pub async fn run(args: TeamspaceArgs, format: OutputFormat) -> Result<()> {
             let direct_svc = crate::api::projects_service::ProjectsServiceClient::new(&tr);
             let reply = direct_svc.get_project(handle, &[]).await?;
             let found = reply;
-            print_resource(format, COLUMNS, SUMMARY, &[], &found);
+            print_resource(format, &SURFACE, &[], &found);
             Ok(())
         }
         TeamspaceCommand::Get(a) => {
@@ -390,7 +481,7 @@ pub async fn run(args: TeamspaceArgs, format: OutputFormat) -> Result<()> {
                     resolve_owned(&tr, &parent, &name, &owners).await?
                 }
             };
-            print_resource(format, COLUMNS, SUMMARY, &[], &found);
+            print_resource(format, &SURFACE, &[], &found);
             Ok(())
         }
         TeamspaceCommand::Jobs(a) => {
@@ -444,8 +535,7 @@ pub async fn run(args: TeamspaceArgs, format: OutputFormat) -> Result<()> {
             .await?;
             print_list(
                 format,
-                crate::commands::job::COLUMNS,
-                crate::commands::job::SUMMARY,
+                &crate::commands::job::SURFACE,
                 &items
                     .iter()
                     // Computed members belong to the target's module; not reached across
@@ -497,13 +587,16 @@ pub async fn run(args: TeamspaceArgs, format: OutputFormat) -> Result<()> {
                 hydrated.push(resource);
             }
             let items = hydrated;
-            print_list(
-                format,
+            let derived: Vec<Vec<(&'static str, String)>> =
+                items.iter().map(|_| Vec::new()).collect();
+            let (derived, items) = crate::runtime::listing::select(
                 COLUMNS,
-                SUMMARY,
-                &items.iter().map(|_| Vec::new()).collect::<Vec<_>>(),
-                &items,
+                derived,
+                items,
+                &a.filter,
+                Some(a.sort_by.as_deref().unwrap_or("name")),
             );
+            print_list(format, &SURFACE, &derived, &items);
             Ok(())
         }
         TeamspaceCommand::Owner(a) => {
@@ -569,8 +662,7 @@ pub async fn run(args: TeamspaceArgs, format: OutputFormat) -> Result<()> {
             .await?;
             print_list(
                 format,
-                crate::commands::secret::COLUMNS,
-                crate::commands::secret::SUMMARY,
+                &crate::commands::secret::SURFACE,
                 &items
                     .iter()
                     // Computed members belong to the target's module; not reached across
@@ -632,8 +724,7 @@ pub async fn run(args: TeamspaceArgs, format: OutputFormat) -> Result<()> {
             .await?;
             print_list(
                 format,
-                crate::commands::studio::COLUMNS,
-                crate::commands::studio::SUMMARY,
+                &crate::commands::studio::SURFACE,
                 &items
                     .iter()
                     // Computed members belong to the target's module; not reached across
@@ -961,8 +1052,11 @@ pub(crate) async fn resolve_reference_owner(
     match at_path(value, "owner_type").as_str() {
         "organization" => {
             let data = crate::commands::organization::resolve_by_id(tr, "", &id).await?;
-            let mut result =
-                crate::runtime::output::project(crate::commands::organization::COLUMNS, &[], &data);
+            let mut result = crate::runtime::output::project(
+                &crate::commands::organization::SURFACE,
+                &[],
+                &data,
+            );
             if let Some(object) = result.as_object_mut() {
                 object.insert("type".to_string(), serde_json::json!("organization"));
             }
@@ -971,7 +1065,7 @@ pub(crate) async fn resolve_reference_owner(
         "user" => {
             let data = crate::commands::user::resolve_by_id(tr, "", &id).await?;
             let mut result =
-                crate::runtime::output::project(crate::commands::user::COLUMNS, &[], &data);
+                crate::runtime::output::project(&crate::commands::user::SURFACE, &[], &data);
             if let Some(object) = result.as_object_mut() {
                 object.insert("type".to_string(), serde_json::json!("user"));
             }

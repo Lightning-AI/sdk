@@ -75,26 +75,27 @@ func ListSnapshotsSandbox(ctx context.Context, options ...SandboxListSnapshotsOp
 	var name *string = o.Name
 	var sortOrder *string = o.SortOrder
 	var teamspace *Teamspace = o.Teamspace
-	var recipeValue1 string
-	var recipeValue1Present bool
-	if !recipeValue1Present {
-		if teamspace != nil {
-			recipeValue1 = func(value *Teamspace) string {
-				if value == nil {
-					return ""
-				}
-				return value.Name()
-			}(teamspace)
-			recipeValue1Present = true
-		}
-	}
-	if !recipeValue1Present {
-		recipeValue1 = string("")
-		recipeValue1Present = true
-	}
 	var listedTeamspace *Teamspace
+	_ = teamspace
 	if teamspace != nil {
 		var err error
+		var recipeValue1 string
+		var recipeValue1Present bool
+		if !recipeValue1Present {
+			if teamspace != nil {
+				recipeValue1 = func(value *Teamspace) string {
+					if value == nil {
+						return ""
+					}
+					return value.Name()
+				}(teamspace)
+				recipeValue1Present = true
+			}
+		}
+		if !recipeValue1Present {
+			recipeValue1 = string("")
+			recipeValue1Present = true
+		}
 		listedTeamspace, err = GetTeamspace(ctx, recipeValue1)
 		if err != nil {
 			return func(yield func(*Snapshot, error) bool) { yield(nil, err) }

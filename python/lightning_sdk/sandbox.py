@@ -36,6 +36,7 @@ from lightning_sdk._api.runtime import (
     lockdown,
     paginate,
     poll_value,
+    project_column,
     set_path,
     wait_for_state,
 )
@@ -90,7 +91,9 @@ class CommandLog:
 
 
 class Sandbox:
-    """A Sandbox.
+    # A Sandbox is an isolated, on-demand Linux machine that runs commands and keeps files,
+    # and whose filesystem you can snapshot.
+    """A Sandbox is an isolated, on-demand Linux machine that runs commands and keeps files, and whose filesystem you can snapshot.
 
     A Sandbox holds a local snapshot of remote state. Properties documented
     as live refresh automatically; other attributes use the snapshot until ``refresh()``.
@@ -333,7 +336,7 @@ class Sandbox:
 
     @property
     def network_policy(self) -> NetworkPolicy | None:
-        """Network access policy for the sandbox. Controls which external hosts the sandbox can communicate with. When unset, the sandbox inherits the default network policy.
+        """Network access policy for the sandbox. Controls which external hosts the sandbox can communicate with. Only enforced on CPU (gVisor) sandboxes; restricting policies are rejected for GPU and InfiniBand (VM-backed) sandboxes. When unset, the sandbox inherits the default open-egress policy.
 
         Reads the local snapshot; never makes a request.
         """
@@ -421,28 +424,69 @@ class Sandbox:
         return value  # type: ignore[return-value]
 
     def dict(self) -> builtins.dict[str, Any]:
-        """A curated summary of this Sandbox.
+        """This Sandbox's public data, read from its local snapshot without a request.
 
-        The declared summary rather than every field, so the output stays readable and
-        stable; individual members are still available directly.
+        Every public member: each field that is neither hidden nor sensitive, each
+        projection that isn't deprecated, each mapped and computed member and each
+        predicate, in the order the CLI's --help lists them, keyed by its name and None
+        when it has no value. Values are what JSON holds and what
+        ``lightning ... -o json`` prints: enums and mapped
+        members as their strings, times as the RFC 3339 text the API sent, and a
+        reference as its id, or ``{"id": ..., "type": ...}`` when its kind varies.
+        The members themselves stay available as properties.
         """
         return {
-            "id": self.id,
-            "name": self.name,
-            "status": self.status,
-            "instance_type": self.instance_type,
-            "persistent": self.persistent,
+            "id": project_column(self._data, {"path": "id"}),
+            "name": project_column(self._data, {"path": "name"}),
+            "instance_type": project_column(self._data, {"path": "instance_type"}),
+            "status": project_column(self._data, {"path": "status"}),
+            "created_at": project_column(self._data, {"path": "created_at"}),
+            "persistent": project_column(self._data, {"path": "persistent"}),
+            "cloudspace_id": project_column(self._data, {"path": "cloudspace_id"}),
+            "cluster_id": project_column(self._data, {"path": "cluster_id"}),
+            "image": project_column(self._data, {"path": "image"}),
+            "image_secret_ref": project_column(
+                self._data, {"path": "image_secret_ref"}
+            ),
+            "machine_id": project_column(self._data, {"path": "machine_id"}),
+            "network_policy": project_column(
+                self._data,
+                {
+                    "path": "network_policy",
+                    "nested_maps": (
+                        (
+                            ["mode"],
+                            {
+                                "allow-all": "allow-all",
+                                "default-deny": "default-deny",
+                                "deny-all": "deny-all",
+                            },
+                            "allow-all",
+                        ),
+                    ),
+                },
+            ),
+            "organization_id": project_column(self._data, {"path": "organization_id"}),
+            "phase_durations": project_column(self._data, {"path": "phase_durations"}),
+            "port_urls": project_column(self._data, {"path": "port_urls"}),
+            "ports": project_column(self._data, {"path": "ports"}),
+            "project_id": project_column(self._data, {"path": "project_id"}),
+            "runtime": project_column(self._data, {"path": "runtime"}),
+            "sandbox_id": project_column(self._data, {"path": "id"}),
+            "snapshot_id": project_column(self._data, {"path": "snapshot_id"}),
+            "spot": project_column(self._data, {"path": "spot"}),
+            "storage_gb": project_column(self._data, {"path": "storage_gb"}),
+            "timeout": project_column(self._data, {"path": "timeout"}),
+            "updated_at": project_column(self._data, {"path": "updated_at"}),
+            "user_id": project_column(self._data, {"path": "user_id"}),
+            "warm": project_column(self._data, {"path": "warm"}),
         }
 
     def json(self, *, indent: int | None = 2) -> str:
-        """The summary as JSON.
-
-        Sorted keys and a default string coercion, so output is deterministic and never
-        raises on a value json cannot serialize.
-        """
+        """The public data from dict() as JSON, in its order: the table's columns first, then the rest by name."""
         import json as _json
 
-        return _json.dumps(self.dict(), indent=indent, sort_keys=True, default=str)
+        return _json.dumps(self.dict(), indent=indent, default=str)
 
     @property
     def fs(self) -> FileSystem:
@@ -565,7 +609,7 @@ class Sandbox:
                 the configured teamspace.
             snapshot_id: Restore from this snapshot.
             persistent: Keep the filesystem across stops through automatic snapshots.
-            network_policy: The egress policy.
+            network_policy: The egress policy; CPU sandboxes only.
             storage_gb: The writable disk size in GB; CPU sandboxes only.
             timeout: The maximum lifetime in milliseconds.
             warm: A recipe the sandbox has already run when you get it.

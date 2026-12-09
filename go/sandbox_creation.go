@@ -18,6 +18,7 @@ package lit
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"strings"
 	"time"
@@ -43,7 +44,7 @@ type SandboxCreateOptions struct {
 	Teamspace      *Teamspace        // The teamspace to create in, as owner/name or a Teamspace; defaults to the configured teamspace.
 	SnapshotID     *string           // Restore from this snapshot.
 	Persistent     *bool             // Keep the filesystem across stops through automatic snapshots.
-	NetworkPolicy  **NetworkPolicy   // The egress policy.
+	NetworkPolicy  **NetworkPolicy   // The egress policy; CPU sandboxes only.
 	StorageGb      *uint64           // The writable disk size in GB; CPU sandboxes only.
 	Timeout        *uint64           // The maximum lifetime in milliseconds.
 	Warm           **SandboxWarmSpec // A recipe the sandbox has already run when you get it.
@@ -88,35 +89,40 @@ func CreateSandbox(ctx context.Context, instanceType string, options ...SandboxC
 	if (docker != nil && *docker) && snapshotId != nil {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "'docker' cannot be combined with 'snapshot_id' (the runtime is inherited from the snapshot)."}
 	}
-	var recipeValue2 string
-	var recipeValue2Present bool
-	if !recipeValue2Present {
-		recipeReference1 := teamspace
-		if recipeReference1 != nil && recipeReference1.ID() == "" {
-			resolved, err := GetTeamspace(ctx, recipeReference1.Name())
-			if err != nil {
-				return nil, err
-			}
-			recipeReference1 = resolved
-		}
-		if teamspace != nil {
-			recipeValue2 = recipeReference1.ID()
-			recipeValue2Present = true
-		}
-	}
-	if !recipeValue2Present {
-		recipeValue2 = string("")
-		recipeValue2Present = true
-	}
 	var explicitTeamspace *Teamspace
+	_ = teamspace
 	if teamspace != nil {
 		var err error
+		var recipeValue2 string
+		var recipeValue2Present bool
+		if !recipeValue2Present {
+			recipeReference1 := teamspace
+			if recipeReference1 != nil && recipeReference1.ID() == "" && recipeReference1.Name() != "" {
+				resolved, err := GetTeamspace(ctx, recipeReference1.Name())
+				if err != nil {
+					return nil, fmt.Errorf("teamspace: %w", err)
+				}
+				recipeReference1 = resolved
+			}
+			if recipeReference1 != nil && recipeReference1.ID() == "" {
+				return nil, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("teamspace: Teamspace %q has no ID; pass one from GetTeamspace", recipeReference1.Name())}
+			}
+			if teamspace != nil {
+				recipeValue2 = recipeReference1.ID()
+				recipeValue2Present = true
+			}
+		}
+		if !recipeValue2Present {
+			recipeValue2 = string("")
+			recipeValue2Present = true
+		}
 		explicitTeamspace, err = GetTeamspace(ctx, "", TeamspaceOptions{ID: recipeValue2})
 		if err != nil {
 			return nil, err
 		}
 	}
 	var restoredSnapshot *Snapshot
+	_ = teamspace
 	if !(teamspace != nil) && snapshotId != nil {
 		var err error
 		restoredSnapshot, err = GetSnapshot(ctx, *snapshotId)
@@ -124,27 +130,8 @@ func CreateSandbox(ctx context.Context, instanceType string, options ...SandboxC
 			return nil, err
 		}
 	}
-	var recipeValue5 string
-	var recipeValue5Present bool
-	if !recipeValue5Present {
-		recipeEnvironment3, recipeEnvironment3Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
-		if recipeEnvironment3Present {
-			recipeValue5 = recipeEnvironment3
-			recipeValue5Present = true
-		}
-	}
-	if !recipeValue5Present {
-		recipeConfig4, recipeConfig4Present := runtime.ConfigValue("teamspace.name")
-		if recipeConfig4Present {
-			recipeValue5 = recipeConfig4
-			recipeValue5Present = true
-		}
-	}
-	if !recipeValue5Present {
-		recipeValue5 = string("")
-		recipeValue5Present = true
-	}
 	var implicitTeamspace *Teamspace
+	_ = teamspace
 	var recipeValue8 string
 	var recipeValue8Present bool
 	if !recipeValue8Present {
@@ -164,6 +151,26 @@ func CreateSandbox(ctx context.Context, instanceType string, options ...SandboxC
 	_ = recipeValue8
 	if !(teamspace != nil) && !(snapshotId != nil) && recipeValue8Present {
 		var err error
+		var recipeValue5 string
+		var recipeValue5Present bool
+		if !recipeValue5Present {
+			recipeEnvironment3, recipeEnvironment3Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
+			if recipeEnvironment3Present {
+				recipeValue5 = recipeEnvironment3
+				recipeValue5Present = true
+			}
+		}
+		if !recipeValue5Present {
+			recipeConfig4, recipeConfig4Present := runtime.ConfigValue("teamspace.name")
+			if recipeConfig4Present {
+				recipeValue5 = recipeConfig4
+				recipeValue5Present = true
+			}
+		}
+		if !recipeValue5Present {
+			recipeValue5 = string("")
+			recipeValue5Present = true
+		}
 		implicitTeamspace, err = GetTeamspace(ctx, recipeValue5)
 		if err != nil {
 			return nil, err

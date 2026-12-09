@@ -1639,7 +1639,7 @@ class MountTarget(_WireValue):
 
 @dataclass(slots=True)
 class NetworkPolicy(_WireValue):
-    """NetworkPolicy controls outbound network access for a sandbox."""
+    """NetworkPolicy controls outbound network access for a CPU (gVisor) sandbox. Restricting policies are rejected on GPU and InfiniBand (VM-backed) sandboxes."""
 
     mode: NetworkPolicyMode | None = None
 

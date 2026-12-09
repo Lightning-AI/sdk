@@ -632,41 +632,41 @@ func (c *teamspaceDataConnections) NewFolder(ctx context.Context, name string, o
 			return err
 		}
 	}
-	var recipeValue25 string
-	var recipeValue25Present bool
-	if !recipeValue25Present {
-		recipeStepField23Raw := runtime.AtPath(awsAccount, []string{"id"})
-		recipeStepField23, recipeStepField23Present := recipeStepField23Raw.(string)
-		recipeStepField23Present = recipeStepField23Present && recipeStepField23 != ""
-		if recipeStepField23Present {
-			recipeValue25 = recipeStepField23
+	if s3Target != nil {
+		var recipeValue25 string
+		var recipeValue25Present bool
+		if !recipeValue25Present {
+			recipeStepField23Raw := runtime.AtPath(awsAccount, []string{"id"})
+			recipeStepField23, recipeStepField23Present := recipeStepField23Raw.(string)
+			recipeStepField23Present = recipeStepField23Present && recipeStepField23 != ""
+			if recipeStepField23Present {
+				recipeValue25 = recipeStepField23
+				recipeValue25Present = true
+			}
+		}
+		if !recipeValue25Present {
+			recipeStepField24Raw := runtime.AtPath(account, []string{"id"})
+			recipeStepField24, _ := recipeStepField24Raw.(string)
+			recipeValue25 = recipeStepField24
 			recipeValue25Present = true
 		}
-	}
-	if !recipeValue25Present {
-		recipeStepField24Raw := runtime.AtPath(account, []string{"id"})
-		recipeStepField24, _ := recipeStepField24Raw.(string)
-		recipeValue25 = recipeStepField24
-		recipeValue25Present = true
-	}
-	var recipeValue28 string
-	var recipeValue28Present bool
-	if !recipeValue28Present {
-		recipeStepField26Raw := runtime.AtPath(awsAccount, []string{"id"})
-		recipeStepField26, recipeStepField26Present := recipeStepField26Raw.(string)
-		recipeStepField26Present = recipeStepField26Present && recipeStepField26 != ""
-		if recipeStepField26Present {
-			recipeValue28 = recipeStepField26
+		var recipeValue28 string
+		var recipeValue28Present bool
+		if !recipeValue28Present {
+			recipeStepField26Raw := runtime.AtPath(awsAccount, []string{"id"})
+			recipeStepField26, recipeStepField26Present := recipeStepField26Raw.(string)
+			recipeStepField26Present = recipeStepField26Present && recipeStepField26 != ""
+			if recipeStepField26Present {
+				recipeValue28 = recipeStepField26
+				recipeValue28Present = true
+			}
+		}
+		if !recipeValue28Present {
+			recipeStepField27Raw := runtime.AtPath(account, []string{"id"})
+			recipeStepField27, _ := recipeStepField27Raw.(string)
+			recipeValue28 = recipeStepField27
 			recipeValue28Present = true
 		}
-	}
-	if !recipeValue28Present {
-		recipeStepField27Raw := runtime.AtPath(account, []string{"id"})
-		recipeStepField27, _ := recipeStepField27Raw.(string)
-		recipeValue28 = recipeStepField27
-		recipeValue28Present = true
-	}
-	if s3Target != nil {
 		if _, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewDataConnectionServiceClient(tr)
@@ -688,41 +688,41 @@ func (c *teamspaceDataConnections) NewFolder(ctx context.Context, name string, o
 			return err
 		}
 	}
-	var recipeValue31 string
-	var recipeValue31Present bool
-	if !recipeValue31Present {
-		recipeStepField29Raw := runtime.AtPath(gcpAccount, []string{"id"})
-		recipeStepField29, recipeStepField29Present := recipeStepField29Raw.(string)
-		recipeStepField29Present = recipeStepField29Present && recipeStepField29 != ""
-		if recipeStepField29Present {
-			recipeValue31 = recipeStepField29
+	if gcsTarget != nil {
+		var recipeValue31 string
+		var recipeValue31Present bool
+		if !recipeValue31Present {
+			recipeStepField29Raw := runtime.AtPath(gcpAccount, []string{"id"})
+			recipeStepField29, recipeStepField29Present := recipeStepField29Raw.(string)
+			recipeStepField29Present = recipeStepField29Present && recipeStepField29 != ""
+			if recipeStepField29Present {
+				recipeValue31 = recipeStepField29
+				recipeValue31Present = true
+			}
+		}
+		if !recipeValue31Present {
+			recipeStepField30Raw := runtime.AtPath(account, []string{"id"})
+			recipeStepField30, _ := recipeStepField30Raw.(string)
+			recipeValue31 = recipeStepField30
 			recipeValue31Present = true
 		}
-	}
-	if !recipeValue31Present {
-		recipeStepField30Raw := runtime.AtPath(account, []string{"id"})
-		recipeStepField30, _ := recipeStepField30Raw.(string)
-		recipeValue31 = recipeStepField30
-		recipeValue31Present = true
-	}
-	var recipeValue34 string
-	var recipeValue34Present bool
-	if !recipeValue34Present {
-		recipeStepField32Raw := runtime.AtPath(gcpAccount, []string{"id"})
-		recipeStepField32, recipeStepField32Present := recipeStepField32Raw.(string)
-		recipeStepField32Present = recipeStepField32Present && recipeStepField32 != ""
-		if recipeStepField32Present {
-			recipeValue34 = recipeStepField32
+		var recipeValue34 string
+		var recipeValue34Present bool
+		if !recipeValue34Present {
+			recipeStepField32Raw := runtime.AtPath(gcpAccount, []string{"id"})
+			recipeStepField32, recipeStepField32Present := recipeStepField32Raw.(string)
+			recipeStepField32Present = recipeStepField32Present && recipeStepField32 != ""
+			if recipeStepField32Present {
+				recipeValue34 = recipeStepField32
+				recipeValue34Present = true
+			}
+		}
+		if !recipeValue34Present {
+			recipeStepField33Raw := runtime.AtPath(account, []string{"id"})
+			recipeStepField33, _ := recipeStepField33Raw.(string)
+			recipeValue34 = recipeStepField33
 			recipeValue34Present = true
 		}
-	}
-	if !recipeValue34Present {
-		recipeStepField33Raw := runtime.AtPath(account, []string{"id"})
-		recipeStepField33, _ := recipeStepField33Raw.(string)
-		recipeValue34 = recipeStepField33
-		recipeValue34Present = true
-	}
-	if gcsTarget != nil {
 		if _, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewDataConnectionServiceClient(tr)
@@ -743,58 +743,6 @@ func (c *teamspaceDataConnections) NewFolder(ctx context.Context, name string, o
 		}(); err != nil {
 			return err
 		}
-	}
-	var recipeValue38 string
-	var recipeValue38Present bool
-	if !recipeValue38Present {
-		recipeStepField35Raw := runtime.AtPath(awsAccount, []string{"id"})
-		recipeStepField35, recipeStepField35Present := recipeStepField35Raw.(string)
-		recipeStepField35Present = recipeStepField35Present && recipeStepField35 != ""
-		if recipeStepField35Present {
-			recipeValue38 = recipeStepField35
-			recipeValue38Present = true
-		}
-	}
-	if !recipeValue38Present {
-		recipeStepField36Raw := runtime.AtPath(gcpAccount, []string{"id"})
-		recipeStepField36, recipeStepField36Present := recipeStepField36Raw.(string)
-		recipeStepField36Present = recipeStepField36Present && recipeStepField36 != ""
-		if recipeStepField36Present {
-			recipeValue38 = recipeStepField36
-			recipeValue38Present = true
-		}
-	}
-	if !recipeValue38Present {
-		recipeStepField37Raw := runtime.AtPath(account, []string{"id"})
-		recipeStepField37, _ := recipeStepField37Raw.(string)
-		recipeValue38 = recipeStepField37
-		recipeValue38Present = true
-	}
-	var recipeValue42 string
-	var recipeValue42Present bool
-	if !recipeValue42Present {
-		recipeStepField39Raw := runtime.AtPath(awsAccount, []string{"id"})
-		recipeStepField39, recipeStepField39Present := recipeStepField39Raw.(string)
-		recipeStepField39Present = recipeStepField39Present && recipeStepField39 != ""
-		if recipeStepField39Present {
-			recipeValue42 = recipeStepField39
-			recipeValue42Present = true
-		}
-	}
-	if !recipeValue42Present {
-		recipeStepField40Raw := runtime.AtPath(gcpAccount, []string{"id"})
-		recipeStepField40, recipeStepField40Present := recipeStepField40Raw.(string)
-		recipeStepField40Present = recipeStepField40Present && recipeStepField40 != ""
-		if recipeStepField40Present {
-			recipeValue42 = recipeStepField40
-			recipeValue42Present = true
-		}
-	}
-	if !recipeValue42Present {
-		recipeStepField41Raw := runtime.AtPath(account, []string{"id"})
-		recipeStepField41, _ := recipeStepField41Raw.(string)
-		recipeValue42 = recipeStepField41
-		recipeValue42Present = true
 	}
 	var recipeValue45 string
 	var recipeValue45Present bool
@@ -825,6 +773,58 @@ func (c *teamspaceDataConnections) NewFolder(ctx context.Context, name string, o
 	recipeStepField47, recipeStepField47Present := recipeStepField47Raw.(string)
 	recipeStepField47Present = recipeStepField47Present && recipeStepField47 != ""
 	if recipeValue45 != string("CLOUD_AGNOSTIC") && !(recipeStepField46Present) && !(recipeStepField47Present) {
+		var recipeValue38 string
+		var recipeValue38Present bool
+		if !recipeValue38Present {
+			recipeStepField35Raw := runtime.AtPath(awsAccount, []string{"id"})
+			recipeStepField35, recipeStepField35Present := recipeStepField35Raw.(string)
+			recipeStepField35Present = recipeStepField35Present && recipeStepField35 != ""
+			if recipeStepField35Present {
+				recipeValue38 = recipeStepField35
+				recipeValue38Present = true
+			}
+		}
+		if !recipeValue38Present {
+			recipeStepField36Raw := runtime.AtPath(gcpAccount, []string{"id"})
+			recipeStepField36, recipeStepField36Present := recipeStepField36Raw.(string)
+			recipeStepField36Present = recipeStepField36Present && recipeStepField36 != ""
+			if recipeStepField36Present {
+				recipeValue38 = recipeStepField36
+				recipeValue38Present = true
+			}
+		}
+		if !recipeValue38Present {
+			recipeStepField37Raw := runtime.AtPath(account, []string{"id"})
+			recipeStepField37, _ := recipeStepField37Raw.(string)
+			recipeValue38 = recipeStepField37
+			recipeValue38Present = true
+		}
+		var recipeValue42 string
+		var recipeValue42Present bool
+		if !recipeValue42Present {
+			recipeStepField39Raw := runtime.AtPath(awsAccount, []string{"id"})
+			recipeStepField39, recipeStepField39Present := recipeStepField39Raw.(string)
+			recipeStepField39Present = recipeStepField39Present && recipeStepField39 != ""
+			if recipeStepField39Present {
+				recipeValue42 = recipeStepField39
+				recipeValue42Present = true
+			}
+		}
+		if !recipeValue42Present {
+			recipeStepField40Raw := runtime.AtPath(gcpAccount, []string{"id"})
+			recipeStepField40, recipeStepField40Present := recipeStepField40Raw.(string)
+			recipeStepField40Present = recipeStepField40Present && recipeStepField40 != ""
+			if recipeStepField40Present {
+				recipeValue42 = recipeStepField40
+				recipeValue42Present = true
+			}
+		}
+		if !recipeValue42Present {
+			recipeStepField41Raw := runtime.AtPath(account, []string{"id"})
+			recipeStepField41, _ := recipeStepField41Raw.(string)
+			recipeValue42 = recipeStepField41
+			recipeValue42Present = true
+		}
 		if _, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewDataConnectionServiceClient(tr)

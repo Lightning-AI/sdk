@@ -4,7 +4,7 @@
   "files": [
     {
       "path": "lit.go",
-      "sha256": "88a37dd8c064829599cc5249a88fbb7aa994b70e5ce4c9df60871d429f4dacb5"
+      "sha256": "35466aec148149e46d8598f8d24174a741381812de84253f3369888b764a0c26"
     },
     {
       "path": "organization.go",

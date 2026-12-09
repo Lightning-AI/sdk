@@ -34,7 +34,8 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    ".git_archival.txt"
   ],
   "dependencies": {
     "yaml": "^2.0.0"

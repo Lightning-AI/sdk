@@ -112,6 +112,8 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     ),
     ("POST", re.compile("/v1/projects"), ("teamspace-create",)),
     ("GET", re.compile("/v1/projects/[^/]+"), ("basic-site",)),
+    ("DELETE", re.compile("/v1/projects/[^/]+/artifacts/blobs/?"), ("rw-filesystem",)),
+    ("GET", re.compile("/v1/projects/[^/]+/artifacts/blobs/?"), ("ro-filesystem",)),
     ("POST", re.compile("/v1/projects/[^/]+/artifacts/blobs"), ("rw-filesystem",)),
     (
         "POST",
@@ -120,6 +122,16 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     ),
     ("DELETE", re.compile("/v1/projects/[^/]+/artifacts/blobs/.+"), ("rw-filesystem",)),
     ("GET", re.compile("/v1/projects/[^/]+/artifacts/blobs/.+"), ("ro-filesystem",)),
+    (
+        "DELETE",
+        re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs/?"),
+        (),
+    ),
+    (
+        "GET",
+        re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs/?"),
+        ("studio-notebook-persistence",),
+    ),
     (
         "POST",
         re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs"),
@@ -142,6 +154,16 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
     ),
     (
         "DELETE",
+        re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/?"),
+        (),
+    ),
+    (
+        "GET",
+        re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/?"),
+        ("studio-notebook-persistence",),
+    ),
+    (
+        "DELETE",
         re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/.+"),
         (),
     ),
@@ -150,6 +172,8 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/.+"),
         ("studio-notebook-persistence",),
     ),
+    ("DELETE", re.compile("/v1/projects/[^/]+/artifacts/trees/?"), ("rw-filesystem",)),
+    ("GET", re.compile("/v1/projects/[^/]+/artifacts/trees/?"), ("ro-filesystem",)),
     ("DELETE", re.compile("/v1/projects/[^/]+/artifacts/trees/.+"), ("rw-filesystem",)),
     ("GET", re.compile("/v1/projects/[^/]+/artifacts/trees/.+"), ("ro-filesystem",)),
     ("GET", re.compile("/v1/projects/[^/]+/cloudspaces"), ("basic-site",)),
@@ -230,6 +254,7 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         ),
     ),
     ("PUT", re.compile("/v1/projects/[^/]+/jobs/[^/]+"), ("job-lifecycle",)),
+    ("GET", re.compile("/v1/projects/[^/]+/memberships"), ("basic-site",)),
     ("GET", re.compile("/v1/projects/[^/]+/multi-machine-jobs"), ("mmt-lifecycle",)),
     ("POST", re.compile("/v1/projects/[^/]+/multi-machine-jobs"), ("mmt-lifecycle",)),
     (

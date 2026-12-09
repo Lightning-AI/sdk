@@ -20,6 +20,9 @@ Everything in this package is generated. Editing it will be undone on the next
 regeneration; change the templates in the litgen engine instead.
 """
 
+import json
+from typing import Any
+
 from lightning_sdk._api.runtime.config import Config, config_value
 from lightning_sdk._api.runtime.context import Context, process_stable_id
 from lightning_sdk._api.runtime.errors import (
@@ -72,6 +75,140 @@ def set_path(data: dict[str, object], path: str, value: object) -> None:
     current[parts[-1]] = value
 
 
+_MISSING = object()
+
+
+def _at(data: object, path: str) -> object:
+    """The value at a dotted path, None for an explicit null, or _MISSING."""
+    current = data
+    for part in path.split("."):
+        if not isinstance(current, dict) or part not in current:
+            return _MISSING
+        current = current[part]
+    return current
+
+
+def _number(value: object) -> float | None:
+    """A JSON number, or a string that parses as one, as a float."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value)
+        except ValueError:
+            return None
+    return None
+
+
+def _map_nested(
+    value: object, path: list[str], mapping: dict[str, str], default: str
+) -> object:
+    """Translate the mapped strings at a nested path; "*" is each array item, "{}" each object value."""
+    if not path:
+        if isinstance(value, str):
+            if value in mapping:
+                return mapping[value]
+            if default:
+                return default
+        return value
+    segment, rest = path[0], path[1:]
+    if segment == "*":
+        return (
+            [_map_nested(item, rest, mapping, default) for item in value]
+            if isinstance(value, list)
+            else value
+        )
+    if segment == "{}":
+        return (
+            {
+                key: _map_nested(item, rest, mapping, default)
+                for key, item in value.items()
+            }
+            if isinstance(value, dict)
+            else value
+        )
+    if isinstance(value, dict) and segment in value:
+        return {**value, segment: _map_nested(value[segment], rest, mapping, default)}
+    return value
+
+
+def _present(raw: object, column: dict[str, Any]) -> object:
+    presented = clone_value(raw)
+    if column.get("invert_bool"):
+        presented = not (raw if isinstance(raw, bool) else False)
+    if column.get("slug") and isinstance(raw, str):
+        presented = raw.lower().replace(" ", "-")
+    if column.get("map_entries"):
+        key_field, value_field = column["map_entries"]
+        presented = {
+            item[key_field]: item[value_field]
+            for item in (raw if isinstance(raw, list) else [])
+            if isinstance(item, dict)
+            and isinstance(item.get(key_field), str)
+            and isinstance(item.get(value_field), str)
+        }
+    if column.get("item_field"):
+        field = column["item_field"]
+        presented = [
+            item[field]
+            for item in (raw if isinstance(raw, list) else [])
+            if isinstance(item, dict) and isinstance(item.get(field), str)
+        ]
+    if column.get("map") and isinstance(raw, str):
+        if raw in column["map"]:
+            presented = column["map"][raw]
+        elif column.get("default"):
+            presented = column["default"]
+    for path, mapping, default in column.get("nested_maps", ()):
+        presented = _map_nested(presented, path, mapping, default)
+    return presented
+
+
+def project_column(data: dict[str, Any], column: dict[str, Any]) -> object:
+    """One public member's JSON value, read from a resource's wire snapshot.
+
+    The same steps, in the same order, as the CLI's -o json, so dict() and the CLI agree.
+    None when the member has no value.
+    """
+    path = column["path"]
+    if column.get("reference_discriminator"):
+        found_id, found_type = (
+            _at(data, path),
+            _at(data, column["reference_discriminator"]),
+        )
+        if found_id is _MISSING or found_type is _MISSING:
+            return None
+        return {"id": found_id, "type": found_type}
+    if column.get("absent_when_missing_path") and _at(
+        data, column["absent_when_missing_path"]
+    ) in (None, _MISSING):
+        return None
+    if column.get("absent_when_path"):
+        state = _at(data, column["absent_when_path"])
+        if (state if isinstance(state, bool) else False) == column.get(
+            "absent_when_value", False
+        ):
+            return None
+    found = _at(data, path)
+    if column.get("zero_default"):
+        if found in (None, _MISSING) or _number(found) == 0.0:
+            return json.loads(column["zero_default"])
+    if found not in (None, _MISSING):
+        if column.get("omit_numeric_zero") and _number(found) == 0.0:
+            return None
+        presented = _present(found, column)
+        if column.get("omit_empty_string") and presented == "":
+            return None
+        return presented
+    if column.get("default_bool_false"):
+        return _present(False, column)
+    if column.get("absent"):
+        return column["absent"]
+    return None
+
+
 __all__ = [
     "Config",
     "Context",
@@ -91,6 +228,7 @@ __all__ = [
     "poll_state_or_fallback_after_present",
     "poll_state_or_present_failure",
     "poll_value",
+    "project_column",
     "set_path",
     "shell_words",
     "wait_for_state",

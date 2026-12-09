@@ -438,6 +438,7 @@ func CreateDeployment(ctx context.Context, name string, options ...DeploymentCre
 	if !(authUsername != nil) && authPassword != nil {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "Basic auth needs both auth_username and auth_password."}
 	}
+	_ = teamspace
 	if teamspace != nil && !(teamspace != nil) {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "The teamspace passed has no name. Pass its name, or a Teamspace from Teamspace.from_id."}
 	}
@@ -481,10 +482,10 @@ func CreateDeployment(ctx context.Context, name string, options ...DeploymentCre
 	if err != nil {
 		return nil, err
 	}
-	_ = studio != nil
 	var namedStudio *Studio
 	if studio != nil {
 		var err error
+		_ = studio != nil
 		namedStudio, err = GetStudio(ctx, func(value *Studio) string {
 			if value == nil {
 				return ""

@@ -302,7 +302,6 @@ _get_user_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("f_376", "f376", "", False),
         ("f_378", "f378", "", False),
         ("f_380", "f380", "", False),
-        ("f_381", "f381", "", False),
         ("f_382", "f382", "", False),
         ("f_383", "f383", "", False),
         ("f_384", "f384", "", False),

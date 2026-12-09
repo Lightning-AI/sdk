@@ -27,11 +27,15 @@ use crate::runtime::polling::{is_complete, is_terminal};
 use crate::runtime::transport::Transport;
 use std::time::Duration;
 
-/// Members shown in the human table, in declaration order.
+/// Members shown in the human table and CSV, in declaration order.
 ///
-/// JSON output is not limited to these: it carries every column plus the computed
-/// members, because it is the machine contract.
-pub const SUMMARY: &[&str] = &["id", "command", "running", "exit_code"];
+/// JSON, YAML and a template are not limited to these: they carry the public data in
+/// PUBLIC, because they are the machine contract.
+/// `-o wide` shows the wide members after them, in their order.
+pub const SUMMARY: crate::runtime::output::Summary = crate::runtime::output::Summary {
+    table: &["id", "command", "running", "exit_code"],
+    wide: &[],
+};
 
 /// Every column, in declaration order.
 ///
@@ -272,6 +276,68 @@ pub const COLUMNS: &[Column] = &[
     },
 ];
 
+/// The public data JSON, YAML and a template carry, in order: the same members
+/// every SDK's dict() returns. Hidden, sensitive and deprecated members, and
+/// members that need a request, are not in it.
+pub const PUBLIC: &[crate::runtime::output::Public] = &[
+    crate::runtime::output::Public {
+        key: "id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "command",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "exit_code",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "running",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "cmd_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "output",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "sandbox_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "started_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "stderr",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "stdout",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "updated_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+];
+
+/// How this resource prints, and how JSON and YAML key it.
+pub const SURFACE: crate::runtime::output::Surface = crate::runtime::output::Surface {
+    columns: COLUMNS,
+    summary: SUMMARY,
+    public: PUBLIC,
+    key: crate::runtime::output::Key {
+        name: "",
+        id: "id",
+        scope: "",
+    },
+};
+
 #[derive(Args, Debug)]
 pub struct CommandArgs {
     #[command(subcommand)]
@@ -281,10 +347,13 @@ pub struct CommandArgs {
 #[derive(Subcommand, Debug)]
 pub enum CommandCommand {
     /// Show a command
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "command", "exit_code", "running", "cmd_id", "output", "sandbox_id", "started_at", "stderr", "stdout", "updated_at"], &[], &[], &[]))]
     Get(GetCommandArgs),
     /// Get_status a command
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "command", "exit_code", "running", "cmd_id", "output", "sandbox_id", "started_at", "stderr", "stdout", "updated_at"], &[], &[], &[]))]
     GetStatus(GetStatusCommandArgs),
     /// Kill a command
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "command", "exit_code", "running", "cmd_id", "output", "sandbox_id", "started_at", "stderr", "stdout", "updated_at"], &[], &[], &[]))]
     Kill(KillCommandArgs),
     /// Read this command's logs across every page
     Logs(crate::commands::command_logs::CommandLogsLogsArgs),
@@ -332,7 +401,7 @@ pub async fn run(args: CommandArgs, format: OutputFormat) -> Result<()> {
             let _ = &parent;
             let handle = a.id.as_str();
             let found = resolve(&tr, &svc, &parent, handle).await?;
-            print_resource(format, COLUMNS, SUMMARY, &[], &found);
+            print_resource(format, &SURFACE, &[], &found);
             Ok(())
         }
         CommandCommand::GetStatus(a) => {
@@ -405,7 +474,7 @@ pub async fn run(args: CommandArgs, format: OutputFormat) -> Result<()> {
                     latest = resolve(&tr, &svc, &parent, handle).await?;
                 }
             }
-            print_resource(format, COLUMNS, SUMMARY, &[], &latest);
+            print_resource(format, &SURFACE, &[], &latest);
             Ok(())
         }
         CommandCommand::Kill(a) => {
@@ -428,7 +497,7 @@ pub async fn run(args: CommandArgs, format: OutputFormat) -> Result<()> {
                 )
                 .await?;
             let _ = updated;
-            print_resource(format, COLUMNS, SUMMARY, &[], &current);
+            print_resource(format, &SURFACE, &[], &current);
             Ok(())
         }
         CommandCommand::Logs(args) => crate::commands::command_logs::run_logs(args, format).await,

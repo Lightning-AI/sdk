@@ -49,6 +49,7 @@ import {
   cloneValue,
   configValue,
   loadConfig,
+  projectColumn,
   Transport,
   findOne,
   agreeOwners,
@@ -193,7 +194,7 @@ export interface GetTeamspaceParams {
 export interface ListTeamspaceParams {}
 
 /**
- * A Teamspace.
+ * A Teamspace holds a team's Studios, jobs, deployments, files, and secrets, and belongs to an organization or a user.
  *
  * A Teamspace holds a local snapshot of remote state. Getters use that snapshot;
  * methods documented as live refresh automatically.
@@ -1342,6 +1343,11 @@ export class Teamspace {
     return readString(this.data, "id");
   }
 
+  /** When the teamspace was created. Reads the local snapshot. */
+  get createdAt(): Date | undefined {
+    return readDate(this.data, "created_at");
+  }
+
   /** The name. Reads the local snapshot. */
   get name(): string {
     return readString(this.data, "name");
@@ -1432,26 +1438,44 @@ export class Teamspace {
   }
 
   /**
-   * A curated summary of this Teamspace.
+   * This Teamspace's public data, read from its local snapshot without a request.
    *
-   * The declared summary rather than every field, so output stays readable and stable;
-   * individual members remain available directly.
+   * Every public member: each field that is neither hidden nor sensitive, each
+   * projection that isn't deprecated, each mapped and computed member and each
+   * predicate, in the order the CLI's --help lists them, keyed by its snake_case
+   * name and null when it has no value. Values
+   * are what JSON holds and what `lightning ... -o json` prints: enums and mapped
+   * members as their strings, times as the RFC 3339 text the API sent, and a
+   * reference as its id, or `{id, type}` when its kind varies. The members
+   * themselves stay available as properties.
    */
   toDict(): Record<string, unknown> {
     return {
-      name: this.name,
+      created_at: projectColumn(this.data, { path: "created_at" }),
+      name: projectColumn(this.data, { path: "name" }),
+      avatar_version: projectColumn(this.data, { path: "avatar_version" }),
+      default_cloud_account: projectColumn(this.data, {
+        path: "project_settings.preferred_cluster",
+        omitEmptyString: true,
+      }),
+      id: projectColumn(this.data, { path: "id" }),
+      owner: projectColumn(this.data, { path: "owner_id" }),
+      start_studios_on_interruptible: projectColumn(this.data, {
+        path: "project_settings.start_studio_on_spot_instance",
+        defaultBoolFalse: true,
+      }),
     };
   }
 
-  /** The summary as indented JSON, with sorted keys so output is deterministic. */
-  toJSON(): string {
-    const dict = this.toDict();
-    const sorted = Object.fromEntries(
-      Object.entries(dict).sort(([a], [b]) => a.localeCompare(b)),
-    );
-    return JSON.stringify(sorted, null, 2);
+  /** The public data from toDict, which is what `JSON.stringify` serializes this Teamspace as. */
+  toJSON(): Record<string, unknown> {
+    return this.toDict();
   }
 
+  /** The public data as JSON text, indented by `indent` spaces (2 by default), as Python's json() returns it. */
+  json(indent: number = 2): string {
+    return JSON.stringify(this.toJSON(), null, indent);
+  }
   /**
    * Resolve by wire id.
    *

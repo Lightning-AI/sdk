@@ -221,3 +221,168 @@ export function unwrap(
   if (!root) return data;
   return readRecord(data, root);
 }
+
+/**
+ * How one public member is read from a resource's wire snapshot: the same steps,
+ * in the same order, as the CLI's -o json, so toDict and the CLI agree. Absent
+ * fields are steps the member doesn't take.
+ */
+export interface PublicColumn {
+  path: string;
+  referenceDiscriminator?: string;
+  absentWhenPath?: string;
+  absentWhenValue?: boolean;
+  absentWhenMissingPath?: string;
+  omitNumericZero?: boolean;
+  omitEmptyString?: boolean;
+  defaultBoolFalse?: boolean;
+  /** The JSON literal an absent or zero value reads as. */
+  zeroDefault?: string;
+  invertBool?: boolean;
+  slug?: boolean;
+  mapEntries?: [string, string];
+  itemField?: string;
+  map?: Record<string, string>;
+  default?: string;
+  absent?: string;
+  /** Mapped strings inside the value: "*" is each array item, "{}" each object value. */
+  nestedMaps?: Array<[string[], Record<string, string>, string]>;
+}
+
+const MISSING = Symbol("missing");
+
+function publicAt(data: unknown, path: string): unknown {
+  let current: unknown = data;
+  for (const part of path.split(".")) {
+    if (
+      current === null ||
+      typeof current !== "object" ||
+      Array.isArray(current) ||
+      !Object.prototype.hasOwnProperty.call(current, part)
+    ) {
+      return MISSING;
+    }
+    current = (current as Record<string, unknown>)[part];
+  }
+  return current;
+}
+
+function publicAbsent(value: unknown): boolean {
+  return value === MISSING || value === null || value === undefined;
+}
+
+function publicIsZero(value: unknown): boolean {
+  if (typeof value === "number") return value === 0;
+  if (typeof value === "bigint") return value === 0n;
+  if (typeof value === "string" && value.trim() !== "")
+    return Number(value) === 0;
+  return false;
+}
+
+function publicMapNested(
+  value: unknown,
+  path: string[],
+  mapping: Record<string, string>,
+  fallback: string,
+): unknown {
+  if (path.length === 0) {
+    if (typeof value !== "string") return value;
+    if (Object.prototype.hasOwnProperty.call(mapping, value))
+      return mapping[value];
+    return fallback !== "" ? fallback : value;
+  }
+  const [segment, ...rest] = path;
+  if (segment === "*") {
+    return Array.isArray(value)
+      ? value.map((item) => publicMapNested(item, rest, mapping, fallback))
+      : value;
+  }
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return value;
+  const object = value as Record<string, unknown>;
+  if (segment === "{}") {
+    return Object.fromEntries(
+      Object.entries(object).map(([key, item]) => [
+        key,
+        publicMapNested(item, rest, mapping, fallback),
+      ]),
+    );
+  }
+  if (!Object.prototype.hasOwnProperty.call(object, segment)) return value;
+  return {
+    ...object,
+    [segment]: publicMapNested(object[segment], rest, mapping, fallback),
+  };
+}
+
+function publicPresent(raw: unknown, column: PublicColumn): unknown {
+  let presented: unknown = cloneValue(raw);
+  if (column.invertBool) presented = !(raw === true);
+  if (column.slug && typeof raw === "string")
+    presented = raw.toLowerCase().split(" ").join("-");
+  if (column.mapEntries) {
+    const [keyField, valueField] = column.mapEntries;
+    const entries: Record<string, string> = {};
+    for (const item of Array.isArray(raw) ? raw : []) {
+      if (item === null || typeof item !== "object") continue;
+      const key = (item as Record<string, unknown>)[keyField];
+      const value = (item as Record<string, unknown>)[valueField];
+      if (typeof key === "string" && typeof value === "string")
+        entries[key] = value;
+    }
+    presented = entries;
+  }
+  if (column.itemField) {
+    const field = column.itemField;
+    presented = (Array.isArray(raw) ? raw : [])
+      .map((item) =>
+        item !== null && typeof item === "object"
+          ? (item as Record<string, unknown>)[field]
+          : undefined,
+      )
+      .filter((item): item is string => typeof item === "string");
+  }
+  if (column.map && typeof raw === "string") {
+    if (Object.prototype.hasOwnProperty.call(column.map, raw))
+      presented = column.map[raw];
+    else if (column.default) presented = column.default;
+  }
+  for (const [path, mapping, fallback] of column.nestedMaps ?? []) {
+    presented = publicMapNested(presented, path, mapping, fallback);
+  }
+  return presented;
+}
+
+/** One public member's JSON value read from a wire snapshot, or null when it has no value. */
+export function projectColumn(
+  data: Record<string, unknown>,
+  column: PublicColumn,
+): unknown {
+  if (column.referenceDiscriminator) {
+    const id = publicAt(data, column.path);
+    const type = publicAt(data, column.referenceDiscriminator);
+    if (id === MISSING || type === MISSING) return null;
+    return { id, type };
+  }
+  if (
+    column.absentWhenMissingPath &&
+    publicAbsent(publicAt(data, column.absentWhenMissingPath))
+  )
+    return null;
+  if (column.absentWhenPath) {
+    const state = publicAt(data, column.absentWhenPath) === true;
+    if (state === (column.absentWhenValue ?? false)) return null;
+  }
+  const found = publicAt(data, column.path);
+  if (column.zeroDefault && (publicAbsent(found) || publicIsZero(found)))
+    return JSON.parse(column.zeroDefault);
+  if (!publicAbsent(found)) {
+    if (column.omitNumericZero && publicIsZero(found)) return null;
+    const presented = publicPresent(found, column);
+    if (column.omitEmptyString && presented === "") return null;
+    return presented;
+  }
+  if (column.defaultBoolFalse) return publicPresent(false, column);
+  if (column.absent) return column.absent;
+  return null;
+}

@@ -96,6 +96,7 @@ import {
   cloneValue,
   configValue,
   loadConfig,
+  projectColumn,
   Transport,
   findOne,
   floatFromWire,
@@ -575,7 +576,7 @@ export interface ListDeploymentParams {
 }
 
 /**
- * A Deployment.
+ * A Deployment serves a container behind an endpoint, on replicas that scale between a minimum and a maximum.
  *
  * A Deployment holds a local snapshot of remote state. Getters use that snapshot;
  * methods documented as live refresh automatically.
@@ -4143,29 +4144,94 @@ export class Deployment {
   }
 
   /**
-   * A curated summary of this Deployment.
+   * This Deployment's public data, read from its local snapshot without a request.
    *
-   * The declared summary rather than every field, so output stays readable and stable;
-   * individual members remain available directly.
+   * Every public member: each field that is neither hidden nor sensitive, each
+   * projection that isn't deprecated, each mapped and computed member and each
+   * predicate, in the order the CLI's --help lists them, keyed by its snake_case
+   * name and null when it has no value. Values
+   * are what JSON holds and what `lightning ... -o json` prints: enums and mapped
+   * members as their strings, times as the RFC 3339 text the API sent, and a
+   * reference as its id, or `{id, type}` when its kind varies. The members
+   * themselves stay available as properties.
    */
   toDict(): Record<string, unknown> {
     return {
-      id: this.id,
-      name: this.name,
-      currentState: this.currentState,
-      replicas: this.replicas,
+      id: projectColumn(this.data, { path: "id" }),
+      created_at: projectColumn(this.data, { path: "created_at" }),
+      name: projectColumn(this.data, { path: "name" }),
+      current_state: projectColumn(this.data, { path: "current_state" }),
+      replicas: projectColumn(this.data, { path: "replicas" }),
+      image: projectColumn(this.data, {
+        path: "spec.image",
+        omitEmptyString: true,
+      }),
+      min_replicas: projectColumn(this.data, {
+        path: "autoscaling.min_replicas",
+      }),
+      max_replicas: projectColumn(this.data, {
+        path: "autoscaling.max_replicas",
+      }),
+      auth: projectColumn(this.data, { path: "endpoint.auth" }),
+      autoscale: projectColumn(this.data, { path: "autoscaling" }),
+      autoscaling: projectColumn(this.data, { path: "autoscaling" }),
+      byom_spec: projectColumn(this.data, { path: "byom_spec" }),
+      cloud_account: projectColumn(this.data, {
+        path: "spec.cluster_id",
+        omitEmptyString: true,
+      }),
+      cloudspace_id: projectColumn(this.data, { path: "cloudspace_id" }),
+      command: projectColumn(this.data, {
+        path: "spec.command",
+        omitEmptyString: true,
+      }),
+      deleting_replicas: projectColumn(this.data, {
+        path: "status.deleting_replicas",
+      }),
+      desired_state: projectColumn(this.data, { path: "desired_state" }),
+      endpoint: projectColumn(this.data, { path: "endpoint" }),
+      entrypoint: projectColumn(this.data, {
+        path: "spec.entrypoint",
+        omitEmptyString: true,
+      }),
+      env: projectColumn(this.data, { path: "spec.env" }),
+      failing_replicas: projectColumn(this.data, {
+        path: "status.failing_replicas",
+      }),
+      health_check: projectColumn(this.data, { path: "spec.readiness_probe" }),
+      include_credentials: projectColumn(this.data, {
+        path: "spec.include_credentials",
+        defaultBoolFalse: true,
+      }),
+      pending_replicas: projectColumn(this.data, {
+        path: "status.pending_replicas",
+      }),
+      project_id: projectColumn(this.data, { path: "project_id" }),
+      quantity: projectColumn(this.data, { path: "spec.quantity" }),
+      release_id: projectColumn(this.data, { path: "release_id" }),
+      release_strategy: projectColumn(this.data, { path: "strategy" }),
+      running_replicas: projectColumn(this.data, {
+        path: "status.ready_replicas",
+      }),
+      spec: projectColumn(this.data, { path: "spec" }),
+      status: projectColumn(this.data, { path: "status" }),
+      strategy: projectColumn(this.data, { path: "strategy" }),
+      teamspace: projectColumn(this.data, { path: "project_id" }),
+      total_cost: projectColumn(this.data, { path: "total_cost" }),
+      updated_at: projectColumn(this.data, { path: "updated_at" }),
+      user_id: projectColumn(this.data, { path: "user_id" }),
     };
   }
 
-  /** The summary as indented JSON, with sorted keys so output is deterministic. */
-  toJSON(): string {
-    const dict = this.toDict();
-    const sorted = Object.fromEntries(
-      Object.entries(dict).sort(([a], [b]) => a.localeCompare(b)),
-    );
-    return JSON.stringify(sorted, null, 2);
+  /** The public data from toDict, which is what `JSON.stringify` serializes this Deployment as. */
+  toJSON(): Record<string, unknown> {
+    return this.toDict();
   }
 
+  /** The public data as JSON text, indented by `indent` spaces (2 by default), as Python's json() returns it. */
+  json(indent: number = 2): string {
+    return JSON.stringify(this.toJSON(), null, indent);
+  }
   /**
    * Resolve by wire id.
    *

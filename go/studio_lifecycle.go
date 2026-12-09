@@ -48,7 +48,7 @@ func (c *studioLifecycle) Start(ctx context.Context, options ...StudioStartOptio
 	var machine *Machine = o.Machine
 	var interruptible *bool = o.Interruptible
 	var maxRuntime *uint64 = o.MaxRuntime
-	var cloud *string
+	var cloud *CloudProvider
 	_ = cloud
 	if err := c.resource.svc.Transport().CheckLockdown(ctx, "Studio.Start", []string{"studios"}, []string{"basic-site"}); err != nil {
 		return err
@@ -129,26 +129,6 @@ func (c *studioLifecycle) Start(ctx context.Context, options ...StudioStartOptio
 	if err != nil {
 		return err
 	}
-	var recipeValue9 bool
-	var recipeValue9Present bool
-	if !recipeValue9Present {
-		if interruptible != nil {
-			recipeValue9 = *interruptible
-			recipeValue9Present = true
-		}
-	}
-	if !recipeValue9Present {
-		recipeEnvironment8, recipeEnvironment8Present := os.LookupEnv("LIGHTNING_INTERRUPTIBLE_OVERRIDE")
-		recipeEnvironment8Bool := strings.EqualFold(recipeEnvironment8, "true")
-		if recipeEnvironment8Present {
-			recipeValue9 = recipeEnvironment8Bool
-			recipeValue9Present = true
-		}
-	}
-	if !recipeValue9Present {
-		recipeValue9 = teamspace.StartStudiosOnInterruptible()
-		recipeValue9Present = true
-	}
 	var recipeValue11 string
 	var recipeValue11Present bool
 	if !recipeValue11Present {
@@ -165,6 +145,26 @@ func (c *studioLifecycle) Start(ctx context.Context, options ...StudioStartOptio
 		recipeValue11Present = true
 	}
 	if recipeValue11 != string("CLOUD_SPACE_INSTANCE_STATE_RUNNING") {
+		var recipeValue9 bool
+		var recipeValue9Present bool
+		if !recipeValue9Present {
+			if interruptible != nil {
+				recipeValue9 = *interruptible
+				recipeValue9Present = true
+			}
+		}
+		if !recipeValue9Present {
+			recipeEnvironment8, recipeEnvironment8Present := os.LookupEnv("LIGHTNING_INTERRUPTIBLE_OVERRIDE")
+			recipeEnvironment8Bool := strings.EqualFold(recipeEnvironment8, "true")
+			if recipeEnvironment8Present {
+				recipeValue9 = recipeEnvironment8Bool
+				recipeValue9Present = true
+			}
+		}
+		if !recipeValue9Present {
+			recipeValue9 = teamspace.StartStudiosOnInterruptible()
+			recipeValue9Present = true
+		}
 		if _, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewCloudSpaceServiceClient(tr)

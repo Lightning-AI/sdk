@@ -16,12 +16,11 @@
 //
 //! studio-duplication commands composed from ordinary resource operations.
 
-use clap::Args;
-
 use crate::runtime::config::Config;
 use crate::runtime::errors::Result;
 use crate::runtime::output::OutputFormat;
 use crate::runtime::transport::Transport;
+use clap::Args;
 
 fn mapped_to_wire(value: &str, mapping: &[(&str, &str)]) -> String {
     mapping
@@ -455,9 +454,18 @@ pub async fn run_duplicate(a: StudioDuplicationDuplicateArgs, format: OutputForm
     let _ = &refreshed;
     crate::runtime::output::print_resource(
         format,
-        crate::commands::studio::COLUMNS,
-        crate::commands::studio::SUMMARY,
-        &[],
+        &crate::commands::studio::SURFACE,
+        &(if crate::runtime::output::prints_summary(format) {
+            crate::commands::studio::row(
+                &tr,
+                &cfg,
+                &refreshed,
+                format == crate::runtime::output::OutputFormat::Wide,
+            )
+            .await?
+        } else {
+            Vec::new()
+        }),
         &refreshed,
     );
     Ok(())

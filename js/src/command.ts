@@ -26,6 +26,7 @@ import {
   cloneRecord,
   cloneValue,
   loadConfig,
+  projectColumn,
   Transport,
   findOne,
   floatFromWire,
@@ -79,7 +80,7 @@ export interface CommandWaitOptions {
 }
 
 /**
- * A Command.
+ * A Command is one process run in a Sandbox together with its output and exit status.
  *
  * A Command holds a local snapshot of remote state. Getters use that snapshot;
  * methods documented as live refresh automatically.
@@ -305,29 +306,49 @@ export class Command {
   }
 
   /**
-   * A curated summary of this Command.
+   * This Command's public data, read from its local snapshot without a request.
    *
-   * The declared summary rather than every field, so output stays readable and stable;
-   * individual members remain available directly.
+   * Every public member: each field that is neither hidden nor sensitive, each
+   * projection that isn't deprecated, each mapped and computed member and each
+   * predicate, in the order the CLI's --help lists them, keyed by its snake_case
+   * name and null when it has no value. Values
+   * are what JSON holds and what `lightning ... -o json` prints: enums and mapped
+   * members as their strings, times as the RFC 3339 text the API sent, and a
+   * reference as its id, or `{id, type}` when its kind varies. The members
+   * themselves stay available as properties.
    */
   toDict(): Record<string, unknown> {
     return {
-      id: this.id,
-      command: this.command,
-      running: this.running,
-      exitCode: this.exitCode,
+      id: projectColumn(this.data, { path: "id" }),
+      command: projectColumn(this.data, { path: "command" }),
+      exit_code: projectColumn(this.data, {
+        path: "exit_code",
+        absentWhenPath: "running",
+        absentWhenValue: true,
+      }),
+      running: projectColumn(this.data, {
+        path: "running",
+        defaultBoolFalse: true,
+      }),
+      cmd_id: projectColumn(this.data, { path: "id" }),
+      output: projectColumn(this.data, { path: "output" }),
+      sandbox_id: projectColumn(this.data, { path: "sandbox_id" }),
+      started_at: projectColumn(this.data, { path: "created_at" }),
+      stderr: projectColumn(this.data, { path: "output" }),
+      stdout: projectColumn(this.data, { path: "output" }),
+      updated_at: projectColumn(this.data, { path: "updated_at" }),
     };
   }
 
-  /** The summary as indented JSON, with sorted keys so output is deterministic. */
-  toJSON(): string {
-    const dict = this.toDict();
-    const sorted = Object.fromEntries(
-      Object.entries(dict).sort(([a], [b]) => a.localeCompare(b)),
-    );
-    return JSON.stringify(sorted, null, 2);
+  /** The public data from toDict, which is what `JSON.stringify` serializes this Command as. */
+  toJSON(): Record<string, unknown> {
+    return this.toDict();
   }
 
+  /** The public data as JSON text, indented by `indent` spaces (2 by default), as Python's json() returns it. */
+  json(indent: number = 2): string {
+    return JSON.stringify(this.toJSON(), null, indent);
+  }
   /** Resolve an existing Command by id. */
   static async get(params: GetCommandParams): Promise<Command> {
     const svc = Command.client();

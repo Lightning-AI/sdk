@@ -95,7 +95,10 @@ pub async fn run(args: MachineArgs, format: OutputFormat) -> Result<()> {
                     }
                 }
                 // CSV and templates are for resources; the names print as the table does.
-                OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
+                OutputFormat::Table
+                | OutputFormat::Wide
+                | OutputFormat::Csv
+                | OutputFormat::Template(_) => {
                     println!("{}", colors::paint(colors::Category::Header, "NAME"));
                     for name in NAMES {
                         println!("{name}");

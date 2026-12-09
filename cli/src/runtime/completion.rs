@@ -22,17 +22,22 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::sync::OnceLock;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use clap_complete::Shell;
 
 use crate::runtime::errors::{Error, Result};
 
-/// How long one listing may take before completion gives up on it.
-const DEADLINE: Duration = Duration::from_millis(250);
-/// How long each step of a lit:// path or an owner's names may take: resolving
-/// the teamspace or owner, then listing. A step may send a few requests.
-const STEP_DEADLINE: Duration = Duration::from_millis(500);
+/// How long a whole completion may take, every request it sends included.
+/// Resolving a parent and listing its names can take several round trips.
+const BUDGET: Duration = Duration::from_secs(3);
+/// Overrides BUDGET, in milliseconds.
+const BUDGET_ENV: &str = "LIGHTNING_COMPLETE_TIMEOUT_MS";
+/// How long listed names are served from the cache before they're listed again.
+const CACHE_TTL: Duration = Duration::from_secs(60);
+/// How old a cache file is before a sweep deletes it.
+const CACHE_SWEEP_AGE: Duration = Duration::from_secs(5 * CACHE_TTL.as_secs());
 /// The exit status that asks the shell to complete local paths itself.
 pub const LOCAL_PATHS_EXIT: i32 = 3;
 
@@ -60,6 +65,13 @@ enum Kind {
     Lit,
     /// A lit:// path, or a local path the shell completes.
     LitOrLocal,
+    /// The value field of the resource's listed items, shown with their names,
+    /// and fixed values offered beside them: a cli_complete.
+    Listed {
+        resource: &'static str,
+        value: &'static str,
+        extra: &'static [&'static str],
+    },
 }
 
 /// An argument that completes from the API or as a path: the clap command it
@@ -233,6 +245,15 @@ const VALUES: &[ValueSpec] = &[
     },
     ValueSpec {
         path: &["deployment", "create"],
+        id: "cloud_account",
+        kind: Kind::Listed {
+            resource: "lightning.ai/CloudAccount",
+            value: "cluster_id",
+            extra: &[],
+        },
+    },
+    ValueSpec {
+        path: &["deployment", "create"],
         id: "teamspace",
         kind: Kind::Resource("lightning.ai/Project"),
     },
@@ -265,6 +286,15 @@ const VALUES: &[ValueSpec] = &[
         path: &["deployment", "update"],
         id: "deployment",
         kind: Kind::Resource("lightning.ai/Deployment"),
+    },
+    ValueSpec {
+        path: &["deployment", "update"],
+        id: "cloud_account",
+        kind: Kind::Listed {
+            resource: "lightning.ai/CloudAccount",
+            value: "cluster_id",
+            extra: &[],
+        },
     },
     ValueSpec {
         path: &["job", "list"],
@@ -368,6 +398,15 @@ const VALUES: &[ValueSpec] = &[
     },
     ValueSpec {
         path: &["job", "run"],
+        id: "cloud_account",
+        kind: Kind::Listed {
+            resource: "lightning.ai/CloudAccount",
+            value: "cluster_id",
+            extra: &[],
+        },
+    },
+    ValueSpec {
+        path: &["job", "run"],
         id: "teamspace",
         kind: Kind::Resource("lightning.ai/Project"),
     },
@@ -378,6 +417,16 @@ const VALUES: &[ValueSpec] = &[
     },
     ValueSpec {
         path: &["job", "set-tags"],
+        id: "job",
+        kind: Kind::Resource("lightning.ai/Job"),
+    },
+    ValueSpec {
+        path: &["job", "tag"],
+        id: "job",
+        kind: Kind::Resource("lightning.ai/Job"),
+    },
+    ValueSpec {
+        path: &["job", "untag"],
         id: "job",
         kind: Kind::Resource("lightning.ai/Job"),
     },
@@ -727,6 +776,15 @@ const VALUES: &[ValueSpec] = &[
         kind: Kind::Resource("lightning.ai/Project"),
     },
     ValueSpec {
+        path: &["studio", "create"],
+        id: "cloud",
+        kind: Kind::Listed {
+            resource: "lightning.ai/CloudAccount",
+            value: "cluster_id",
+            extra: &["aws", "gcp", "lambda_labs", "nebius", "lightning"],
+        },
+    },
+    ValueSpec {
         path: &["studio", "duplicate"],
         id: "studio",
         kind: Kind::Resource("lightning.ai/Studio"),
@@ -812,6 +870,15 @@ const VALUES: &[ValueSpec] = &[
         kind: Kind::Resource("lightning.ai/Studio"),
     },
     ValueSpec {
+        path: &["studio", "start"],
+        id: "cloud",
+        kind: Kind::Listed {
+            resource: "lightning.ai/CloudAccount",
+            value: "cluster_id",
+            extra: &["aws", "gcp", "lambda_labs", "nebius", "lightning"],
+        },
+    },
+    ValueSpec {
         path: &["studio", "stop"],
         id: "studio",
         kind: Kind::Resource("lightning.ai/Studio"),
@@ -820,6 +887,15 @@ const VALUES: &[ValueSpec] = &[
         path: &["studio", "switch-machine"],
         id: "studio",
         kind: Kind::Resource("lightning.ai/Studio"),
+    },
+    ValueSpec {
+        path: &["studio", "switch-machine"],
+        id: "cloud_account",
+        kind: Kind::Listed {
+            resource: "lightning.ai/CloudAccount",
+            value: "cluster_id",
+            extra: &[],
+        },
     },
     ValueSpec {
         path: &["studio", "delete-env"],
@@ -1051,6 +1127,8 @@ const VALUES: &[ValueSpec] = &[
 /// and VALUES adds the values clap doesn't know: resource names from the API,
 /// and lit:// paths.
 pub async fn complete(root: clap::Command, words: &[String]) -> Option<Reply> {
+    // The budget runs from here.
+    deadline();
     let (prefix, fixed) = match words.split_last() {
         Some((last, prior)) => (last.as_str(), prior),
         None => ("", &[][..]),
@@ -1204,6 +1282,11 @@ async fn values(path: &[&str], arg: &clap::Arg, words: &[String], prefix: &str) 
         Kind::Lit => lit_values(prefix).await,
         Kind::LitOrLocal if prefix.starts_with("lit:") => lit_values(prefix).await,
         Kind::LitOrLocal => return Reply::LocalPaths,
+        Kind::Listed {
+            resource,
+            value,
+            extra,
+        } => Some(listed_values(resource, value, extra, words, prefix).await),
     };
     Reply::Candidates(candidates.unwrap_or_default())
 }
@@ -1742,11 +1825,214 @@ fn named(
     out
 }
 
-/// Run one step of a completion within its deadline; a failure or a late
-/// reply is None.
+/// When this completion gives up on the API: BUDGET, or BUDGET_ENV's
+/// milliseconds, after it started.
+fn deadline() -> tokio::time::Instant {
+    static DEADLINE: OnceLock<tokio::time::Instant> = OnceLock::new();
+    *DEADLINE.get_or_init(|| {
+        let budget = std::env::var(BUDGET_ENV)
+            .ok()
+            .and_then(|ms| ms.trim().parse::<u64>().ok())
+            .filter(|ms| *ms > 0)
+            .map_or(BUDGET, Duration::from_millis);
+        let now = tokio::time::Instant::now();
+        now.checked_add(budget).unwrap_or(now + BUDGET)
+    })
+}
+
+/// Run one step of a completion within the budget; a failure or a late reply
+/// is None.
 #[allow(dead_code)]
 async fn step<T>(future: impl std::future::Future<Output = Result<T>>) -> Option<T> {
-    tokio::time::timeout(STEP_DEADLINE, future).await.ok()?.ok()
+    tokio::time::timeout_at(deadline(), future).await.ok()?.ok()
+}
+
+/// What `fetch` gives, from the cache while that is fresh. Otherwise it's
+/// fetched within the budget and cached. The cache is completion's alone, and
+/// is kept per API and per credential.
+#[allow(dead_code)]
+async fn cached<T>(key: &[&str], fetch: impl std::future::Future<Output = Option<T>>) -> Option<T>
+where
+    T: serde::Serialize + serde::de::DeserializeOwned,
+{
+    let entry = match (cache_dir(), account().await) {
+        (Some(dir), Some(account)) => Some(entry_path(
+            &dir,
+            &crate::runtime::config::Config::load().base_url,
+            &account,
+            key,
+        )),
+        _ => None,
+    };
+    if let Some(value) = entry
+        .as_deref()
+        .and_then(|entry| read_entry(entry, unix_now(), CACHE_TTL))
+    {
+        return Some(value);
+    }
+    let value = tokio::time::timeout_at(deadline(), fetch).await.ok()??;
+    if let Some(entry) = &entry {
+        write_entry(entry, &value, unix_now());
+        // Nothing else removes an entry, and a refreshed login starts a new
+        // set of names. A miss has already paid for a round trip.
+        static SWEPT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if !SWEPT.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            if let Some(dir) = entry.parent() {
+                sweep(dir, SystemTime::now(), CACHE_SWEEP_AGE);
+            }
+        }
+    }
+    Some(value)
+}
+
+/// Who the requests are sent as: a digest of the credential headers, so the
+/// cache never holds the credential itself.
+#[allow(dead_code)]
+async fn account() -> Option<String> {
+    static ACCOUNT: OnceLock<String> = OnceLock::new();
+    if let Some(account) = ACCOUNT.get() {
+        return Some(account.clone());
+    }
+    let cfg = crate::runtime::config::Config::load();
+    let headers = tokio::time::timeout_at(deadline(), async {
+        crate::runtime::transport::auth_headers(&cfg).await
+    })
+    .await
+    .ok()?
+    .ok()?;
+    let mut text = String::new();
+    for (name, value) in headers {
+        text.push_str(&format!("{name}: {value}\n"));
+    }
+    Some(ACCOUNT.get_or_init(|| hex(&text)).clone())
+}
+
+/// The platform's cache directory for this CLI.
+#[allow(dead_code)]
+fn cache_dir() -> Option<PathBuf> {
+    let base = if cfg!(target_os = "macos") {
+        env_path("HOME").map(|home| home.join("Library").join("Caches"))
+    } else if cfg!(windows) {
+        env_path("LOCALAPPDATA")
+    } else {
+        env_path("XDG_CACHE_HOME")
+            .filter(|dir| dir.is_absolute())
+            .or_else(|| env_path("HOME").map(|home| home.join(".cache")))
+    };
+    Some(base?.join("lightning").join("completion"))
+}
+
+/// The file that caches key's names for one API and account.
+#[allow(dead_code)]
+fn entry_path(dir: &Path, base_url: &str, account: &str, key: &[&str]) -> PathBuf {
+    let mut parts = vec![base_url.trim_end_matches('/'), account];
+    parts.extend_from_slice(key);
+    dir.join(format!("{}.json", hex(&parts.join("\0"))))
+}
+
+#[allow(dead_code)]
+fn hex(text: &str) -> String {
+    crate::runtime::digest::sha256(text.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+#[allow(dead_code)]
+fn unix_now() -> f64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs_f64())
+        .unwrap_or(0.0)
+}
+
+/// An entry's value while it is younger than ttl at now. One written in the
+/// future is stale, or a clock set back would keep it forever.
+#[allow(dead_code)]
+fn read_entry<T: serde::de::DeserializeOwned>(path: &Path, now: f64, ttl: Duration) -> Option<T> {
+    let entry: serde_json::Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+    let age = now - entry.get("checked_at")?.as_f64()?;
+    if !(0.0..ttl.as_secs_f64()).contains(&age) {
+        return None;
+    }
+    serde_json::from_value(entry.get("value")?.clone()).ok()
+}
+
+/// Delete the cache's own files, entries and the temporary files of
+/// interrupted writes, last modified at least max_age before now. Directories,
+/// symlinks and other names are left alone.
+#[allow(dead_code)]
+fn sweep(dir: &Path, now: SystemTime, max_age: Duration) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if !entry.file_name().to_str().is_some_and(is_cache_file) {
+            continue;
+        }
+        // A directory entry's metadata never follows a symlink.
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
+        let age = metadata
+            .modified()
+            .ok()
+            .and_then(|modified| now.duration_since(modified).ok());
+        if metadata.is_file() && age.is_some_and(|age| age >= max_age) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// Whether name is an entry_path name, or write_entry's temporary file for one.
+#[allow(dead_code)]
+fn is_cache_file(name: &str) -> bool {
+    let Some((digest, rest)) = name.split_at_checked(64) else {
+        return false;
+    };
+    if !digest
+        .bytes()
+        .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+    {
+        return false;
+    }
+    let pid = rest
+        .strip_prefix(".json.")
+        .and_then(|rest| rest.strip_suffix(".tmp"));
+    rest == ".json"
+        || pid.is_some_and(|pid| !pid.is_empty() && pid.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+/// Write an entry only its owner can read, through a temporary file so a
+/// concurrent completion never reads half of it. A failure costs only the
+/// next listing.
+#[allow(dead_code)]
+fn write_entry<T: serde::Serialize>(path: &Path, value: &T, now: f64) {
+    let Some(dir) = path.parent() else { return };
+    let mut builder = std::fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    if builder.create(dir).is_err() {
+        return;
+    }
+    let Ok(body) = serde_json::to_vec(&serde_json::json!({"checked_at": now, "value": value}))
+    else {
+        return;
+    };
+    let mut temporary = path.as_os_str().to_owned();
+    temporary.push(format!(".{}.tmp", std::process::id()));
+    let temporary = PathBuf::from(temporary);
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let written = options
+        .open(&temporary)
+        .and_then(|mut file| std::io::Write::write_all(&mut file, &body));
+    if written.is_err() || std::fs::rename(&temporary, path).is_err() {
+        let _ = std::fs::remove_file(&temporary);
+    }
 }
 
 #[allow(dead_code)]
@@ -1756,6 +2042,7 @@ fn transport() -> Option<crate::runtime::transport::Transport> {
         Some("completion/1"),
     )
     .ok()
+    .map(crate::runtime::transport::Transport::without_retries)
 }
 
 /// The names of a resource that start with prefix. A resource whose names are
@@ -1765,8 +2052,7 @@ async fn resource_values(resource: &str, words: &[String], prefix: &str) -> Opti
     match resource {
         "lightning.ai/Project" => {
             if let Some((owner, name)) = prefix.split_once('/') {
-                let tr = transport()?;
-                let names = step(crate::commands::teamspace::owned_names(&tr, "", owner)).await?;
+                let names = owned_names_teamspace(owner).await?;
                 return Some(named(names, name, &format!("{owner}/"), ""));
             }
             let (names, owners) = tokio::join!(
@@ -1782,31 +2068,56 @@ async fn resource_values(resource: &str, words: &[String], prefix: &str) -> Opti
     }
 }
 
+/// The names of the lightning.ai/Projects owner owns.
+#[allow(dead_code)]
+async fn owned_names_teamspace(owner: &str) -> Option<Vec<String>> {
+    cached(&["owned", "lightning.ai/Project", owner], async {
+        let tr = transport()?;
+        step(crate::commands::teamspace::owned_names(&tr, "", owner)).await
+    })
+    .await
+}
+
 /// A resource's names from its completion listing.
 async fn listed(resource: &str, words: &[String], prefix: &str) -> Option<Vec<Candidate>> {
-    tokio::time::timeout(DEADLINE, dynamic(resource, words, prefix))
+    tokio::time::timeout_at(deadline(), dynamic(resource, words, prefix))
         .await
         .ok()
         .flatten()
 }
 
 /// The owners of a resource's names: the names each kind of owner lists, its
-/// configured name, and the signed-in user's when that is a kind of owner.
+/// configured name, and the signed-in user's when that is a kind of owner. The
+/// listings and the signed-in user are read at the same time.
 #[allow(unused_variables)]
 async fn owner_names(resource: &str, words: &[String], prefix: &str) -> Option<Vec<String>> {
     #[allow(unused_mut)]
     let mut names: Vec<String> = Vec::new();
     match resource {
         "lightning.ai/Project" => {
-            names.extend(
-                listed("lightning.ai/Organization", words, prefix)
-                    .await
-                    .unwrap_or_default()
-                    .into_iter()
-                    .map(|candidate| candidate.value),
+            let (listings, identity) = tokio::join!(
+                async {
+                    #[allow(unused_mut)]
+                    let mut names: Vec<String> = Vec::new();
+                    names.extend(
+                        listed("lightning.ai/Organization", words, prefix)
+                            .await
+                            .unwrap_or_default()
+                            .into_iter()
+                            .map(|candidate| candidate.value),
+                    );
+                    names
+                },
+                async {
+                    #[allow(unused_mut)]
+                    let mut names: Vec<String> = Vec::new();
+                    names
+                },
             );
+            names.extend(listings);
             names.extend(std::env::var("LIGHTNING_ORG").ok());
             names.extend(crate::runtime::config::config_value("organization.name"));
+            names.extend(identity);
         }
         _ => return None,
     }
@@ -1816,15 +2127,15 @@ async fn owner_names(resource: &str, words: &[String], prefix: &str) -> Option<V
 /// The signed-in user's name, from the login's identity lookup.
 #[allow(dead_code)]
 async fn signed_in_name() -> Option<String> {
-    let tr = transport()?;
-    let body = tokio::time::timeout(DEADLINE, tr.request("GET", "/v1/auth/user", &[], None))
-        .await
-        .ok()?
-        .ok()?;
-    body.get("username")?
-        .as_str()
-        .filter(|name| !name.is_empty())
-        .map(str::to_string)
+    cached(&["identity"], async {
+        let tr = transport()?;
+        let body = step(tr.request("GET", "/v1/auth/user", &[], None)).await?;
+        body.get("username")?
+            .as_str()
+            .filter(|name| !name.is_empty())
+            .map(str::to_string)
+    })
+    .await
 }
 
 /// Complete a lit://<owner>/<teamspace>/<path> one level at a time: the
@@ -1841,20 +2152,18 @@ async fn lit_values(prefix: &str) -> Option<Vec<Candidate>> {
             Vec::new()
         });
     };
-    let tr = transport()?;
     if let Some(path) = rest.strip_prefix('/') {
-        return lit_entries(&tr, None, None, "lit:///", path).await;
+        return lit_entries(None, None, "lit:///", path).await;
     }
     let Some((owner, rest)) = rest.split_once('/') else {
         let owners = owner_names("lightning.ai/Project", &[], rest).await?;
         return Some(named(owners, rest, SCHEME, "/"));
     };
     let Some((teamspace, path)) = rest.split_once('/') else {
-        let names = step(crate::commands::teamspace::owned_names(&tr, "", owner)).await?;
+        let names = owned_names_teamspace(owner).await?;
         return Some(named(names, rest, &format!("{SCHEME}{owner}/"), "/"));
     };
     lit_entries(
-        &tr,
         Some(owner),
         Some(teamspace),
         &format!("{SCHEME}{owner}/{teamspace}/"),
@@ -1864,19 +2173,28 @@ async fn lit_values(prefix: &str) -> Option<Vec<Candidate>> {
 }
 
 /// The entries of the directory path names, below base, that start with the
-/// part after its last "/".
+/// part after its last "/". The current teamspace's, under lit:///, aren't
+/// cached: which teamspace that is depends on the configuration.
 async fn lit_entries(
-    tr: &crate::runtime::transport::Transport,
     owner: Option<&str>,
     teamspace: Option<&str>,
     base: &str,
     path: &str,
 ) -> Option<Vec<Candidate>> {
     let (dir, partial) = path.rsplit_once('/').unwrap_or(("", path));
-    let entries = step(crate::commands::filesystem::completion_entries(
-        tr, owner, teamspace, dir,
-    ))
-    .await?;
+    let fetch = async {
+        let tr = transport()?;
+        step(crate::commands::filesystem::completion_entries(
+            &tr, owner, teamspace, dir,
+        ))
+        .await
+    };
+    let entries = match (owner, teamspace) {
+        (Some(owner), Some(teamspace)) => {
+            cached(&["lit", "filesystem", owner, teamspace, dir], fetch).await?
+        }
+        _ => fetch.await?,
+    };
     let lead = if dir.is_empty() {
         base.to_string()
     } else {
@@ -1894,22 +2212,167 @@ async fn lit_entries(
     Some(out)
 }
 
+/// The fields of a resource's listed items that completion shows.
+#[allow(dead_code)]
+#[derive(Clone, Copy)]
+struct Fields {
+    name: &'static str,
+    id: &'static str,
+    state: &'static str,
+}
+
 async fn dynamic(resource: &str, words: &[String], prefix: &str) -> Option<Vec<Candidate>> {
-    let _ = (words, prefix);
+    let (items, fields) = listing(resource, words).await?;
+    Some(resource_candidates(
+        &items,
+        prefix,
+        fields.name,
+        fields.id,
+        fields.state,
+    ))
+}
+
+/// A resource's listed items, kept to the fields completion reads.
+#[allow(unused_variables)]
+async fn listing(resource: &str, words: &[String]) -> Option<(Vec<serde_json::Value>, Fields)> {
     match resource {
-        "lightning.ai/CloudAccount" => lightning_ai_cloud_account_candidates(words, prefix).await,
-        "lightning.ai/Deployment" => lightning_ai_deployment_candidates(words, prefix).await,
-        "lightning.ai/Job" => lightning_ai_job_candidates(words, prefix).await,
-        "lightning.ai/Organization" => lightning_ai_organization_candidates(words, prefix).await,
-        "lightning.ai/Project" => lightning_ai_project_candidates(words, prefix).await,
-        "lightning.ai/Sandbox" => lightning_ai_sandbox_candidates(words, prefix).await,
-        "lightning.ai/SandboxSnapshot" => {
-            lightning_ai_sandbox_snapshot_candidates(words, prefix).await
-        }
-        "lightning.ai/Secret" => lightning_ai_secret_candidates(words, prefix).await,
-        "lightning.ai/Studio" => lightning_ai_studio_candidates(words, prefix).await,
-        _ => Some(Vec::new()),
+        "lightning.ai/CloudAccount" => Some((
+            lightning_ai_cloud_account_items(words).await?,
+            Fields {
+                name: "cluster_name",
+                id: "cluster_id",
+                state: "",
+            },
+        )),
+        "lightning.ai/Deployment" => Some((
+            lightning_ai_deployment_items(words).await?,
+            Fields {
+                name: "name",
+                id: "id",
+                state: "",
+            },
+        )),
+        "lightning.ai/Job" => Some((
+            lightning_ai_job_items(words).await?,
+            Fields {
+                name: "name",
+                id: "id",
+                state: "state",
+            },
+        )),
+        "lightning.ai/Organization" => Some((
+            lightning_ai_organization_items(words).await?,
+            Fields {
+                name: "name",
+                id: "id",
+                state: "",
+            },
+        )),
+        "lightning.ai/Project" => Some((
+            lightning_ai_project_items(words).await?,
+            Fields {
+                name: "name",
+                id: "id",
+                state: "",
+            },
+        )),
+        "lightning.ai/Sandbox" => Some((
+            lightning_ai_sandbox_items(words).await?,
+            Fields {
+                name: "name",
+                id: "id",
+                state: "",
+            },
+        )),
+        "lightning.ai/SandboxSnapshot" => Some((
+            lightning_ai_sandbox_snapshot_items(words).await?,
+            Fields {
+                name: "id",
+                id: "id",
+                state: "",
+            },
+        )),
+        "lightning.ai/Secret" => Some((
+            lightning_ai_secret_items(words).await?,
+            Fields {
+                name: "name",
+                id: "id",
+                state: "",
+            },
+        )),
+        "lightning.ai/Studio" => Some((
+            lightning_ai_studio_items(words).await?,
+            Fields {
+                name: "name",
+                id: "id",
+                state: "state",
+            },
+        )),
+        _ => None,
     }
+}
+
+/// What a cli_complete offers: the value field of the resource's listed items
+/// that starts with prefix, shown with their names, then the fixed values
+/// that do. The fixed values are offered even when the listing fails.
+#[allow(dead_code)]
+async fn listed_values(
+    resource: &str,
+    value: &str,
+    extra: &[&str],
+    words: &[String],
+    prefix: &str,
+) -> Vec<Candidate> {
+    let listing = tokio::time::timeout_at(deadline(), listing(resource, words))
+        .await
+        .ok()
+        .flatten();
+    let mut out = match listing {
+        Some((items, fields)) => value_candidates(&items, prefix, value, fields.name, fields.state),
+        None => Vec::new(),
+    };
+    out.extend(
+        extra
+            .iter()
+            .filter(|extra| extra.starts_with(prefix))
+            .map(|extra| candidate(extra)),
+    );
+    out.sort_by(|a, b| a.value.cmp(&b.value));
+    out.dedup_by(|a, b| a.value == b.value);
+    out
+}
+
+/// Each item's value field that starts with prefix, shown by the item's name
+/// and state.
+#[allow(dead_code)]
+fn value_candidates(
+    items: &[serde_json::Value],
+    prefix: &str,
+    value_field: &str,
+    name_field: &str,
+    state_field: &str,
+) -> Vec<Candidate> {
+    items
+        .iter()
+        .filter_map(|item| {
+            let value = text(item, value_field);
+            if value.is_empty() || !value.starts_with(prefix) {
+                return None;
+            }
+            let name = text(item, name_field);
+            let label = if name.is_empty() { value } else { name };
+            let state = text(item, state_field);
+            let display = if state.is_empty() {
+                label.to_string()
+            } else {
+                format!("{label} ({state})")
+            };
+            Some(Candidate {
+                value: value.to_string(),
+                display,
+            })
+        })
+        .collect()
 }
 
 #[allow(dead_code)]
@@ -1927,197 +2390,295 @@ fn known_flag<'a>(words: &'a [String], flag: &str) -> Option<&'a str> {
         })
 }
 
-async fn lightning_ai_cloud_account_candidates(
-    words: &[String],
-    prefix: &str,
-) -> Option<Vec<Candidate>> {
+/// The listed lightning.ai/CloudAccounts. The whole listing is cached, by the parent
+/// it was asked for, and filtered by the caller.
+async fn lightning_ai_cloud_account_items(words: &[String]) -> Option<Vec<serde_json::Value>> {
     let _ = words;
     let cfg = crate::runtime::config::Config::load();
+    #[allow(unused_mut)]
+    let mut key: Vec<&str> = vec!["list", "lightning.ai/CloudAccount"];
     let parent_name = crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace"))
         .ok()
         .or_else(|| {
             crate::runtime::config::config_value("teamspace.name").filter(|name| !name.is_empty())
         })?;
-    let tr =
-        crate::runtime::transport::Transport::new_with_component(cfg.clone(), Some("completion/1"))
+    key.push(&parent_name);
+    let items: Vec<serde_json::Value> = cached(&key, async {
+        let tr = crate::runtime::transport::Transport::new_with_component(
+            cfg.clone(),
+            Some("completion/1"),
+        )
+        .ok()?
+        .without_retries();
+        let parent = crate::commands::teamspace::resolve_name_id(&tr, &cfg, &parent_name)
+            .await
             .ok()?;
-    let parent = crate::commands::teamspace::resolve_name_id(&tr, &cfg, &parent_name)
-        .await
-        .ok()?;
-    let svc = crate::api::projects_service::ProjectsServiceClient::new(&tr);
-    #[allow(unused_mut)]
-    let mut query: Vec<(&str, String)> = Vec::new();
-    let response = svc
-        .list_project_cluster_bindings(&parent, &query)
-        .await
-        .ok()?;
-    let items = response.get("clusters")?.as_array()?;
-    Some(resource_candidates(
-        items,
-        prefix,
-        "cluster_name",
-        "cluster_id",
-        "",
-    ))
+        let svc = crate::api::projects_service::ProjectsServiceClient::new(&tr);
+        #[allow(unused_mut)]
+        let mut query: Vec<(&str, String)> = Vec::new();
+        let response = svc
+            .list_project_cluster_bindings(&parent, &query)
+            .await
+            .ok()?;
+        let items = response.get("clusters")?.as_array()?;
+        Some(slim(items, &["cluster_name", "cluster_id", ""]))
+    })
+    .await?;
+    Some(items)
 }
 
-async fn lightning_ai_deployment_candidates(
-    words: &[String],
-    prefix: &str,
-) -> Option<Vec<Candidate>> {
+/// The listed lightning.ai/Deployments. The whole listing is cached, by the parent
+/// it was asked for, and filtered by the caller.
+async fn lightning_ai_deployment_items(words: &[String]) -> Option<Vec<serde_json::Value>> {
     let _ = words;
     let cfg = crate::runtime::config::Config::load();
+    #[allow(unused_mut)]
+    let mut key: Vec<&str> = vec!["list", "lightning.ai/Deployment"];
     let parent_name = crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace"))
         .ok()
         .or_else(|| {
             crate::runtime::config::config_value("teamspace.name").filter(|name| !name.is_empty())
         })?;
-    let tr =
-        crate::runtime::transport::Transport::new_with_component(cfg.clone(), Some("completion/1"))
+    key.push(&parent_name);
+    let items: Vec<serde_json::Value> = cached(&key, async {
+        let tr = crate::runtime::transport::Transport::new_with_component(
+            cfg.clone(),
+            Some("completion/1"),
+        )
+        .ok()?
+        .without_retries();
+        let parent = crate::commands::teamspace::resolve_name_id(&tr, &cfg, &parent_name)
+            .await
             .ok()?;
-    let parent = crate::commands::teamspace::resolve_name_id(&tr, &cfg, &parent_name)
-        .await
-        .ok()?;
-    let svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
-    #[allow(unused_mut)]
-    let mut query: Vec<(&str, String)> = Vec::new();
-    query.push(("limit", "50".to_string()));
-    let response = svc.list_deployments(&parent, &query).await.ok()?;
-    let items = response.get("deployments")?.as_array()?;
-    Some(resource_candidates(items, prefix, "name", "id", ""))
+        let svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
+        #[allow(unused_mut)]
+        let mut query: Vec<(&str, String)> = Vec::new();
+        query.push(("limit", "50".to_string()));
+        let response = svc.list_deployments(&parent, &query).await.ok()?;
+        let items = response.get("deployments")?.as_array()?;
+        Some(slim(items, &["name", "id", ""]))
+    })
+    .await?;
+    Some(items)
 }
 
-async fn lightning_ai_job_candidates(words: &[String], prefix: &str) -> Option<Vec<Candidate>> {
+/// The listed lightning.ai/Jobs. The whole listing is cached, by the parent
+/// it was asked for, and filtered by the caller.
+async fn lightning_ai_job_items(words: &[String]) -> Option<Vec<serde_json::Value>> {
     let _ = words;
     let cfg = crate::runtime::config::Config::load();
+    #[allow(unused_mut)]
+    let mut key: Vec<&str> = vec!["list", "lightning.ai/Job"];
     let parent_name = crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace"))
         .ok()
         .or_else(|| {
             crate::runtime::config::config_value("teamspace.name").filter(|name| !name.is_empty())
         })?;
-    let tr =
-        crate::runtime::transport::Transport::new_with_component(cfg.clone(), Some("completion/1"))
+    key.push(&parent_name);
+    let items: Vec<serde_json::Value> = cached(&key, async {
+        let tr = crate::runtime::transport::Transport::new_with_component(
+            cfg.clone(),
+            Some("completion/1"),
+        )
+        .ok()?
+        .without_retries();
+        let parent = crate::commands::teamspace::resolve_name_id(&tr, &cfg, &parent_name)
+            .await
             .ok()?;
-    let parent = crate::commands::teamspace::resolve_name_id(&tr, &cfg, &parent_name)
-        .await
-        .ok()?;
-    let svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
-    #[allow(unused_mut)]
-    let mut query: Vec<(&str, String)> = Vec::new();
-    query.push(("limit", "50".to_string()));
-    query.push(("standalone", "true".to_string()));
-    let response = svc
-        .route_lightning_ai_job_list(&parent, &query)
-        .await
-        .ok()?;
-    let items = response.get("jobs")?.as_array()?;
-    Some(resource_candidates(items, prefix, "name", "id", "state"))
+        let svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
+        #[allow(unused_mut)]
+        let mut query: Vec<(&str, String)> = Vec::new();
+        query.push(("limit", "50".to_string()));
+        query.push(("standalone", "true".to_string()));
+        let response = svc
+            .route_lightning_ai_job_list(&parent, &query)
+            .await
+            .ok()?;
+        let items = response.get("jobs")?.as_array()?;
+        Some(slim(items, &["name", "id", "state"]))
+    })
+    .await?;
+    Some(items)
 }
 
-async fn lightning_ai_organization_candidates(
-    words: &[String],
-    prefix: &str,
-) -> Option<Vec<Candidate>> {
+/// The listed lightning.ai/Organizations. The whole listing is cached, by the parent
+/// it was asked for, and filtered by the caller.
+async fn lightning_ai_organization_items(words: &[String]) -> Option<Vec<serde_json::Value>> {
     let _ = words;
     let cfg = crate::runtime::config::Config::load();
-    let tr =
-        crate::runtime::transport::Transport::new_with_component(cfg, Some("completion/1")).ok()?;
-    let svc = crate::api::organizations_service::OrganizationsServiceClient::new(&tr);
     #[allow(unused_mut)]
-    let mut query: Vec<(&str, String)> = Vec::new();
-    let response = svc.list_organizations(&query).await.ok()?;
-    let items = response.get("organizations")?.as_array()?;
-    Some(resource_candidates(items, prefix, "name", "id", ""))
+    let mut key: Vec<&str> = vec!["list", "lightning.ai/Organization"];
+    let items: Vec<serde_json::Value> = cached(&key, async {
+        let tr =
+            crate::runtime::transport::Transport::new_with_component(cfg, Some("completion/1"))
+                .ok()?
+                .without_retries();
+        let svc = crate::api::organizations_service::OrganizationsServiceClient::new(&tr);
+        #[allow(unused_mut)]
+        let mut query: Vec<(&str, String)> = Vec::new();
+        let response = svc.list_organizations(&query).await.ok()?;
+        let items = response.get("organizations")?.as_array()?;
+        Some(slim(items, &["name", "id", ""]))
+    })
+    .await?;
+    Some(items)
 }
 
-async fn lightning_ai_project_candidates(words: &[String], prefix: &str) -> Option<Vec<Candidate>> {
+/// The listed lightning.ai/Projects. The whole listing is cached, by the parent
+/// it was asked for, and filtered by the caller.
+async fn lightning_ai_project_items(words: &[String]) -> Option<Vec<serde_json::Value>> {
     let _ = words;
     let cfg = crate::runtime::config::Config::load();
-    let tr =
-        crate::runtime::transport::Transport::new_with_component(cfg, Some("completion/1")).ok()?;
-    let svc = crate::api::projects_service::ProjectsServiceClient::new(&tr);
     #[allow(unused_mut)]
-    let mut query: Vec<(&str, String)> = Vec::new();
-    query.push(("filter_by_user_id", "true".to_string()));
-    let response = svc.list_memberships(&query).await.ok()?;
-    let items = response.get("memberships")?.as_array()?;
-    Some(resource_candidates(items, prefix, "name", "id", ""))
+    let mut key: Vec<&str> = vec!["list", "lightning.ai/Project"];
+    let items: Vec<serde_json::Value> = cached(&key, async {
+        let tr =
+            crate::runtime::transport::Transport::new_with_component(cfg, Some("completion/1"))
+                .ok()?
+                .without_retries();
+        let svc = crate::api::projects_service::ProjectsServiceClient::new(&tr);
+        #[allow(unused_mut)]
+        let mut query: Vec<(&str, String)> = Vec::new();
+        query.push(("filter_by_user_id", "true".to_string()));
+        let response = svc.list_memberships(&query).await.ok()?;
+        let items = response.get("memberships")?.as_array()?;
+        Some(slim(items, &["name", "id", ""]))
+    })
+    .await?;
+    Some(items)
 }
 
-async fn lightning_ai_sandbox_candidates(words: &[String], prefix: &str) -> Option<Vec<Candidate>> {
+/// The listed lightning.ai/Sandboxs. The whole listing is cached, by the parent
+/// it was asked for, and filtered by the caller.
+async fn lightning_ai_sandbox_items(words: &[String]) -> Option<Vec<serde_json::Value>> {
     let _ = words;
     let cfg = crate::runtime::config::Config::load();
-    let tr =
-        crate::runtime::transport::Transport::new_with_component(cfg, Some("completion/1")).ok()?;
-    let svc = crate::api::sandboxes_service::SandboxesServiceClient::new(&tr);
     #[allow(unused_mut)]
-    let mut query: Vec<(&str, String)> = Vec::new();
-    query.push(("limit", "50".to_string()));
-    let response = svc.list_sandboxes(&query).await.ok()?;
-    let items = response.get("sandboxes")?.as_array()?;
-    Some(resource_candidates(items, prefix, "name", "id", ""))
+    let mut key: Vec<&str> = vec!["list", "lightning.ai/Sandbox"];
+    let items: Vec<serde_json::Value> = cached(&key, async {
+        let tr =
+            crate::runtime::transport::Transport::new_with_component(cfg, Some("completion/1"))
+                .ok()?
+                .without_retries();
+        let svc = crate::api::sandboxes_service::SandboxesServiceClient::new(&tr);
+        #[allow(unused_mut)]
+        let mut query: Vec<(&str, String)> = Vec::new();
+        query.push(("limit", "50".to_string()));
+        let response = svc.list_sandboxes(&query).await.ok()?;
+        let items = response.get("sandboxes")?.as_array()?;
+        Some(slim(items, &["name", "id", ""]))
+    })
+    .await?;
+    Some(items)
 }
 
-async fn lightning_ai_sandbox_snapshot_candidates(
-    words: &[String],
-    prefix: &str,
-) -> Option<Vec<Candidate>> {
+/// The listed lightning.ai/SandboxSnapshots. The whole listing is cached, by the parent
+/// it was asked for, and filtered by the caller.
+async fn lightning_ai_sandbox_snapshot_items(words: &[String]) -> Option<Vec<serde_json::Value>> {
     let _ = words;
     let cfg = crate::runtime::config::Config::load();
-    let tr =
-        crate::runtime::transport::Transport::new_with_component(cfg, Some("completion/1")).ok()?;
-    let svc = crate::api::sandboxes_service::SandboxesServiceClient::new(&tr);
     #[allow(unused_mut)]
-    let mut query: Vec<(&str, String)> = Vec::new();
-    query.push(("limit", "50".to_string()));
-    let response = svc.list_sandbox_snapshots(&query).await.ok()?;
-    let items = response.get("snapshots")?.as_array()?;
-    Some(resource_candidates(items, prefix, "id", "id", ""))
+    let mut key: Vec<&str> = vec!["list", "lightning.ai/SandboxSnapshot"];
+    let items: Vec<serde_json::Value> = cached(&key, async {
+        let tr =
+            crate::runtime::transport::Transport::new_with_component(cfg, Some("completion/1"))
+                .ok()?
+                .without_retries();
+        let svc = crate::api::sandboxes_service::SandboxesServiceClient::new(&tr);
+        #[allow(unused_mut)]
+        let mut query: Vec<(&str, String)> = Vec::new();
+        query.push(("limit", "50".to_string()));
+        let response = svc.list_sandbox_snapshots(&query).await.ok()?;
+        let items = response.get("snapshots")?.as_array()?;
+        Some(slim(items, &["id", "id", ""]))
+    })
+    .await?;
+    Some(items)
 }
 
-async fn lightning_ai_secret_candidates(words: &[String], prefix: &str) -> Option<Vec<Candidate>> {
+/// The listed lightning.ai/Secrets. The whole listing is cached, by the parent
+/// it was asked for, and filtered by the caller.
+async fn lightning_ai_secret_items(words: &[String]) -> Option<Vec<serde_json::Value>> {
     let _ = words;
     let cfg = crate::runtime::config::Config::load();
+    #[allow(unused_mut)]
+    let mut key: Vec<&str> = vec!["list", "lightning.ai/Secret"];
     let parent_name = crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace"))
         .ok()
         .or_else(|| {
             crate::runtime::config::config_value("teamspace.name").filter(|name| !name.is_empty())
         })?;
-    let tr =
-        crate::runtime::transport::Transport::new_with_component(cfg.clone(), Some("completion/1"))
+    key.push(&parent_name);
+    let items: Vec<serde_json::Value> = cached(&key, async {
+        let tr = crate::runtime::transport::Transport::new_with_component(
+            cfg.clone(),
+            Some("completion/1"),
+        )
+        .ok()?
+        .without_retries();
+        let parent = crate::commands::teamspace::resolve_name_id(&tr, &cfg, &parent_name)
+            .await
             .ok()?;
-    let parent = crate::commands::teamspace::resolve_name_id(&tr, &cfg, &parent_name)
-        .await
-        .ok()?;
-    let svc = crate::api::secret_service::SecretServiceClient::new(&tr);
-    #[allow(unused_mut)]
-    let mut query: Vec<(&str, String)> = Vec::new();
-    let response = svc.list_secrets(&parent, &query).await.ok()?;
-    let items = response.get("secrets")?.as_array()?;
-    Some(resource_candidates(items, prefix, "name", "id", ""))
+        let svc = crate::api::secret_service::SecretServiceClient::new(&tr);
+        #[allow(unused_mut)]
+        let mut query: Vec<(&str, String)> = Vec::new();
+        let response = svc.list_secrets(&parent, &query).await.ok()?;
+        let items = response.get("secrets")?.as_array()?;
+        Some(slim(items, &["name", "id", ""]))
+    })
+    .await?;
+    Some(items)
 }
 
-async fn lightning_ai_studio_candidates(words: &[String], prefix: &str) -> Option<Vec<Candidate>> {
+/// The listed lightning.ai/Studios. The whole listing is cached, by the parent
+/// it was asked for, and filtered by the caller.
+async fn lightning_ai_studio_items(words: &[String]) -> Option<Vec<serde_json::Value>> {
     let _ = words;
     let cfg = crate::runtime::config::Config::load();
+    #[allow(unused_mut)]
+    let mut key: Vec<&str> = vec!["list", "lightning.ai/Studio"];
     let parent_name = crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace"))
         .ok()
         .or_else(|| {
             crate::runtime::config::config_value("teamspace.name").filter(|name| !name.is_empty())
         })?;
-    let tr =
-        crate::runtime::transport::Transport::new_with_component(cfg.clone(), Some("completion/1"))
+    key.push(&parent_name);
+    let items: Vec<serde_json::Value> = cached(&key, async {
+        let tr = crate::runtime::transport::Transport::new_with_component(
+            cfg.clone(),
+            Some("completion/1"),
+        )
+        .ok()?
+        .without_retries();
+        let parent = crate::commands::teamspace::resolve_name_id(&tr, &cfg, &parent_name)
+            .await
             .ok()?;
-    let parent = crate::commands::teamspace::resolve_name_id(&tr, &cfg, &parent_name)
-        .await
-        .ok()?;
-    let svc = crate::api::cloud_space_service::CloudSpaceServiceClient::new(&tr);
-    #[allow(unused_mut)]
-    let mut query: Vec<(&str, String)> = Vec::new();
-    query.push(("limit", "50".to_string()));
-    let response = svc.list_cloud_spaces(&parent, &query).await.ok()?;
-    let items = response.get("cloudspaces")?.as_array()?;
-    Some(resource_candidates(items, prefix, "name", "id", "state"))
+        let svc = crate::api::cloud_space_service::CloudSpaceServiceClient::new(&tr);
+        #[allow(unused_mut)]
+        let mut query: Vec<(&str, String)> = Vec::new();
+        query.push(("limit", "50".to_string()));
+        let response = svc.list_cloud_spaces(&parent, &query).await.ok()?;
+        let items = response.get("cloudspaces")?.as_array()?;
+        Some(slim(items, &["name", "id", "state"]))
+    })
+    .await?;
+    Some(items)
+}
+
+/// Each item with only the given fields, which are what completion shows: what
+/// the cache keeps of a listing.
+#[allow(dead_code)]
+fn slim(items: &[serde_json::Value], fields: &[&str]) -> Vec<serde_json::Value> {
+    items
+        .iter()
+        .map(|item| {
+            let kept = fields
+                .iter()
+                .filter(|field| !field.is_empty())
+                .map(|field| (field.to_string(), serde_json::json!(text(item, field))));
+            serde_json::Value::Object(kept.collect())
+        })
+        .collect()
 }
 
 #[allow(dead_code)]
@@ -2180,4 +2741,164 @@ fn text<'a>(value: &'a serde_json::Value, field: &str) -> &'a str {
         .get(field)
         .and_then(serde_json::Value::as_str)
         .unwrap_or("")
+}
+
+#[cfg(test)]
+mod cache_tests {
+    use super::{entry_path, read_entry, sweep, write_entry, CACHE_SWEEP_AGE, CACHE_TTL};
+    use std::path::PathBuf;
+    use std::time::{Duration, SystemTime};
+
+    fn temporary_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "litgen-completion-cache-{name}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir
+    }
+
+    #[test]
+    fn an_entry_is_fresh_until_its_ttl() {
+        let dir = temporary_dir("ttl");
+        let path = entry_path(
+            &dir,
+            "https://api.example",
+            "account",
+            &["list", "example/Studio", "beta"],
+        );
+        write_entry(&path, &vec!["alpha".to_string()], 1000.0);
+        let read = |now: f64| read_entry::<Vec<String>>(&path, now, CACHE_TTL);
+        assert_eq!(read(1000.0), Some(vec!["alpha".to_string()]));
+        assert_eq!(read(1059.0), Some(vec!["alpha".to_string()]));
+        assert_eq!(read(1060.0), None, "an entry as old as the TTL is stale");
+        assert_eq!(read(999.0), None, "an entry from the future is stale");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn entries_are_kept_per_api_account_and_listing() {
+        let dir = temporary_dir("keys");
+        let key: &[&str] = &["list", "example/Studio", "beta"];
+        let path = entry_path(&dir, "https://api.example", "ada", key);
+        write_entry(&path, &vec!["alpha".to_string()], 1000.0);
+        assert_eq!(
+            path,
+            entry_path(&dir, "https://api.example/", "ada", key),
+            "a trailing slash names the same API"
+        );
+        for other in [
+            entry_path(&dir, "https://staging.example", "ada", key),
+            entry_path(&dir, "https://api.example", "grace", key),
+            entry_path(
+                &dir,
+                "https://api.example",
+                "ada",
+                &["list", "example/Studio", "gamma"],
+            ),
+            entry_path(
+                &dir,
+                "https://api.example",
+                "ada",
+                &["list", "example/Job", "beta"],
+            ),
+        ] {
+            assert_ne!(other, path);
+            assert_eq!(read_entry::<Vec<String>>(&other, 1000.0, CACHE_TTL), None);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_sweep_deletes_only_old_cache_files() {
+        let dir = temporary_dir("sweep");
+        std::fs::create_dir_all(&dir).expect("create the cache");
+        let digest = |c: char| c.to_string().repeat(64);
+        let old = [
+            format!("{}.json", digest('a')),
+            format!("{}.json.4242.tmp", digest('b')),
+        ];
+        let fresh = [
+            format!("{}.json", digest('c')),
+            format!("{}.json.4242.tmp", digest('d')),
+        ];
+        let other = [
+            "notes.json".to_string(),
+            format!("{}.json", digest('A')),
+            format!("{}.json.tmp", digest('e')),
+            format!("{}.json.bak", digest('f')),
+        ];
+        for name in old.iter().chain(&fresh).chain(&other) {
+            std::fs::write(dir.join(name), b"{}").expect("write a file");
+        }
+        let subdirectory = dir.join(format!("{}.json", digest('0')));
+        std::fs::create_dir(&subdirectory).expect("create a subdirectory");
+        // The sweep runs an hour from now, so everything just written is old
+        // to it unless its mtime is moved forward too.
+        let now = SystemTime::now() + Duration::from_secs(3600);
+        for name in &fresh {
+            let file = std::fs::File::options()
+                .write(true)
+                .open(dir.join(name))
+                .expect("open a file");
+            file.set_modified(now - CACHE_SWEEP_AGE + Duration::from_secs(1))
+                .expect("set its mtime");
+        }
+        #[cfg(unix)]
+        let target = {
+            let target = temporary_dir("sweep-target");
+            std::fs::write(&target, b"{}").expect("write the target");
+            std::os::unix::fs::symlink(&target, dir.join(format!("{}.json", digest('1'))))
+                .expect("link");
+            target
+        };
+        sweep(&dir, now, CACHE_SWEEP_AGE);
+        for name in &old {
+            assert!(!dir.join(name).exists(), "{name} is old and was kept");
+        }
+        for name in fresh.iter().chain(&other) {
+            assert!(dir.join(name).exists(), "{name} was deleted");
+        }
+        assert!(subdirectory.is_dir(), "the subdirectory was deleted");
+        #[cfg(unix)]
+        {
+            assert!(
+                dir.join(format!("{}.json", digest('1')))
+                    .symlink_metadata()
+                    .is_ok(),
+                "the symlink was deleted"
+            );
+            assert!(target.exists(), "the symlink's target was deleted");
+            let _ = std::fs::remove_file(&target);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_entry_holds_only_names() {
+        let dir = temporary_dir("contents");
+        let path = entry_path(
+            &dir,
+            "https://api.example",
+            "fake-secret-account",
+            &["identity"],
+        );
+        write_entry(&path, &"ada".to_string(), 1000.0);
+        let body = std::fs::read_to_string(&path).expect("read the entry");
+        assert!(
+            !body.contains("fake-secret-account"),
+            "the entry holds the account: {body}"
+        );
+        assert!(!path.to_string_lossy().contains("fake-secret-account"));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = |path: &std::path::Path| {
+                std::fs::metadata(path).expect("stat").permissions().mode() & 0o777
+            };
+            assert_eq!(mode(&path), 0o600);
+            assert_eq!(mode(&dir), 0o700);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

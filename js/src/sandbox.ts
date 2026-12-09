@@ -57,6 +57,7 @@ import {
   cloneValue,
   configValue,
   loadConfig,
+  projectColumn,
   Transport,
   findOne,
   floatFromWire,
@@ -235,7 +236,7 @@ export interface SandboxWaitForCommandOptions {
 }
 
 /**
- * A Sandbox.
+ * A Sandbox is an isolated, on-demand Linux machine that runs commands and keeps files, and whose filesystem you can snapshot.
  *
  * A Sandbox holds a local snapshot of remote state. Getters use that snapshot;
  * methods documented as live refresh automatically.
@@ -750,7 +751,7 @@ export class Sandbox {
     return readInteger(this.data, "timeout");
   }
 
-  /** Network access policy for the sandbox. Controls which external hosts the sandbox can communicate with. When unset, the sandbox inherits the default network policy. Reads the local snapshot. */
+  /** Network access policy for the sandbox. Controls which external hosts the sandbox can communicate with. Only enforced on CPU (gVisor) sandboxes; restricting policies are rejected for GPU and InfiniBand (VM-backed) sandboxes. When unset, the sandbox inherits the default open-egress policy. Reads the local snapshot. */
   get networkPolicy(): NetworkPolicy | undefined {
     return fromNetworkPolicyWire(this.data["network_policy"]);
   }
@@ -802,30 +803,70 @@ export class Sandbox {
   }
 
   /**
-   * A curated summary of this Sandbox.
+   * This Sandbox's public data, read from its local snapshot without a request.
    *
-   * The declared summary rather than every field, so output stays readable and stable;
-   * individual members remain available directly.
+   * Every public member: each field that is neither hidden nor sensitive, each
+   * projection that isn't deprecated, each mapped and computed member and each
+   * predicate, in the order the CLI's --help lists them, keyed by its snake_case
+   * name and null when it has no value. Values
+   * are what JSON holds and what `lightning ... -o json` prints: enums and mapped
+   * members as their strings, times as the RFC 3339 text the API sent, and a
+   * reference as its id, or `{id, type}` when its kind varies. The members
+   * themselves stay available as properties.
    */
   toDict(): Record<string, unknown> {
     return {
-      id: this.id,
-      name: this.name,
-      status: this.status,
-      instanceType: this.instanceType,
-      persistent: this.persistent,
+      id: projectColumn(this.data, { path: "id" }),
+      name: projectColumn(this.data, { path: "name" }),
+      instance_type: projectColumn(this.data, { path: "instance_type" }),
+      status: projectColumn(this.data, { path: "status" }),
+      created_at: projectColumn(this.data, { path: "created_at" }),
+      persistent: projectColumn(this.data, { path: "persistent" }),
+      cloudspace_id: projectColumn(this.data, { path: "cloudspace_id" }),
+      cluster_id: projectColumn(this.data, { path: "cluster_id" }),
+      image: projectColumn(this.data, { path: "image" }),
+      image_secret_ref: projectColumn(this.data, { path: "image_secret_ref" }),
+      machine_id: projectColumn(this.data, { path: "machine_id" }),
+      network_policy: projectColumn(this.data, {
+        path: "network_policy",
+        nestedMaps: [
+          [
+            ["mode"],
+            {
+              "allow-all": "allow-all",
+              "default-deny": "default-deny",
+              "deny-all": "deny-all",
+            },
+            "allow-all",
+          ],
+        ],
+      }),
+      organization_id: projectColumn(this.data, { path: "organization_id" }),
+      phase_durations: projectColumn(this.data, { path: "phase_durations" }),
+      port_urls: projectColumn(this.data, { path: "port_urls" }),
+      ports: projectColumn(this.data, { path: "ports" }),
+      project_id: projectColumn(this.data, { path: "project_id" }),
+      runtime: projectColumn(this.data, { path: "runtime" }),
+      sandbox_id: projectColumn(this.data, { path: "id" }),
+      snapshot_id: projectColumn(this.data, { path: "snapshot_id" }),
+      spot: projectColumn(this.data, { path: "spot" }),
+      storage_gb: projectColumn(this.data, { path: "storage_gb" }),
+      timeout: projectColumn(this.data, { path: "timeout" }),
+      updated_at: projectColumn(this.data, { path: "updated_at" }),
+      user_id: projectColumn(this.data, { path: "user_id" }),
+      warm: projectColumn(this.data, { path: "warm" }),
     };
   }
 
-  /** The summary as indented JSON, with sorted keys so output is deterministic. */
-  toJSON(): string {
-    const dict = this.toDict();
-    const sorted = Object.fromEntries(
-      Object.entries(dict).sort(([a], [b]) => a.localeCompare(b)),
-    );
-    return JSON.stringify(sorted, null, 2);
+  /** The public data from toDict, which is what `JSON.stringify` serializes this Sandbox as. */
+  toJSON(): Record<string, unknown> {
+    return this.toDict();
   }
 
+  /** The public data as JSON text, indented by `indent` spaces (2 by default), as Python's json() returns it. */
+  json(indent: number = 2): string {
+    return JSON.stringify(this.toJSON(), null, indent);
+  }
   /** Resolve an existing Sandbox by id. */
   static async get(params: GetSandboxParams): Promise<Sandbox> {
     const svc = Sandbox.client();

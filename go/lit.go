@@ -59,6 +59,7 @@ var (
 	ErrTemporarilyUnavailable = runtime.ErrTemporarilyUnavailable
 	ErrUnauthenticated        = runtime.ErrUnauthenticated
 	ErrUnavailable            = runtime.ErrUnavailable
+	ErrUnsupported            = runtime.ErrUnsupported
 )
 
 // Error is the concrete error type, carrying status and message detail.

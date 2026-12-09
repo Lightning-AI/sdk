@@ -315,6 +315,8 @@ async fn authorization_headers(
 pub struct Transport {
     cfg: Config,
     client: reqwest::Client,
+    /// How many times a JSON request is sent before its failure is returned.
+    attempts: u32,
     transfer_client: reqwest::Client,
 }
 
@@ -378,8 +380,17 @@ impl Transport {
         Ok(Self {
             cfg,
             client,
+            attempts: MAX_ATTEMPTS,
             transfer_client,
         })
+    }
+
+    /// Send each JSON request once, for shell completion: a tab press shows
+    /// nothing rather than wait out a retry.
+    #[allow(dead_code)]
+    pub fn without_retries(mut self) -> Self {
+        self.attempts = 1;
+        self
     }
 
     // Exposed for commands that need the resolved configuration.
@@ -649,7 +660,7 @@ impl Transport {
         query: &[(&str, String)],
         body: Option<serde_json::Value>,
     ) -> Result<reqwest::Response> {
-        self.request_response_with_attempts(method, path, query, body, MAX_ATTEMPTS)
+        self.request_response_with_attempts(method, path, query, body, self.attempts)
             .await
     }
 

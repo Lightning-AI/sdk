@@ -16,12 +16,11 @@
 //
 //! user-operations commands composed from ordinary resource operations.
 
-use clap::Args;
-
 use crate::runtime::config::Config;
 use crate::runtime::errors::Result;
 use crate::runtime::output::OutputFormat;
 use crate::runtime::transport::Transport;
+use clap::Args;
 
 #[derive(Args, Debug)]
 pub struct UserOperationsCreateTeamspaceArgs {
@@ -142,8 +141,7 @@ pub async fn run_create_teamspace(
     let _ = &teamspace;
     crate::runtime::output::print_resource(
         format,
-        crate::commands::teamspace::COLUMNS,
-        crate::commands::teamspace::SUMMARY,
+        &crate::commands::teamspace::SURFACE,
         &[],
         &teamspace,
     );
