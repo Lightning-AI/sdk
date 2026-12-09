@@ -16,12 +16,11 @@
 //
 //! teamspace-secrets commands composed from ordinary resource operations.
 
-use clap::Args;
-
 use crate::runtime::config::Config;
 use crate::runtime::errors::Result;
 use crate::runtime::output::OutputFormat;
 use crate::runtime::transport::Transport;
+use clap::Args;
 
 fn mapped_to_wire(value: &str, mapping: &[(&str, &str)]) -> String {
     mapping

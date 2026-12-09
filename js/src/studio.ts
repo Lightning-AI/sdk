@@ -37,6 +37,7 @@ import {
   cloneValue,
   configValue,
   loadConfig,
+  projectColumn,
   Transport,
   findOne,
   floatFromWire,
@@ -138,7 +139,6 @@ export interface StudioCreateOptions {
   teamspace?: Teamspace | string;
   cloud?: CloudProvider | string;
   studioType?: string;
-  disableSecrets?: boolean;
 }
 export interface StudioDuplicateOptions {
   targetTeamspace?: Teamspace | string;
@@ -300,7 +300,7 @@ export interface GetStudioParams {
 }
 
 /**
- * A Studio.
+ * A Studio is a persistent cloud development machine with its own environment and files that you can start, stop, and move between machines.
  *
  * A Studio holds a local snapshot of remote state. Getters use that snapshot;
  * methods documented as live refresh automatically.
@@ -2185,9 +2185,6 @@ export class Studio {
         ["cloud_space_environment_template_id"],
         createdRecipeArgument5,
       );
-    }
-    if (options.disableSecrets !== undefined) {
-      setPath(createdRecipeBody, ["disable_secrets"], options.disableSecrets);
     }
     const createdRecipeData = await createdRecipeClient.createCloudSpace(
       String(
@@ -5435,6 +5432,11 @@ export class Studio {
     return readString(this.data, "id");
   }
 
+  /** When the Studio was created. Reads the local snapshot. */
+  get createdAt(): Date | undefined {
+    return readDate(this.data, "created_at");
+  }
+
   /** The name. Reads the local snapshot. */
   get name(): string {
     return readString(this.data, "name");
@@ -5677,28 +5679,170 @@ export class Studio {
   }
 
   /**
-   * A curated summary of this Studio.
+   * This Studio's public data, read from its local snapshot without a request.
    *
-   * The declared summary rather than every field, so output stays readable and stable;
-   * individual members remain available directly.
+   * Every public member: each field that is neither hidden nor sensitive, each
+   * projection that isn't deprecated, each mapped and computed member and each
+   * predicate, in the order the CLI's --help lists them, keyed by its snake_case
+   * name and null when it has no value. Values
+   * are what JSON holds and what `lightning ... -o json` prints: enums and mapped
+   * members as their strings, times as the RFC 3339 text the API sent, and a
+   * reference as its id, or `{id, type}` when its kind varies. The members
+   * themselves stay available as properties.
    */
   toDict(): Record<string, unknown> {
     return {
-      name: this.name,
-      status: this.readStatusSnapshot(),
-      machine: this.readMachineSnapshot(),
+      created_at: projectColumn(this.data, { path: "created_at" }),
+      name: projectColumn(this.data, { path: "name" }),
+      machine: projectColumn(this.data, {
+        path: "code_status.in_use.compute_config.name",
+        omitEmptyString: true,
+        map: {
+          "a100 x 1": "lit-a100-1",
+          "a100 x 2": "lit-a100-2",
+          "a100 x 4": "lit-a100-4",
+          "a100 x 8": "lit-a100-8",
+          "a10g x 1": "lit-a10g-1",
+          "cpu x 16": "cpu-16",
+          "cpu x 2": "cpu-2",
+          "cpu x 4": "cpu-4",
+          "cpu x 8": "cpu-8",
+          "cpu-16": "cpu-16",
+          "cpu-2": "cpu-2",
+          "cpu-4": "cpu-4",
+          "cpu-8": "cpu-8",
+          "data-large": "data-prep-mid",
+          "data-prep-max-large": "data-prep-max-large",
+          "data-prep-mid": "data-prep-mid",
+          "data-prep-ultra-extra-large": "data-prep-ultra-extra-large",
+          "g2-standard-8": "lit-l4-1",
+          "g4dn.2xlarge": "lit-t4-1",
+          "g6.4xlarge": "lit-l4-1",
+          "h100 x 1": "lit-h100-1",
+          "h100 x 2": "lit-h100-2",
+          "h100 x 4": "lit-h100-4",
+          "h100 x 8": "lit-h100-8",
+          "lit-a100-1": "lit-a100-1",
+          "lit-a100-2": "lit-a100-2",
+          "lit-a100-4": "lit-a100-4",
+          "lit-a100-40gb-1": "lit-a100-40gb-1",
+          "lit-a100-40gb-2": "lit-a100-40gb-2",
+          "lit-a100-40gb-4": "lit-a100-40gb-4",
+          "lit-a100-40gb-8": "lit-a100-40gb-8",
+          "lit-a100-8": "lit-a100-8",
+          "lit-a100-80gb-1": "lit-a100-80gb-1",
+          "lit-a100-80gb-2": "lit-a100-80gb-2",
+          "lit-a100-80gb-4": "lit-a100-80gb-4",
+          "lit-a100-80gb-8": "lit-a100-80gb-8",
+          "lit-a10g-1": "lit-a10g-1",
+          "lit-b200-1": "lit-b200-1",
+          "lit-b200-180gb-8": "lit-b200-8",
+          "lit-b200-8": "lit-b200-8",
+          "lit-b200x-1": "lit-b200-1",
+          "lit-b200x-8": "lit-b200-8",
+          "lit-h100-1": "lit-h100-1",
+          "lit-h100-2": "lit-h100-2",
+          "lit-h100-4": "lit-h100-4",
+          "lit-h100-8": "lit-h100-8",
+          "lit-h200-1": "lit-h200-1",
+          "lit-h200-141gb-1": "lit-h200-1",
+          "lit-h200-141gb-2": "lit-h200-2",
+          "lit-h200-141gb-4": "lit-h200-4",
+          "lit-h200-141gb-8": "lit-h200-8",
+          "lit-h200-2": "lit-h200-2",
+          "lit-h200-4": "lit-h200-4",
+          "lit-h200-8": "lit-h200-8",
+          "lit-h200x-1": "lit-h200-1",
+          "lit-h200x-2": "lit-h200-2",
+          "lit-h200x-4": "lit-h200-4",
+          "lit-h200x-8": "lit-h200-8",
+          "lit-l4-1": "lit-l4-1",
+          "lit-l4-2": "lit-l4-2",
+          "lit-l4-4": "lit-l4-4",
+          "lit-l4-8": "lit-l4-8",
+          "lit-l40s-1": "lit-l40s-1",
+          "lit-l40s-2": "lit-l40s-2",
+          "lit-l40s-4": "lit-l40s-4",
+          "lit-l40s-8": "lit-l40s-8",
+          "lit-rtx-6000-pro-1": "lit-rtx-6000-pro-1",
+          "lit-rtx-6000-pro-2": "lit-rtx-6000-pro-2",
+          "lit-rtx-6000-pro-4": "lit-rtx-6000-pro-4",
+          "lit-rtx-6000-pro-8": "lit-rtx-6000-pro-8",
+          "lit-t4-1": "lit-t4-1",
+          "lit-t4-1-small": "lit-t4-1-small",
+          "lit-t4-2": "lit-t4-2",
+          "lit-t4-4": "lit-t4-4",
+          "lit-t4-8": "lit-t4-8",
+          "n1-standard-8": "lit-t4-1",
+        },
+      }),
+      status: projectColumn(this.data, {
+        path: "code_status.in_use.phase",
+        map: {
+          "": "stopped",
+          CLOUD_SPACE_INSTANCE_STATE_DELETED: "deleted",
+          CLOUD_SPACE_INSTANCE_STATE_FAILED: "failed",
+          CLOUD_SPACE_INSTANCE_STATE_IMAGE_BUILDING: "pending",
+          CLOUD_SPACE_INSTANCE_STATE_PENDING: "pending",
+          CLOUD_SPACE_INSTANCE_STATE_RUNNING: "running",
+          CLOUD_SPACE_INSTANCE_STATE_STOPPED: "stopped",
+          CLOUD_SPACE_INSTANCE_STATE_STOPPING: "stopping",
+          CLOUD_SPACE_INSTANCE_STATE_UNSPECIFIED: "pending",
+          completed: "completed",
+          deleted: "deleted",
+          failed: "failed",
+          not_created: "not_created",
+          pending: "pending",
+          running: "running",
+          stopped: "stopped",
+          stopping: "stopping",
+        },
+        absent: "stopped",
+      }),
+      id: projectColumn(this.data, { path: "id" }),
+      interruptible: projectColumn(this.data, {
+        path: "code_status.in_use.compute_config.spot",
+        absentWhenMissingPath: "code_status.in_use.compute_config",
+        defaultBoolFalse: true,
+      }),
+      auto_sleep: projectColumn(this.data, {
+        path: "code_config.disable_auto_shutdown",
+        defaultBoolFalse: true,
+        invertBool: true,
+      }),
+      auto_sleep_time: projectColumn(this.data, {
+        path: "code_config.idle_shutdown_seconds",
+      }),
+      cloud_account: projectColumn(this.data, { path: "cluster_id" }),
+      env: projectColumn(this.data, {
+        path: "env",
+        mapEntries: ["name", "value"],
+      }),
+      placement_group_id: projectColumn(this.data, {
+        path: "code_config.compute_config.placement_group_id",
+        omitEmptyString: true,
+      }),
+      public_ip: projectColumn(this.data, {
+        path: "code_status.in_use.public_ip_address",
+        omitEmptyString: true,
+      }),
+      stop_detail: projectColumn(this.data, { path: "stop_detail" }),
+      stop_phase: projectColumn(this.data, { path: "stop_phase" }),
+      stop_reason: projectColumn(this.data, { path: "stop_reason" }),
+      stopped_at: projectColumn(this.data, { path: "stopped_at" }),
+      teamspace: projectColumn(this.data, { path: "project_id" }),
     };
   }
 
-  /** The summary as indented JSON, with sorted keys so output is deterministic. */
-  toJSON(): string {
-    const dict = this.toDict();
-    const sorted = Object.fromEntries(
-      Object.entries(dict).sort(([a], [b]) => a.localeCompare(b)),
-    );
-    return JSON.stringify(sorted, null, 2);
+  /** The public data from toDict, which is what `JSON.stringify` serializes this Studio as. */
+  toJSON(): Record<string, unknown> {
+    return this.toDict();
   }
 
+  /** The public data as JSON text, indented by `indent` spaces (2 by default), as Python's json() returns it. */
+  json(indent: number = 2): string {
+    return JSON.stringify(this.toJSON(), null, indent);
+  }
   /**
    * Resolve by wire id.
    *

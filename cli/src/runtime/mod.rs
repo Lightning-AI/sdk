@@ -27,6 +27,7 @@ pub mod context;
 pub mod cursor;
 pub mod digest;
 pub mod errors;
+pub mod listing;
 pub mod lockdown;
 pub mod login;
 pub mod login_source;

@@ -83,6 +83,19 @@ pub async fn run(args: FilesystemCommand, format: OutputFormat) -> Result<()> {
                 ));
             }
             let (owner, teamspace, remote_path) = parse_lit_url(&path)?;
+            // lit://<owner>/ lists the owner's teamspaces, each as a directory.
+            if let (Some(owner), Some("")) = (owner.as_deref(), teamspace.as_deref()) {
+                if remote_path.trim_matches('/').is_empty() {
+                    let mut names = crate::commands::teamspace::owned_names(&tr, "", owner).await?;
+                    names.sort();
+                    let entries: Vec<serde_json::Value> = names
+                        .into_iter()
+                        .map(|name| serde_json::json!({ "path": name, "type": "tree" }))
+                        .collect();
+                    print_ls_entries(&entries, &format);
+                    return Ok(());
+                }
+            }
             let (teamspace_id, _) =
                 resolve_teamspace(&tr, owner.as_deref(), teamspace.as_deref()).await?;
             let remote_path = remote_path.trim_matches('/').to_string();
@@ -123,9 +136,10 @@ pub async fn run(args: FilesystemCommand, format: OutputFormat) -> Result<()> {
                                     .unwrap_or_else(|_| "[]".to_string())
                             ),
                             OutputFormat::Yaml => crate::runtime::output::print_yaml(&[found]),
-                            OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
-                                println!("{remote_path}")
-                            }
+                            OutputFormat::Table
+                            | OutputFormat::Wide
+                            | OutputFormat::Csv
+                            | OutputFormat::Template(_) => println!("{remote_path}"),
                         }
                         return Ok(());
                     }
@@ -136,29 +150,7 @@ pub async fn run(args: FilesystemCommand, format: OutputFormat) -> Result<()> {
                     );
                 }
             }
-            let entries = entries.unwrap_or_default();
-            match format {
-                OutputFormat::Json => println!(
-                    "{}",
-                    serde_json::to_string(&entries).unwrap_or_else(|_| "[]".to_string())
-                ),
-                OutputFormat::Yaml => crate::runtime::output::print_yaml(&entries),
-                // CSV and templates are for resources; entries print as the table does.
-                OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
-                    for entry in &entries {
-                        let name = entry
-                            .get("path")
-                            .and_then(|value| value.as_str())
-                            .unwrap_or_default();
-                        let directory = entry
-                            .get("type")
-                            .and_then(|value| value.as_str())
-                            .unwrap_or_default()
-                            == "tree";
-                        println!("{name}{}", if directory { "/" } else { "" });
-                    }
-                }
-            }
+            print_ls_entries(&entries.unwrap_or_default(), &format);
             Ok(())
         }
         FilesystemCommand::Rm {
@@ -234,6 +226,36 @@ pub async fn run(args: FilesystemCommand, format: OutputFormat) -> Result<()> {
                 cloud_account.as_deref(),
             )
             .await
+        }
+    }
+}
+
+/// Prints ls's entries: JSON and YAML as they are, and otherwise one per line,
+/// a directory with a trailing "/". CSV and templates are for resources, so
+/// entries print as the table does.
+fn print_ls_entries(entries: &[serde_json::Value], format: &OutputFormat) {
+    match format {
+        OutputFormat::Json => println!(
+            "{}",
+            serde_json::to_string(entries).unwrap_or_else(|_| "[]".to_string())
+        ),
+        OutputFormat::Yaml => crate::runtime::output::print_yaml(entries),
+        OutputFormat::Table
+        | OutputFormat::Wide
+        | OutputFormat::Csv
+        | OutputFormat::Template(_) => {
+            for entry in entries {
+                let name = entry
+                    .get("path")
+                    .and_then(|value| value.as_str())
+                    .unwrap_or_default();
+                let directory = entry
+                    .get("type")
+                    .and_then(|value| value.as_str())
+                    .unwrap_or_default()
+                    == "tree";
+                println!("{name}{}", if directory { "/" } else { "" });
+            }
         }
     }
 }

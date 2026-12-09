@@ -744,6 +744,12 @@ const createCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    {
+      name: "no_run_duration",
+      jsonName: "noRunDuration",
+      message: "",
+      map: false,
+    },
   ],
 };
 
@@ -1400,7 +1406,6 @@ const createLightningRunJSONFields: Record<string, readonly JSONField[]> = {
     { name: "read_only", jsonName: "readOnly", message: "", map: false },
     { name: "type", jsonName: "type", message: "", map: false },
     { name: "nfs_version", jsonName: "nfsVersion", message: "", map: false },
-    { name: "baremetal", jsonName: "baremetal", message: "", map: false },
     { name: "storage_id", jsonName: "storageId", message: "", map: false },
     { name: "region", jsonName: "region", message: "", map: false },
   ],
@@ -1527,6 +1532,12 @@ const createLightningRunJSONFields: Record<string, readonly JSONField[]> = {
     {
       name: "placement_group_id",
       jsonName: "placementGroupId",
+      message: "",
+      map: false,
+    },
+    {
+      name: "no_run_duration",
+      jsonName: "noRunDuration",
       message: "",
       map: false,
     },
@@ -2271,6 +2282,12 @@ const forkCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    {
+      name: "no_run_duration",
+      jsonName: "noRunDuration",
+      message: "",
+      map: false,
+    },
   ],
 };
 
@@ -2994,6 +3011,12 @@ const getCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    {
+      name: "no_run_duration",
+      jsonName: "noRunDuration",
+      message: "",
+      map: false,
+    },
   ],
 };
 
@@ -3426,6 +3449,12 @@ const getCloudSpaceInstanceStatusJSONFields: Record<
     {
       name: "placement_group_id",
       jsonName: "placementGroupId",
+      message: "",
+      map: false,
+    },
+    {
+      name: "no_run_duration",
+      jsonName: "noRunDuration",
       message: "",
       map: false,
     },
@@ -4182,6 +4211,12 @@ const listCloudSpacesJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    {
+      name: "no_run_duration",
+      jsonName: "noRunDuration",
+      message: "",
+      map: false,
+    },
   ],
 };
 
@@ -4932,6 +4967,12 @@ const updateCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    {
+      name: "no_run_duration",
+      jsonName: "noRunDuration",
+      message: "",
+      map: false,
+    },
   ],
 };
 
@@ -5026,6 +5067,12 @@ const updateCloudSpaceInstanceConfigJSONFields: Record<
       message: "",
       map: false,
     },
+    {
+      name: "no_run_duration",
+      jsonName: "noRunDuration",
+      message: "",
+      map: false,
+    },
   ],
 };
 
@@ -5117,6 +5164,12 @@ const updateCloudSpaceSleepConfigJSONFields: Record<
     {
       name: "placement_group_id",
       jsonName: "placementGroupId",
+      message: "",
+      map: false,
+    },
+    {
+      name: "no_run_duration",
+      jsonName: "noRunDuration",
       message: "",
       map: false,
     },

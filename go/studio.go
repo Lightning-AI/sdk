@@ -21,7 +21,6 @@ package lit
 // import what only those need.
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"time"
 
@@ -33,6 +32,8 @@ import (
 //
 // It holds a local snapshot. Methods documented as live refresh automatically; other
 // accessors use the snapshot until Refresh is called.
+// A Studio is a persistent cloud development machine with its own environment
+// and files that you can start, stop, and move between machines.
 type Studio struct {
 	svc  *api.CloudSpaceServiceClient
 	ctxv *runtime.Context
@@ -107,6 +108,15 @@ func (r *Studio) ID() string {
 		return ""
 	}
 	return runtime.String(r.data, "id")
+}
+
+// CreatedAt returns the created_at from the local snapshot.
+// When the Studio was created.
+func (r *Studio) CreatedAt() time.Time {
+	if r == nil {
+		return (time.Time{})
+	}
+	return runtime.Time(r.data, "created_at")
 }
 
 // Name returns the name from the local snapshot.
@@ -617,34 +627,45 @@ func (r *Studio) Owner(ctx context.Context) (Owner, error) {
 	return (&studioProperties{resource: r}).Owner(ctx)
 }
 
-// Dict returns a curated summary of this Studio.
+// Dict returns this Studio's public data, read from its local snapshot
+// without a request.
 //
-// The declared summary rather than every field, so output stays readable and stable;
-// individual members remain available directly.
+// It has every public member: each field that is neither hidden nor sensitive,
+// each projection that isn't deprecated, each mapped and computed member and each
+// predicate, keyed by its snake_case name and nil when it has no value. Values are
+// what JSON holds and what `lightning ... -o json` prints: enums and mapped
+// members as their strings, times as the RFC 3339 text the API sent, and a
+// reference as its id, or {"id": ..., "type": ...} when its kind varies. The
+// members themselves stay available as methods.
 func (r *Studio) Dict() map[string]any {
 	if r == nil {
 		return nil
 	}
 	return map[string]any{
-		"name":   r.Name(),
-		"status": r.ReadStatusSnapshot(),
-		"machine": func() any {
-			value := r.ReadMachineSnapshot()
-			if value == nil {
-				return nil
-			}
-			return *value
-		}(),
+		"created_at":         runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "created_at"}),
+		"name":               runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "name"}),
+		"machine":            runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "code_status.in_use.compute_config.name", OmitEmptyString: true, Map: map[string]string{"a100 x 1": "lit-a100-1", "a100 x 2": "lit-a100-2", "a100 x 4": "lit-a100-4", "a100 x 8": "lit-a100-8", "a10g x 1": "lit-a10g-1", "cpu x 16": "cpu-16", "cpu x 2": "cpu-2", "cpu x 4": "cpu-4", "cpu x 8": "cpu-8", "cpu-16": "cpu-16", "cpu-2": "cpu-2", "cpu-4": "cpu-4", "cpu-8": "cpu-8", "data-large": "data-prep-mid", "data-prep-max-large": "data-prep-max-large", "data-prep-mid": "data-prep-mid", "data-prep-ultra-extra-large": "data-prep-ultra-extra-large", "g2-standard-8": "lit-l4-1", "g4dn.2xlarge": "lit-t4-1", "g6.4xlarge": "lit-l4-1", "h100 x 1": "lit-h100-1", "h100 x 2": "lit-h100-2", "h100 x 4": "lit-h100-4", "h100 x 8": "lit-h100-8", "lit-a100-1": "lit-a100-1", "lit-a100-2": "lit-a100-2", "lit-a100-4": "lit-a100-4", "lit-a100-40gb-1": "lit-a100-40gb-1", "lit-a100-40gb-2": "lit-a100-40gb-2", "lit-a100-40gb-4": "lit-a100-40gb-4", "lit-a100-40gb-8": "lit-a100-40gb-8", "lit-a100-8": "lit-a100-8", "lit-a100-80gb-1": "lit-a100-80gb-1", "lit-a100-80gb-2": "lit-a100-80gb-2", "lit-a100-80gb-4": "lit-a100-80gb-4", "lit-a100-80gb-8": "lit-a100-80gb-8", "lit-a10g-1": "lit-a10g-1", "lit-b200-1": "lit-b200-1", "lit-b200-180gb-8": "lit-b200-8", "lit-b200-8": "lit-b200-8", "lit-b200x-1": "lit-b200-1", "lit-b200x-8": "lit-b200-8", "lit-h100-1": "lit-h100-1", "lit-h100-2": "lit-h100-2", "lit-h100-4": "lit-h100-4", "lit-h100-8": "lit-h100-8", "lit-h200-1": "lit-h200-1", "lit-h200-141gb-1": "lit-h200-1", "lit-h200-141gb-2": "lit-h200-2", "lit-h200-141gb-4": "lit-h200-4", "lit-h200-141gb-8": "lit-h200-8", "lit-h200-2": "lit-h200-2", "lit-h200-4": "lit-h200-4", "lit-h200-8": "lit-h200-8", "lit-h200x-1": "lit-h200-1", "lit-h200x-2": "lit-h200-2", "lit-h200x-4": "lit-h200-4", "lit-h200x-8": "lit-h200-8", "lit-l4-1": "lit-l4-1", "lit-l4-2": "lit-l4-2", "lit-l4-4": "lit-l4-4", "lit-l4-8": "lit-l4-8", "lit-l40s-1": "lit-l40s-1", "lit-l40s-2": "lit-l40s-2", "lit-l40s-4": "lit-l40s-4", "lit-l40s-8": "lit-l40s-8", "lit-rtx-6000-pro-1": "lit-rtx-6000-pro-1", "lit-rtx-6000-pro-2": "lit-rtx-6000-pro-2", "lit-rtx-6000-pro-4": "lit-rtx-6000-pro-4", "lit-rtx-6000-pro-8": "lit-rtx-6000-pro-8", "lit-t4-1": "lit-t4-1", "lit-t4-1-small": "lit-t4-1-small", "lit-t4-2": "lit-t4-2", "lit-t4-4": "lit-t4-4", "lit-t4-8": "lit-t4-8", "n1-standard-8": "lit-t4-1"}}),
+		"status":             runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "code_status.in_use.phase", Map: map[string]string{"": "stopped", "CLOUD_SPACE_INSTANCE_STATE_DELETED": "deleted", "CLOUD_SPACE_INSTANCE_STATE_FAILED": "failed", "CLOUD_SPACE_INSTANCE_STATE_IMAGE_BUILDING": "pending", "CLOUD_SPACE_INSTANCE_STATE_PENDING": "pending", "CLOUD_SPACE_INSTANCE_STATE_RUNNING": "running", "CLOUD_SPACE_INSTANCE_STATE_STOPPED": "stopped", "CLOUD_SPACE_INSTANCE_STATE_STOPPING": "stopping", "CLOUD_SPACE_INSTANCE_STATE_UNSPECIFIED": "pending", "completed": "completed", "deleted": "deleted", "failed": "failed", "not_created": "not_created", "pending": "pending", "running": "running", "stopped": "stopped", "stopping": "stopping"}, Absent: "stopped"}),
+		"id":                 runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "id"}),
+		"interruptible":      runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "code_status.in_use.compute_config.spot", AbsentWhenMissingPath: "code_status.in_use.compute_config", DefaultBoolFalse: true}),
+		"auto_sleep":         runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "code_config.disable_auto_shutdown", DefaultBoolFalse: true, InvertBool: true}),
+		"auto_sleep_time":    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "code_config.idle_shutdown_seconds"}),
+		"cloud_account":      runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "cluster_id"}),
+		"env":                runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "env", MapEntriesKeyField: "name", MapEntriesValueField: "value"}),
+		"placement_group_id": runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "code_config.compute_config.placement_group_id", OmitEmptyString: true}),
+		"public_ip":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "code_status.in_use.public_ip_address", OmitEmptyString: true}),
+		"stop_detail":        runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "stop_detail"}),
+		"stop_phase":         runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "stop_phase"}),
+		"stop_reason":        runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "stop_reason"}),
+		"stopped_at":         runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "stopped_at"}),
+		"teamspace":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "project_id"}),
 	}
 }
 
-// JSON returns the summary as indented JSON.
+// JSON returns the public data from Dict as indented JSON, in its order: the
+// table's columns first, then the rest by name, as the CLI's -o json prints it.
 func (r *Studio) JSON() (string, error) {
-	data, err := json.MarshalIndent(r.Dict(), "", "  ")
-	if err != nil {
-		return "", err
-	}
-	return string(data), nil
+	return runtime.PublicJSON([]string{"created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"}, r.Dict())
 }
 
 // GetStudio resolves an existing Studio by name.

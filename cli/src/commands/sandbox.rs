@@ -29,11 +29,36 @@ use crate::runtime::polling::{is_complete, is_terminal};
 use crate::runtime::transport::Transport;
 use std::time::Duration;
 
-/// Members shown in the human table, in declaration order.
+/// Members shown in the human table and CSV, in declaration order.
 ///
-/// JSON output is not limited to these: it carries every column plus the computed
-/// members, because it is the machine contract.
-pub const SUMMARY: &[&str] = &["id", "name", "status", "instance_type", "persistent"];
+/// JSON, YAML and a template are not limited to these: they carry the public data in
+/// PUBLIC, because they are the machine contract.
+/// `-o wide` shows the wide members after them, in their order.
+pub const SUMMARY: crate::runtime::output::Summary = crate::runtime::output::Summary {
+    table: &[
+        "id",
+        "name",
+        "status",
+        "instance_type",
+        "persistent",
+        "created_at",
+    ],
+    wide: &[],
+};
+
+/// The summary and wide columns a listing's --filter and --sort-by name.
+const LIST_KEYS: &[&str] = &[
+    "id",
+    "name",
+    "status",
+    "instance-type",
+    "persistent",
+    "created-at",
+];
+
+fn parse_list_filter(raw: &str) -> std::result::Result<crate::runtime::listing::Filter, String> {
+    crate::runtime::listing::parse_filter(raw, LIST_KEYS)
+}
 
 /// Every column, in declaration order.
 ///
@@ -597,6 +622,128 @@ pub const COLUMNS: &[Column] = &[
     },
 ];
 
+/// The public data JSON, YAML and a template carry, in order: the same members
+/// every SDK's dict() returns. Hidden, sensitive and deprecated members, and
+/// members that need a request, are not in it.
+pub const PUBLIC: &[crate::runtime::output::Public] = &[
+    crate::runtime::output::Public {
+        key: "id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "name",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "instance_type",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "status",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "created_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "persistent",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "cloudspace_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "cluster_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "image",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "image_secret_ref",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "machine_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "network_policy",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "organization_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "phase_durations",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "port_urls",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "ports",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "project_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "runtime",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "sandbox_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "snapshot_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "spot",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "storage_gb",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "timeout",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "updated_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "user_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "warm",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+];
+
+/// How this resource prints, and how JSON and YAML key it.
+pub const SURFACE: crate::runtime::output::Surface = crate::runtime::output::Surface {
+    columns: COLUMNS,
+    summary: SUMMARY,
+    public: PUBLIC,
+    key: crate::runtime::output::Key {
+        name: "",
+        id: "id",
+        scope: "",
+    },
+};
+
 #[derive(Args, Debug)]
 pub struct SandboxArgs {
     #[command(subcommand)]
@@ -606,28 +753,37 @@ pub struct SandboxArgs {
 #[derive(Subcommand, Debug)]
 pub enum SandboxCommand {
     /// Get_command a sandbox
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "command", "exit_code", "running", "cmd_id", "output", "sandbox_id", "started_at", "stderr", "stdout", "updated_at"], &[], &[], &[]))]
     Command(GetCommandSandboxArgs),
     /// Commands recorded for this Sandbox
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "command", "exit_code", "running", "cmd_id", "output", "sandbox_id", "started_at", "stderr", "stdout", "updated_at"], &[], &[], &[]))]
     Commands(SandboxListCommandsArgs),
     /// Delete a sandbox
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &[], &[]))]
     Delete(DeleteSandboxArgs),
     /// ExtendSandboxTimeout adds `timeout` more milliseconds to the sandbox's...
     #[command(
         long_about = "ExtendSandboxTimeout adds `timeout` more milliseconds to the sandbox's termination deadline. FailedPrecondition when the sandbox was created with an idle_timeout: its deadline belongs to KeepSandboxAlive and `timeout` is the cap that deadline is clamped to, so extending it here would push the sandbox past the cap it was created with. Also FailedPrecondition when a stop is already in progress."
     )]
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &[], &[]))]
     ExtendTimeout(ExtendTimeoutSandboxArgs),
     /// Show a sandbox
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &[], &[]))]
     Get(GetSandboxArgs),
     /// Kill_command a sandbox
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &[], &[]))]
     KillCommand(KillCommandSandboxArgs),
     /// Sandboxes
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &["id", "name", "status", "instance-type", "persistent", "created-at"], &["id", "name", "status", "instance-type", "persistent", "created-at"]))]
     List(ListSandboxArgs),
     /// Mkdir a sandbox
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &[], &[]))]
     Mkdir(MkdirSandboxArgs),
     /// Read_file a sandbox
     ReadFile(ReadFileSandboxArgs),
     /// Resume a sandbox
     #[command(alias = "update")]
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &[], &[]))]
     Start(ResumeSandboxArgs),
     /// StopSandbox stops a running sandbox
     #[command(
@@ -635,8 +791,10 @@ pub enum SandboxCommand {
     )]
     Stop(StopSandboxArgs),
     /// Wait_for_command a sandbox
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "command", "exit_code", "running", "cmd_id", "output", "sandbox_id", "started_at", "stderr", "stdout", "updated_at"], &[], &[], &[]))]
     WaitForCommand(WaitForCommandSandboxArgs),
     /// Write_file a sandbox
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &[], &[]))]
     WriteFile(WriteFileSandboxArgs),
     /// File operations inside a Sandbox, run as shell commands
     Fs(crate::commands::file_system::FileSystemArgs),
@@ -679,6 +837,7 @@ pub enum SnapshotSandboxSubcommand {
     #[command(name = "list")]
     ListSnapshots(crate::commands::sandbox_snapshots::SandboxSnapshotsListSnapshotsArgs),
     /// Create_snapshot a sandbox
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "status", "size_bytes", "created_at", "runtime", "source_sandbox_name", "auto", "excludes", "expires_at", "failure_reason", "filesystem_size_bytes", "includes_memory", "memory_size_bytes", "organization_id", "project_id", "rootfs_digest", "runtime_image", "source_sandbox_id", "source_sandbox_instance_type", "source_sandbox_memory_compatible", "source_sandbox_network_policy", "source_sandbox_purpose", "updated_at"], &[], &[], &[]))]
     #[command(name = "create")]
     Create(CreateSnapshotSandboxArgs),
 }
@@ -742,6 +901,12 @@ pub struct KillCommandSandboxArgs {
 
 #[derive(Args, Debug)]
 pub struct ListSandboxArgs {
+    /// Only list sandboxs whose KEY matches PATTERN, a case-insensitive glob. Can be a comma-separated list or passed multiple times, and every filter has to match. KEY is one of: id, name, status, instance-type, persistent, created-at.
+    #[arg(long = "filter", value_name = "KEY=PATTERN", value_parser = parse_list_filter)]
+    pub filter: Vec<crate::runtime::listing::Filter>,
+    /// The column to sort the sandboxs by: name unless given.
+    #[arg(long = "sort-by", alias = "sort_by", value_name = "COLUMN", ignore_case = true, value_parser = ["id", "name", "status", "instance-type", "persistent", "created-at"])]
+    pub sort_by: Option<String>,
     /// Optional teamspace/project scoping. When set, only sandboxes belonging to this project are returned. Mirrors `ListSandboxSnapshotsRequest`. Sandboxes created before this field landed have no `project_id` persisted server-side, so filtering will return an empty set until sandboxes are recreated with a project context.
     #[arg(long = "project-id")]
     pub project_id: Option<String>,
@@ -831,13 +996,7 @@ pub async fn run(args: SandboxArgs, format: OutputFormat) -> Result<()> {
             if let Some(object) = updated.as_object_mut() {
                 set_path(object, &["sandbox_id"], binding_value);
             }
-            print_resource(
-                format,
-                crate::commands::command::COLUMNS,
-                crate::commands::command::SUMMARY,
-                &[],
-                &updated,
-            );
+            print_resource(format, &crate::commands::command::SURFACE, &[], &updated);
             Ok(())
         }
         SandboxCommand::Commands(a) => {
@@ -889,8 +1048,7 @@ pub async fn run(args: SandboxArgs, format: OutputFormat) -> Result<()> {
             .await?;
             print_list(
                 format,
-                crate::commands::command::COLUMNS,
-                crate::commands::command::SUMMARY,
+                &crate::commands::command::SURFACE,
                 &items
                     .iter()
                     // Computed members belong to the target's module; not reached across
@@ -983,13 +1141,7 @@ pub async fn run(args: SandboxArgs, format: OutputFormat) -> Result<()> {
                 })?;
                 poll_result?;
             }
-            print_resource(
-                format,
-                crate::commands::snapshot::COLUMNS,
-                crate::commands::snapshot::SUMMARY,
-                &[],
-                &latest,
-            );
+            print_resource(format, &crate::commands::snapshot::SURFACE, &[], &latest);
             Ok(())
         }
         SandboxCommand::Delete(a) => {
@@ -1022,7 +1174,7 @@ pub async fn run(args: SandboxArgs, format: OutputFormat) -> Result<()> {
                 Err(error) => return Err(error),
             };
             let _ = updated;
-            print_resource(format, COLUMNS, SUMMARY, &[], &current);
+            print_resource(format, &SURFACE, &[], &current);
             Ok(())
         }
         SandboxCommand::ExtendTimeout(a) => {
@@ -1052,7 +1204,7 @@ pub async fn run(args: SandboxArgs, format: OutputFormat) -> Result<()> {
                 )
                 .await?;
             let _ = updated;
-            print_resource(format, COLUMNS, SUMMARY, &[], &current);
+            print_resource(format, &SURFACE, &[], &current);
             Ok(())
         }
         SandboxCommand::Get(a) => {
@@ -1061,7 +1213,7 @@ pub async fn run(args: SandboxArgs, format: OutputFormat) -> Result<()> {
             let _ = &parent;
             let handle = a.id.as_str();
             let found = resolve(&tr, &svc, &parent, handle).await?;
-            print_resource(format, COLUMNS, SUMMARY, &[], &found);
+            print_resource(format, &SURFACE, &[], &found);
             Ok(())
         }
         SandboxCommand::KillCommand(a) => {
@@ -1081,7 +1233,7 @@ pub async fn run(args: SandboxArgs, format: OutputFormat) -> Result<()> {
                 .kill_sandbox_command(&at_path(&current, "id"), &a.cmd_id.to_string(), &query)
                 .await?;
             let _ = updated;
-            print_resource(format, COLUMNS, SUMMARY, &[], &current);
+            print_resource(format, &SURFACE, &[], &current);
             Ok(())
         }
         SandboxCommand::List(a) => {
@@ -1114,13 +1266,16 @@ pub async fn run(args: SandboxArgs, format: OutputFormat) -> Result<()> {
                 },
             )
             .await?;
-            print_list(
-                format,
+            let derived: Vec<Vec<(&'static str, String)>> =
+                items.iter().map(|_| Vec::new()).collect();
+            let (derived, items) = crate::runtime::listing::select(
                 COLUMNS,
-                SUMMARY,
-                &items.iter().map(|_| Vec::new()).collect::<Vec<_>>(),
-                &items,
+                derived,
+                items,
+                &a.filter,
+                Some(a.sort_by.as_deref().unwrap_or("name")),
             );
+            print_list(format, &SURFACE, &derived, &items);
             Ok(())
         }
         SandboxCommand::Mkdir(a) => {
@@ -1150,7 +1305,7 @@ pub async fn run(args: SandboxArgs, format: OutputFormat) -> Result<()> {
                 )
                 .await?;
             let _ = updated;
-            print_resource(format, COLUMNS, SUMMARY, &[], &current);
+            print_resource(format, &SURFACE, &[], &current);
             Ok(())
         }
         SandboxCommand::ReadFile(a) => {
@@ -1237,7 +1392,7 @@ pub async fn run(args: SandboxArgs, format: OutputFormat) -> Result<()> {
                 })?;
                 poll_result?;
             }
-            print_resource(format, COLUMNS, SUMMARY, &[], &latest);
+            print_resource(format, &SURFACE, &[], &latest);
             Ok(())
         }
         SandboxCommand::Stop(a) => {
@@ -1337,13 +1492,7 @@ pub async fn run(args: SandboxArgs, format: OutputFormat) -> Result<()> {
                     }
                 }
             }
-            print_resource(
-                format,
-                crate::commands::command::COLUMNS,
-                crate::commands::command::SUMMARY,
-                &[],
-                &latest,
-            );
+            print_resource(format, &crate::commands::command::SURFACE, &[], &latest);
             Ok(())
         }
         SandboxCommand::WriteFile(a) => {
@@ -1374,7 +1523,7 @@ pub async fn run(args: SandboxArgs, format: OutputFormat) -> Result<()> {
                 )
                 .await?;
             let _ = updated;
-            print_resource(format, COLUMNS, SUMMARY, &[], &current);
+            print_resource(format, &SURFACE, &[], &current);
             Ok(())
         }
         SandboxCommand::Fs(args) => crate::commands::file_system::run(args, format).await,

@@ -16,13 +16,12 @@
 //
 //! fs commands composed from ordinary resource operations.
 
-use clap::Args;
-use clap::Subcommand;
-
 use crate::runtime::config::Config;
 use crate::runtime::errors::Result;
 use crate::runtime::output::OutputFormat;
 use crate::runtime::transport::Transport;
+use clap::Args;
+use clap::Subcommand;
 
 #[derive(Args, Debug)]
 pub struct FileSystemArgs {

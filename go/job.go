@@ -21,7 +21,6 @@ package lit
 // import what only those need.
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"iter"
@@ -38,6 +37,8 @@ import (
 //
 // It holds a local snapshot. Methods documented as live refresh automatically; other
 // accessors use the snapshot until Refresh is called.
+// A Job runs a command on one or more cloud machines, from a Docker image or a
+// Studio's environment, until it finishes.
 type Job struct {
 	svc  *api.JobsServiceClient
 	ctxv *runtime.Context
@@ -1077,38 +1078,97 @@ func (r *Job) SetTags(ctx context.Context, tags []string) error {
 	return (&jobMutations{resource: r}).SetTags(ctx, tags)
 }
 
-// Dict returns a curated summary of this Job.
+// Tag Add tags to this job and keep the ones it has. Adding a tag the job already has changes nothing. Tags that don't exist in the teamspace yet are created, which needs permission to create tags.
 //
-// The declared summary rather than every field, so output stays readable and stable;
-// individual members remain available directly.
+// Parameters:
+//
+//   - tags: The teamspace tag names to add.
+func (r *Job) Tag(ctx context.Context, tags []string) error {
+	return (&jobMutations{resource: r}).Tag(ctx, tags)
+}
+
+// Untag Remove tags from this job and keep the others. Removing a tag the job doesn't have changes nothing. The platform stores tag names lowercase with single spaces, so a name written any other way is refused rather than ignored.
+//
+// Parameters:
+//
+//   - tags: The tag names to remove, lowercase with single spaces.
+func (r *Job) Untag(ctx context.Context, tags []string) error {
+	return (&jobMutations{resource: r}).Untag(ctx, tags)
+}
+
+// Dict returns this Job's public data, read from its local snapshot
+// without a request.
+//
+// It has every public member: each field that is neither hidden nor sensitive,
+// each projection that isn't deprecated, each mapped and computed member and each
+// predicate, keyed by its snake_case name and nil when it has no value. Values are
+// what JSON holds and what `lightning ... -o json` prints: enums and mapped
+// members as their strings, times as the RFC 3339 text the API sent, and a
+// reference as its id, or {"id": ..., "type": ...} when its kind varies. The
+// members themselves stay available as methods.
 func (r *Job) Dict() map[string]any {
 	if r == nil {
 		return nil
 	}
 	return map[string]any{
-		"name":    r.Name(),
-		"command": r.Command(),
-		"image": func() any {
-			value := r.Image()
-			if value == nil {
-				return nil
-			}
-			return *value
-		}(),
-		"status":     r.ReadStatusSnapshot(),
-		"machine":    r.Machine(),
-		"total_cost": r.TotalCost(),
-		"tags":       r.Tags(),
+		"created_at":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "created_at"}),
+		"name":                 runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "name"}),
+		"total_cost":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "total_cost"}),
+		"command":              runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.command"}),
+		"image":                runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.image", OmitEmptyString: true}),
+		"machine":              runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.instance_name", Map: map[string]string{"a100 x 1": "lit-a100-1", "a100 x 2": "lit-a100-2", "a100 x 4": "lit-a100-4", "a100 x 8": "lit-a100-8", "a10g x 1": "lit-a10g-1", "cpu x 16": "cpu-16", "cpu x 2": "cpu-2", "cpu x 4": "cpu-4", "cpu x 8": "cpu-8", "cpu-16": "cpu-16", "cpu-2": "cpu-2", "cpu-4": "cpu-4", "cpu-8": "cpu-8", "data-large": "data-prep-mid", "data-prep-max-large": "data-prep-max-large", "data-prep-mid": "data-prep-mid", "data-prep-ultra-extra-large": "data-prep-ultra-extra-large", "g2-standard-8": "lit-l4-1", "g4dn.2xlarge": "lit-t4-1", "g6.4xlarge": "lit-l4-1", "h100 x 1": "lit-h100-1", "h100 x 2": "lit-h100-2", "h100 x 4": "lit-h100-4", "h100 x 8": "lit-h100-8", "lit-a100-1": "lit-a100-1", "lit-a100-2": "lit-a100-2", "lit-a100-4": "lit-a100-4", "lit-a100-40gb-1": "lit-a100-40gb-1", "lit-a100-40gb-2": "lit-a100-40gb-2", "lit-a100-40gb-4": "lit-a100-40gb-4", "lit-a100-40gb-8": "lit-a100-40gb-8", "lit-a100-8": "lit-a100-8", "lit-a100-80gb-1": "lit-a100-80gb-1", "lit-a100-80gb-2": "lit-a100-80gb-2", "lit-a100-80gb-4": "lit-a100-80gb-4", "lit-a100-80gb-8": "lit-a100-80gb-8", "lit-a10g-1": "lit-a10g-1", "lit-b200-1": "lit-b200-1", "lit-b200-180gb-8": "lit-b200-8", "lit-b200-8": "lit-b200-8", "lit-b200x-1": "lit-b200-1", "lit-b200x-8": "lit-b200-8", "lit-h100-1": "lit-h100-1", "lit-h100-2": "lit-h100-2", "lit-h100-4": "lit-h100-4", "lit-h100-8": "lit-h100-8", "lit-h200-1": "lit-h200-1", "lit-h200-141gb-1": "lit-h200-1", "lit-h200-141gb-2": "lit-h200-2", "lit-h200-141gb-4": "lit-h200-4", "lit-h200-141gb-8": "lit-h200-8", "lit-h200-2": "lit-h200-2", "lit-h200-4": "lit-h200-4", "lit-h200-8": "lit-h200-8", "lit-h200x-1": "lit-h200-1", "lit-h200x-2": "lit-h200-2", "lit-h200x-4": "lit-h200-4", "lit-h200x-8": "lit-h200-8", "lit-l4-1": "lit-l4-1", "lit-l4-2": "lit-l4-2", "lit-l4-4": "lit-l4-4", "lit-l4-8": "lit-l4-8", "lit-l40s-1": "lit-l40s-1", "lit-l40s-2": "lit-l40s-2", "lit-l40s-4": "lit-l40s-4", "lit-l40s-8": "lit-l40s-8", "lit-rtx-6000-pro-1": "lit-rtx-6000-pro-1", "lit-rtx-6000-pro-2": "lit-rtx-6000-pro-2", "lit-rtx-6000-pro-4": "lit-rtx-6000-pro-4", "lit-rtx-6000-pro-8": "lit-rtx-6000-pro-8", "lit-t4-1": "lit-t4-1", "lit-t4-1-small": "lit-t4-1-small", "lit-t4-2": "lit-t4-2", "lit-t4-4": "lit-t4-4", "lit-t4-8": "lit-t4-8", "n1-standard-8": "lit-t4-1"}}),
+		"status":               runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "state", Map: map[string]string{"complete": "stopping", "completed": "completed", "creating": "pending", "delete": "stopping", "deleted": "deleted", "fail": "stopping", "failed": "failed", "not_created": "not_created", "pending": "pending", "restarting": "running", "running": "running", "stop": "stopping", "stopped": "stopped", "stopping": "stopping"}}),
+		"tags":                 runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "tags", ItemField: "name"}),
+		"id":                   runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "id"}),
+		"num_machines":         runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.quantity", ZeroDefault: "1"}),
+		"interruptible":        runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.spot", DefaultBoolFalse: true}),
+		"cloud_account":        runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.cluster_id", OmitEmptyString: true}),
+		"current_run_attempt":  runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.current_run_attempt", OmitNumericZero: true}),
+		"deleted_at":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "deleted_at"}),
+		"deployment_id":        runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "deployment_id"}),
+		"endpoint":             runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "endpoint"}),
+		"is_healthy":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "is_healthy"}),
+		"is_multi_machine":     r.IsMultiMachine(),
+		"keep_minutes":         runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.reserve_machines_timeout_minutes", OmitNumericZero: true}),
+		"max_run_attempts":     runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.max_run_attempts", OmitNumericZero: true}),
+		"message":              runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "message"}),
+		"multi_machine_job_id": runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "multi_machine_job_id"}),
+		"pipeline_id":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "pipeline_id"}),
+		"placement_group_id":   runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.placement_group_id", OmitEmptyString: true}),
+		"private_ip_address":   runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "private_ip_address"}),
+		"project_id":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "project_id"}),
+		"public_ip":            runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "public_ip_address", OmitEmptyString: true}),
+		"public_ip_address":    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "public_ip_address"}),
+		"rank":                 runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.rank", OmitNumericZero: true}),
+		"ready_at":             runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "ready_at"}),
+		"resource_id":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "id", OmitEmptyString: true}),
+		"restart_timings":      runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "restart_timings"}),
+		"server_error":         runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "server_error"}),
+		"spec":                 runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec"}),
+		"started_at":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "started_at"}),
+		"state":                runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "state"}),
+		"stop_detail":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "stop_detail"}),
+		"stop_phase":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "stop_phase"}),
+		"stop_reason":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "stop_reason"}),
+		"stopped_at":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "stopped_at"}),
+		"studio":               runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.cloudspace_id", OmitEmptyString: true}),
+		"studio_id":            runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.cloudspace_id", OmitEmptyString: true}),
+		"teamspace":            runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "project_id"}),
+		"timings":              runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "timings"}),
+		"updated_at":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "updated_at"}),
+		"urls":                 runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "urls"}),
+		"user_id":              runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "user_id"}),
+		"user_logs_started_at": runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "user_logs_started_at"}),
+		"visibility":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "visibility"}),
+		"waiting_detail":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "waiting_detail"}),
+		"waiting_reason":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "waiting_reason"}),
 	}
 }
 
-// JSON returns the summary as indented JSON.
+// JSON returns the public data from Dict as indented JSON, in its order: the
+// table's columns first, then the rest by name, as the CLI's -o json prints it.
 func (r *Job) JSON() (string, error) {
-	data, err := json.MarshalIndent(r.Dict(), "", "  ")
-	if err != nil {
-		return "", err
-	}
-	return string(data), nil
+	return runtime.PublicJSON([]string{"created_at", "name", "total_cost", "command", "image", "machine", "status", "tags", "id", "num_machines", "interruptible", "cloud_account", "current_run_attempt", "deleted_at", "deployment_id", "endpoint", "is_healthy", "is_multi_machine", "keep_minutes", "max_run_attempts", "message", "multi_machine_job_id", "pipeline_id", "placement_group_id", "private_ip_address", "project_id", "public_ip", "public_ip_address", "rank", "ready_at", "resource_id", "restart_timings", "server_error", "spec", "started_at", "state", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "studio", "studio_id", "teamspace", "timings", "updated_at", "urls", "user_id", "user_logs_started_at", "visibility", "waiting_detail", "waiting_reason"}, r.Dict())
 }
 
 // GetJob resolves an existing Job by name.

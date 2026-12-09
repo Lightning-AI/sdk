@@ -156,6 +156,16 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
     ("POST", "^(?:/v1/projects)$", &["teamspace-create"]),
     ("GET", "^(?:/v1/projects/[^/]+)$", &["basic-site"]),
     (
+        "DELETE",
+        "^(?:/v1/projects/[^/]+/artifacts/blobs/?)$",
+        &["rw-filesystem"],
+    ),
+    (
+        "GET",
+        "^(?:/v1/projects/[^/]+/artifacts/blobs/?)$",
+        &["ro-filesystem"],
+    ),
+    (
         "POST",
         "^(?:/v1/projects/[^/]+/artifacts/blobs)$",
         &["rw-filesystem"],
@@ -174,6 +184,16 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
         "GET",
         "^(?:/v1/projects/[^/]+/artifacts/blobs/.+)$",
         &["ro-filesystem"],
+    ),
+    (
+        "DELETE",
+        "^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs/?)$",
+        &[],
+    ),
+    (
+        "GET",
+        "^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs/?)$",
+        &["studio-notebook-persistence"],
     ),
     (
         "POST",
@@ -197,6 +217,16 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
     ),
     (
         "DELETE",
+        "^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/?)$",
+        &[],
+    ),
+    (
+        "GET",
+        "^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/?)$",
+        &["studio-notebook-persistence"],
+    ),
+    (
+        "DELETE",
         "^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/.+)$",
         &[],
     ),
@@ -204,6 +234,16 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
         "GET",
         "^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/.+)$",
         &["studio-notebook-persistence"],
+    ),
+    (
+        "DELETE",
+        "^(?:/v1/projects/[^/]+/artifacts/trees/?)$",
+        &["rw-filesystem"],
+    ),
+    (
+        "GET",
+        "^(?:/v1/projects/[^/]+/artifacts/trees/?)$",
+        &["ro-filesystem"],
     ),
     (
         "DELETE",
@@ -353,6 +393,11 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
         "PUT",
         "^(?:/v1/projects/[^/]+/jobs/[^/]+)$",
         &["job-lifecycle"],
+    ),
+    (
+        "GET",
+        "^(?:/v1/projects/[^/]+/memberships)$",
+        &["basic-site"],
     ),
     (
         "GET",

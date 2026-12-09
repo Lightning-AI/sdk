@@ -305,3 +305,82 @@ func (c *ProjectsServiceClient) ListProjectClusterBindings(
 	data = runtime.DecodeJSONFields(data, "external.v1.ListProjectClusterBindingsResponse", ProjectsServiceClientListProjectClusterBindingsJSONFields)
 	return data, nil
 }
+
+var ProjectsServiceClientListProjectMembershipsJSONFields = map[string][]runtime.JSONField{
+	"external.v1.ListProjectMembershipsResponse": {
+		{Name: "memberships", JSONName: "memberships", Message: "external.v1.ProjectMembership", Map: false},
+		{Name: "total_count", JSONName: "totalCount", Message: "", Map: false},
+	},
+	"external.v1.ProjectMembership": {
+		{Name: "user_id", JSONName: "userId", Message: "", Map: false},
+		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
+		{Name: "created_at", JSONName: "createdAt", Message: "", Map: false},
+		{Name: "updated_at", JSONName: "updatedAt", Message: "", Map: false},
+		{Name: "name", JSONName: "name", Message: "", Map: false},
+		{Name: "description", JSONName: "description", Message: "", Map: false},
+		{Name: "datastore_count", JSONName: "datastoreCount", Message: "", Map: false},
+		{Name: "membership_count", JSONName: "membershipCount", Message: "", Map: false},
+		{Name: "balance", JSONName: "balance", Message: "", Map: false},
+		{Name: "roles", JSONName: "roles", Message: "external.v1.Role", Map: false},
+		{Name: "quotas", JSONName: "quotas", Message: "external.v1.Quotas", Map: false},
+		{Name: "owner_type", JSONName: "ownerType", Message: "", Map: false},
+		{Name: "owner_id", JSONName: "ownerId", Message: "", Map: false},
+		{Name: "display_name", JSONName: "displayName", Message: "", Map: false},
+		{Name: "job_count", JSONName: "jobCount", Message: "", Map: false},
+		{Name: "free_credits_enabled", JSONName: "freeCreditsEnabled", Message: "", Map: false},
+		{Name: "inactive", JSONName: "inactive", Message: "", Map: false},
+		{Name: "creator_id", JSONName: "creatorId", Message: "", Map: false},
+		{Name: "is_default", JSONName: "isDefault", Message: "", Map: false},
+		{Name: "first_name", JSONName: "firstName", Message: "", Map: false},
+		{Name: "last_name", JSONName: "lastName", Message: "", Map: false},
+		{Name: "organization", JSONName: "organization", Message: "", Map: false},
+		{Name: "job_title", JSONName: "jobTitle", Message: "", Map: false},
+		{Name: "username", JSONName: "username", Message: "", Map: false},
+		{Name: "email", JSONName: "email", Message: "", Map: false},
+		{Name: "avatar_url", JSONName: "avatarUrl", Message: "", Map: false},
+		{Name: "next_free_credits_grant", JSONName: "nextFreeCreditsGrant", Message: "", Map: false},
+		{Name: "current_storage_bytes", JSONName: "currentStorageBytes", Message: "", Map: false},
+		{Name: "free_storage_bytes", JSONName: "freeStorageBytes", Message: "", Map: false},
+		{Name: "budgeting_enabled", JSONName: "budgetingEnabled", Message: "", Map: false},
+		{Name: "project_avatar_version", JSONName: "projectAvatarVersion", Message: "", Map: false},
+	},
+	"external.v1.Quotas": {
+		{Name: "max_lightning_app_releases", JSONName: "maxLightningAppReleases", Message: "", Map: false},
+		{Name: "free_storage_bytes", JSONName: "freeStorageBytes", Message: "", Map: false},
+	},
+	"external.v1.Role": {
+		{Name: "id", JSONName: "id", Message: "", Map: false},
+		{Name: "created_at", JSONName: "createdAt", Message: "", Map: false},
+		{Name: "updated_at", JSONName: "updatedAt", Message: "", Map: false},
+		{Name: "name", JSONName: "name", Message: "", Map: false},
+		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
+		{Name: "description", JSONName: "description", Message: "", Map: false},
+		{Name: "rules", JSONName: "rules", Message: "external.v1.Rule", Map: false},
+	},
+	"external.v1.Rule": {
+		{Name: "resources", JSONName: "resources", Message: "", Map: false},
+		{Name: "actions", JSONName: "actions", Message: "", Map: false},
+		{Name: "effect", JSONName: "effect", Message: "", Map: false},
+		{Name: "condition", JSONName: "condition", Message: "external.v1.RuleCondition", Map: false},
+	},
+	"external.v1.RuleCondition": {
+		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
+		{Name: "cloudspace_id", JSONName: "cloudspaceId", Message: "", Map: false},
+		{Name: "resource_owner", JSONName: "resourceOwner", Message: "", Map: false},
+		{Name: "resource_id", JSONName: "resourceId", Message: "", Map: false},
+	},
+}
+
+// ListProjectMemberships issues GET /v1/projects/{project_id}/memberships.
+func (c *ProjectsServiceClient) ListProjectMemberships(
+	ctx context.Context,
+	projectId string,
+	query map[string]string,
+) (map[string]any, error) {
+	data, err := c.tr.Do(ctx, "GET", fmt.Sprintf("/v1/projects/%s/memberships", runtime.EscapePath(projectId, false)), query, nil)
+	if err != nil {
+		return nil, err
+	}
+	data = runtime.DecodeJSONFields(data, "external.v1.ListProjectMembershipsResponse", ProjectsServiceClientListProjectMembershipsJSONFields)
+	return data, nil
+}

@@ -16,12 +16,11 @@
 //
 //! sandbox-commands commands composed from ordinary resource operations.
 
-use clap::Args;
-
 use crate::runtime::config::Config;
 use crate::runtime::errors::Result;
 use crate::runtime::output::OutputFormat;
 use crate::runtime::transport::Transport;
+use clap::Args;
 
 fn parse_json(raw: &str) -> std::result::Result<serde_json::Value, String> {
     let value: serde_json::Value =
@@ -286,8 +285,7 @@ pub async fn run_run_command(a: SandboxCommandsRunCommandArgs, format: OutputFor
     let _ = &started;
     crate::runtime::output::print_resource(
         format,
-        crate::commands::command::COLUMNS,
-        crate::commands::command::SUMMARY,
+        &crate::commands::command::SURFACE,
         &[],
         &started,
     );

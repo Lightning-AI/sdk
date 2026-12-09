@@ -27,6 +27,7 @@ from lightning_sdk._api.runtime import (
     Context,
     Transport,
     paginate,
+    project_column,
 )
 from lightning_sdk._api.sandboxes_service import SandboxesServiceClient
 from lightning_sdk.enums import SandboxPurpose, SnapshotStatus
@@ -38,7 +39,8 @@ from lightning_sdk.values import NetworkPolicy, _to_wire
 
 
 class Snapshot:
-    """A Snapshot.
+    # A Snapshot captures a Sandbox's filesystem, so that a new Sandbox can start from it.
+    """A Snapshot captures a Sandbox's filesystem, so that a new Sandbox can start from it.
 
     A Snapshot holds a local snapshot of remote state. Properties documented
     as live refresh automatically; other attributes use the snapshot until ``refresh()``.
@@ -305,28 +307,81 @@ class Snapshot:
         return value  # type: ignore[return-value]
 
     def dict(self) -> builtins.dict[str, Any]:
-        """A curated summary of this Snapshot.
+        """This Snapshot's public data, read from its local snapshot without a request.
 
-        The declared summary rather than every field, so the output stays readable and
-        stable; individual members are still available directly.
+        Every public member: each field that is neither hidden nor sensitive, each
+        projection that isn't deprecated, each mapped and computed member and each
+        predicate, in the order the CLI's --help lists them, keyed by its name and None
+        when it has no value. Values are what JSON holds and what
+        ``lightning ... -o json`` prints: enums and mapped
+        members as their strings, times as the RFC 3339 text the API sent, and a
+        reference as its id, or ``{"id": ..., "type": ...}`` when its kind varies.
+        The members themselves stay available as properties.
         """
         return {
-            "id": self.id,
-            "status": self.status,
-            "runtime": self.runtime,
-            "size_bytes": self.size_bytes,
-            "source_sandbox_name": self.source_sandbox_name,
+            "id": project_column(self._data, {"path": "id"}),
+            "status": project_column(self._data, {"path": "status"}),
+            "size_bytes": project_column(self._data, {"path": "size_bytes"}),
+            "created_at": project_column(self._data, {"path": "created_at"}),
+            "runtime": project_column(self._data, {"path": "runtime"}),
+            "source_sandbox_name": project_column(
+                self._data, {"path": "source_sandbox_name"}
+            ),
+            "auto": project_column(
+                self._data,
+                {"path": "source_sandbox_persistent", "default_bool_false": True},
+            ),
+            "excludes": project_column(self._data, {"path": "tar_excludes"}),
+            "expires_at": project_column(self._data, {"path": "expires_at"}),
+            "failure_reason": project_column(self._data, {"path": "failure_reason"}),
+            "filesystem_size_bytes": project_column(
+                self._data, {"path": "filesystem_size_bytes"}
+            ),
+            "includes_memory": project_column(self._data, {"path": "includes_memory"}),
+            "memory_size_bytes": project_column(
+                self._data, {"path": "memory_size_bytes"}
+            ),
+            "organization_id": project_column(self._data, {"path": "organization_id"}),
+            "project_id": project_column(self._data, {"path": "project_id"}),
+            "rootfs_digest": project_column(self._data, {"path": "rootfs_digest"}),
+            "runtime_image": project_column(self._data, {"path": "runtime_image"}),
+            "source_sandbox_id": project_column(
+                self._data, {"path": "source_sandbox_id"}
+            ),
+            "source_sandbox_instance_type": project_column(
+                self._data, {"path": "source_sandbox_instance_type"}
+            ),
+            "source_sandbox_memory_compatible": project_column(
+                self._data, {"path": "source_sandbox_memory_compatible"}
+            ),
+            "source_sandbox_network_policy": project_column(
+                self._data,
+                {
+                    "path": "source_sandbox_network_policy",
+                    "nested_maps": (
+                        (
+                            ["mode"],
+                            {
+                                "allow-all": "allow-all",
+                                "default-deny": "default-deny",
+                                "deny-all": "deny-all",
+                            },
+                            "allow-all",
+                        ),
+                    ),
+                },
+            ),
+            "source_sandbox_purpose": project_column(
+                self._data, {"path": "source_sandbox_purpose"}
+            ),
+            "updated_at": project_column(self._data, {"path": "updated_at"}),
         }
 
     def json(self, *, indent: int | None = 2) -> str:
-        """The summary as JSON.
-
-        Sorted keys and a default string coercion, so output is deterministic and never
-        raises on a value json cannot serialize.
-        """
+        """The public data from dict() as JSON, in its order: the table's columns first, then the rest by name."""
         import json as _json
 
-        return _json.dumps(self.dict(), indent=indent, sort_keys=True, default=str)
+        return _json.dumps(self.dict(), indent=indent, default=str)
 
     def __repr__(self) -> str:
         return (

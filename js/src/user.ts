@@ -32,6 +32,7 @@ import {
   cloneValue,
   configValue,
   loadConfig,
+  projectColumn,
   Transport,
   findOne,
   floatFromWire,
@@ -71,7 +72,7 @@ export interface GetUserParams {
 }
 
 /**
- * A User.
+ * A User is a Lightning AI account that has its own teamspaces and secrets.
  *
  * A User holds a local snapshot of remote state. Getters use that snapshot;
  * methods documented as live refresh automatically.
@@ -330,26 +331,33 @@ export class User implements Owner {
   }
 
   /**
-   * A curated summary of this User.
+   * This User's public data, read from its local snapshot without a request.
    *
-   * The declared summary rather than every field, so output stays readable and stable;
-   * individual members remain available directly.
+   * Every public member: each field that is neither hidden nor sensitive, each
+   * projection that isn't deprecated, each mapped and computed member and each
+   * predicate, in the order the CLI's --help lists them, keyed by its snake_case
+   * name and null when it has no value. Values
+   * are what JSON holds and what `lightning ... -o json` prints: enums and mapped
+   * members as their strings, times as the RFC 3339 text the API sent, and a
+   * reference as its id, or `{id, type}` when its kind varies. The members
+   * themselves stay available as properties.
    */
   toDict(): Record<string, unknown> {
     return {
-      name: this.name,
+      name: projectColumn(this.data, { path: "username" }),
+      id: projectColumn(this.data, { path: "id" }),
     };
   }
 
-  /** The summary as indented JSON, with sorted keys so output is deterministic. */
-  toJSON(): string {
-    const dict = this.toDict();
-    const sorted = Object.fromEntries(
-      Object.entries(dict).sort(([a], [b]) => a.localeCompare(b)),
-    );
-    return JSON.stringify(sorted, null, 2);
+  /** The public data from toDict, which is what `JSON.stringify` serializes this User as. */
+  toJSON(): Record<string, unknown> {
+    return this.toDict();
   }
 
+  /** The public data as JSON text, indented by `indent` spaces (2 by default), as Python's json() returns it. */
+  json(indent: number = 2): string {
+    return JSON.stringify(this.toJSON(), null, indent);
+  }
   /** Whether other is exactly a User with the same id and name in its local snapshot. */
   equals(other: unknown): boolean {
     if (!(other instanceof User) || other.constructor !== this.constructor)

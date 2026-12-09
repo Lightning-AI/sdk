@@ -33,7 +33,9 @@ const CI_ENVIRONMENT_VARIABLES = [
 ] as const;
 /**
  * The package's own version, which a release writes into package.json when it
- * packs it. Unpacked, package.json holds the placeholder 0.0.0.
+ * packs it. Unpacked, package.json holds the placeholder 0.0.0, and the version
+ * comes from the package's .git_archival.txt, which git archive fills in for a
+ * source archive.
  */
 function packageVersion(): string {
   try {
@@ -41,14 +43,52 @@ function packageVersion(): string {
     const parsed = JSON.parse(readFileSync(packageURL, "utf8")) as {
       version?: unknown;
     };
-    return typeof parsed.version === "string" &&
+    if (
+      typeof parsed.version === "string" &&
       parsed.version &&
       parsed.version !== "0.0.0"
-      ? parsed.version
-      : "0.0.0-dev";
+    )
+      return parsed.version;
+  } catch {
+    // Without a package.json, .git_archival.txt decides, as for the placeholder.
+  }
+  try {
+    return archivalVersion(
+      readFileSync(new URL("../../.git_archival.txt", import.meta.url), "utf8"),
+    );
   } catch {
     return "0.0.0-dev";
   }
+}
+
+/**
+ * A release's tag: v and the version the release writes into package.json,
+ * X.Y.Z, X.Y.Z-rc.N or X.Y.Z.postN. A describe-name with commits after the tag
+ * (…-N-g<commit>) doesn't match.
+ */
+const RELEASE_TAG =
+  /^v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-rc\.(?:0|[1-9][0-9]*)|\.post(?:0|[1-9][0-9]*))?)$/;
+const COMMIT_HASH = /^[0-9a-f]{40}$/;
+
+/**
+ * The version a .git_archival.txt gives, once git archive has filled it in: the
+ * release its describe-name tags, or else 0.0.0-dev+<commit> from its node.
+ * Left unfilled, it holds $Format:…$ placeholders, which give 0.0.0-dev.
+ */
+export function archivalVersion(content: string): string {
+  const fields = new Map<string, string>();
+  for (const line of content.split("\n")) {
+    const colon = line.indexOf(":");
+    const key = line.slice(0, colon);
+    if (colon >= 0 && !fields.has(key))
+      fields.set(key, line.slice(colon + 1).trim());
+  }
+  const release = RELEASE_TAG.exec(fields.get("describe-name") ?? "");
+  if (release) return release[1];
+  const node = fields.get("node") ?? "";
+  return COMMIT_HASH.test(node)
+    ? `0.0.0-dev+${node.slice(0, 12)}`
+    : "0.0.0-dev";
 }
 
 export const CLIENT_VERSION = packageVersion();

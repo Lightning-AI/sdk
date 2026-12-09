@@ -28,6 +28,7 @@ from lightning_sdk._api.runtime import (
     Context,
     Transport,
     paginate,
+    project_column,
 )
 from lightning_sdk._api.secret_service import SecretServiceClient
 from lightning_sdk.enums import SecretType
@@ -79,7 +80,9 @@ def _type_from_wire(raw: str) -> SecretType:
 
 
 class Secret:
-    """A Secret.
+    # A Secret is a named value, such as an API token, kept in a teamspace or your account and
+    # given to its Studios and jobs as an environment variable.
+    """A Secret is a named value, such as an API token, kept in a teamspace or your account and given to its Studios and jobs as an environment variable.
 
     A Secret holds a local snapshot of remote state. Properties documented
     as live refresh automatically; other attributes use the snapshot until ``refresh()``.
@@ -260,28 +263,60 @@ class Secret:
         return value  # type: ignore[return-value]
 
     def dict(self) -> builtins.dict[str, Any]:
-        """A curated summary of this Secret.
+        """This Secret's public data, read from its local snapshot without a request.
 
-        The declared summary rather than every field, so the output stays readable and
-        stable; individual members are still available directly.
+        Every public member: each field that is neither hidden nor sensitive, each
+        projection that isn't deprecated, each mapped and computed member and each
+        predicate, in the order the CLI's --help lists them, keyed by its name and None
+        when it has no value. Values are what JSON holds and what
+        ``lightning ... -o json`` prints: enums and mapped
+        members as their strings, times as the RFC 3339 text the API sent, and a
+        reference as its id, or ``{"id": ..., "type": ...}`` when its kind varies.
+        The members themselves stay available as properties.
         """
         return {
-            "id": self.id,
-            "name": self.name,
-            "type": self.type,
-            "created_at": self.created_at,
-            "updated_at": self.updated_at,
+            "id": project_column(self._data, {"path": "id"}),
+            "name": project_column(self._data, {"path": "name"}),
+            "created_at": project_column(self._data, {"path": "created_at"}),
+            "updated_at": project_column(self._data, {"path": "updated_at"}),
+            "type": project_column(
+                self._data,
+                {
+                    "path": "type",
+                    "map": {
+                        "SECRET_TYPE_ACCESS_CREDENTIALS": "access_credentials",
+                        "SECRET_TYPE_DOCKER_REGISTRY": "docker_registry",
+                        "SECRET_TYPE_GCP_CREDENTIALS": "gcp_credentials",
+                        "SECRET_TYPE_HF_TOKEN": "hf_token",
+                        "SECRET_TYPE_R2_CREDENTIALS": "r2_credentials",
+                        "SECRET_TYPE_SNOWFLAKE_CREDENTIALS": "snowflake_credentials",
+                        "SECRET_TYPE_SSH_PRIVATE_KEY": "ssh_private_key",
+                        "SECRET_TYPE_UNSPECIFIED": "generic",
+                        "access_credentials": "access_credentials",
+                        "docker_registry": "docker_registry",
+                        "gcp_credentials": "gcp_credentials",
+                        "generic": "generic",
+                        "hf_token": "hf_token",
+                        "r2_credentials": "r2_credentials",
+                        "snowflake_credentials": "snowflake_credentials",
+                        "ssh_private_key": "ssh_private_key",
+                    },
+                },
+            ),
+            "cluster_id": project_column(self._data, {"path": "cluster_id"}),
+            "org_id": project_column(self._data, {"path": "org_id"}),
+            "platform_managed": project_column(
+                self._data, {"path": "platform_managed"}
+            ),
+            "project_id": project_column(self._data, {"path": "project_id"}),
+            "user_id": project_column(self._data, {"path": "user_id"}),
         }
 
     def json(self, *, indent: int | None = 2) -> str:
-        """The summary as JSON.
-
-        Sorted keys and a default string coercion, so output is deterministic and never
-        raises on a value json cannot serialize.
-        """
+        """The public data from dict() as JSON, in its order: the table's columns first, then the rest by name."""
         import json as _json
 
-        return _json.dumps(self.dict(), indent=indent, sort_keys=True, default=str)
+        return _json.dumps(self.dict(), indent=indent, default=str)
 
     def __repr__(self) -> str:
         return f"Secret(name={self._data.get('name')!r}, id={self._data.get('id')!r})"

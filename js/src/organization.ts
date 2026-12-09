@@ -30,6 +30,7 @@ import {
   cloneValue,
   configValue,
   loadConfig,
+  projectColumn,
   Transport,
   findOne,
   floatFromWire,
@@ -864,7 +865,7 @@ export interface GetOrganizationParams {
 export interface ListOrganizationParams {}
 
 /**
- * A Organization.
+ * An Organization groups the users and teamspaces that share its billing and default cloud account.
  *
  * A Organization holds a local snapshot of remote state. Getters use that snapshot;
  * methods documented as live refresh automatically.
@@ -1547,6 +1548,11 @@ export class Organization implements Owner {
     return readString(this.data, "id");
   }
 
+  /** When the organization was created. Reads the local snapshot. */
+  get createdAt(): Date | undefined {
+    return readDate(this.data, "created_at");
+  }
+
   /** Org name Reads the local snapshot. */
   get name(): string {
     return readString(this.data, "name");
@@ -1575,26 +1581,42 @@ export class Organization implements Owner {
   }
 
   /**
-   * A curated summary of this Organization.
+   * This Organization's public data, read from its local snapshot without a request.
    *
-   * The declared summary rather than every field, so output stays readable and stable;
-   * individual members remain available directly.
+   * Every public member: each field that is neither hidden nor sensitive, each
+   * projection that isn't deprecated, each mapped and computed member and each
+   * predicate, in the order the CLI's --help lists them, keyed by its snake_case
+   * name and null when it has no value. Values
+   * are what JSON holds and what `lightning ... -o json` prints: enums and mapped
+   * members as their strings, times as the RFC 3339 text the API sent, and a
+   * reference as its id, or `{id, type}` when its kind varies. The members
+   * themselves stay available as properties.
    */
   toDict(): Record<string, unknown> {
     return {
-      name: this.name,
+      created_at: projectColumn(this.data, { path: "created_at" }),
+      name: projectColumn(this.data, { path: "name" }),
+      default_cloud_account: projectColumn(this.data, {
+        path: "preferred_cluster",
+        omitEmptyString: true,
+      }),
+      id: projectColumn(this.data, { path: "id" }),
+      is_personal: projectColumn(this.data, {
+        path: "is_personal_org",
+        defaultBoolFalse: true,
+      }),
     };
   }
 
-  /** The summary as indented JSON, with sorted keys so output is deterministic. */
-  toJSON(): string {
-    const dict = this.toDict();
-    const sorted = Object.fromEntries(
-      Object.entries(dict).sort(([a], [b]) => a.localeCompare(b)),
-    );
-    return JSON.stringify(sorted, null, 2);
+  /** The public data from toDict, which is what `JSON.stringify` serializes this Organization as. */
+  toJSON(): Record<string, unknown> {
+    return this.toDict();
   }
 
+  /** The public data as JSON text, indented by `indent` spaces (2 by default), as Python's json() returns it. */
+  json(indent: number = 2): string {
+    return JSON.stringify(this.toJSON(), null, indent);
+  }
   /** Whether other is exactly a Organization with the same id and name in its local snapshot. */
   equals(other: unknown): boolean {
     if (

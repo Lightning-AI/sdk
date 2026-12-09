@@ -33,11 +33,10 @@ type studioCreation struct {
 
 // StudioCreateOptions configures Create.
 type StudioCreateOptions struct {
-	Name           *string        // The name of the Studio to create. A name is generated when omitted.
-	Teamspace      *Teamspace     // The teamspace to create the Studio in, by name or as owner/name; the configured teamspace when omitted.
-	Cloud          *CloudProvider // Cloud provider or cloud account to create the Studio on; when omitted, the configured cloud account or provider, else the current Studio's cloud account, else the teamspace's preferred one.
-	StudioType     *string        // The base Studio template to create from, by ID or name; when omitted, the current Studio's template, else the default one.
-	DisableSecrets *bool          // Create the Studio without the teamspace's and user's secrets as environment variables.
+	Name       *string        // The name of the Studio to create. A name is generated when omitted.
+	Teamspace  *Teamspace     // The teamspace to create the Studio in, by name or as owner/name; the configured teamspace when omitted.
+	Cloud      *CloudProvider // Cloud provider or cloud account to create the Studio on; when omitted, the configured cloud account or provider, else the current Studio's cloud account, else the teamspace's preferred one.
+	StudioType *string        // The base Studio template to create from, by ID or name; when omitted, the current Studio's template, else the default one.
 }
 
 // CreateStudio Create a Studio and initialize its local-source run.
@@ -50,7 +49,6 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 	var teamspace *Teamspace = o.Teamspace
 	var cloud *CloudProvider = o.Cloud
 	var studioType *string = o.StudioType
-	var disableSecrets *bool = o.DisableSecrets
 	if err := func() *runtime.Transport { tr, _ := session(); return tr }().CheckLockdown(ctx, "Studio.Create", []string{"basic-site"}, []string{"studios"}, []string{"studios"}); err != nil {
 		return nil, err
 	}
@@ -58,12 +56,15 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 	var recipeValue3Present bool
 	if !recipeValue3Present {
 		recipeReference1 := teamspace
-		if recipeReference1 != nil && recipeReference1.ID() == "" {
+		if recipeReference1 != nil && recipeReference1.ID() == "" && recipeReference1.Name() != "" {
 			resolved, err := GetTeamspace(ctx, recipeReference1.Name())
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("teamspace: %w", err)
 			}
 			recipeReference1 = resolved
+		}
+		if recipeReference1 != nil && recipeReference1.ID() == "" {
+			return nil, &Error{Class: "InvalidArgumentError", Message: fmt.Sprintf("teamspace: Teamspace %q has no ID; pass one from GetTeamspace", recipeReference1.Name())}
 		}
 		if teamspace != nil {
 			recipeValue3 = recipeReference1.ID()
@@ -83,8 +84,6 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 	if err != nil {
 		return nil, err
 	}
-	recipeEnvironment4, recipeEnvironment4Present := os.LookupEnv("LIGHTNING_CLOUD_SPACE_ID")
-	_ = recipeEnvironment4Present
 	var current *Studio
 	_, recipeEnvironment5Present := os.LookupEnv("LIGHTNING_CLOUD_SPACE_ID")
 	recipeEnvironment6, recipeEnvironment6Present := os.LookupEnv("LIGHTNING_CLOUD_PROJECT_ID")
@@ -92,25 +91,25 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 	recipeStepField7, _ := recipeStepField7Raw.(string)
 	if recipeEnvironment5Present && recipeEnvironment6Present && recipeEnvironment6 == recipeStepField7 {
 		var err error
+		recipeEnvironment4, recipeEnvironment4Present := os.LookupEnv("LIGHTNING_CLOUD_SPACE_ID")
+		_ = recipeEnvironment4Present
 		current, err = GetStudio(ctx, "", StudioOptions{ID: recipeEnvironment4, Teamspace: resolvedTeamspace})
 		if err != nil {
 			return nil, err
 		}
 	}
-	recipeStepField8Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_id"})
-	recipeStepField8, _ := recipeStepField8Raw.(string)
 	var organization *Organization
 	recipeStepField9Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_type"})
 	recipeStepField9, _ := recipeStepField9Raw.(string)
 	if recipeStepField9 == string("organization") {
 		var err error
+		recipeStepField8Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_id"})
+		recipeStepField8, _ := recipeStepField8Raw.(string)
 		organization, err = GetOrganization(ctx, "", OrganizationOptions{ID: recipeStepField8})
 		if err != nil {
 			return nil, err
 		}
 	}
-	recipeStepField10Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
-	recipeStepField10, _ := recipeStepField10Raw.(string)
 	var awsAccount map[string]any
 	var recipeValue15 string
 	var recipeValue15Present bool
@@ -148,6 +147,8 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 		}
 	}
 	if recipeValue15Present && strings.ReplaceAll(strings.ToLower(recipeValue15), " ", "-") == string("aws") {
+		recipeStepField10Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
+		recipeStepField10, _ := recipeStepField10Raw.(string)
 		awsAccountResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewClusterServiceClient(tr)
@@ -185,8 +186,6 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 			awsAccount = awsAccountCandidate1
 		}
 	}
-	recipeStepField16Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
-	recipeStepField16, _ := recipeStepField16Raw.(string)
 	var gcpAccount map[string]any
 	var recipeValue21 string
 	var recipeValue21Present bool
@@ -224,6 +223,8 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 		}
 	}
 	if recipeValue21Present && strings.ReplaceAll(strings.ToLower(recipeValue21), " ", "-") == string("gcp") {
+		recipeStepField16Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
+		recipeStepField16, _ := recipeStepField16Raw.(string)
 		gcpAccountResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewClusterServiceClient(tr)
@@ -261,8 +262,6 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 			gcpAccount = gcpAccountCandidate1
 		}
 	}
-	recipeStepField22Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
-	recipeStepField22, _ := recipeStepField22Raw.(string)
 	var lambdaLabsAccount map[string]any
 	var recipeValue27 string
 	var recipeValue27Present bool
@@ -300,6 +299,8 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 		}
 	}
 	if recipeValue27Present && strings.ReplaceAll(strings.ToLower(recipeValue27), " ", "-") == string("lambda_labs") {
+		recipeStepField22Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
+		recipeStepField22, _ := recipeStepField22Raw.(string)
 		lambdaLabsAccountResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewClusterServiceClient(tr)
@@ -337,8 +338,6 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 			lambdaLabsAccount = lambdaLabsAccountCandidate1
 		}
 	}
-	recipeStepField28Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
-	recipeStepField28, _ := recipeStepField28Raw.(string)
 	var nebiusAccount map[string]any
 	var recipeValue33 string
 	var recipeValue33Present bool
@@ -376,6 +375,8 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 		}
 	}
 	if recipeValue33Present && strings.ReplaceAll(strings.ToLower(recipeValue33), " ", "-") == string("nebius") {
+		recipeStepField28Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
+		recipeStepField28, _ := recipeStepField28Raw.(string)
 		nebiusAccountResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewClusterServiceClient(tr)
@@ -413,8 +414,6 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 			nebiusAccount = nebiusAccountCandidate1
 		}
 	}
-	recipeStepField34Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
-	recipeStepField34, _ := recipeStepField34Raw.(string)
 	var lightningAccount map[string]any
 	var recipeValue39 string
 	var recipeValue39Present bool
@@ -452,6 +451,8 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 		}
 	}
 	if recipeValue39Present && strings.ReplaceAll(strings.ToLower(recipeValue39), " ", "-") == string("lightning") {
+		recipeStepField34Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
+		recipeStepField34, _ := recipeStepField34Raw.(string)
 		lightningAccountResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewClusterServiceClient(tr)
@@ -489,15 +490,15 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 			lightningAccount = lightningAccountCandidate1
 		}
 	}
-	var recipeStepData40 map[string]any
-	if organization != nil {
-		recipeStepData40 = organization.data
-	}
-	recipeStepField41Raw := runtime.AtPath(recipeStepData40, []string{"id"})
-	recipeStepField41, recipeStepField41Present := recipeStepField41Raw.(string)
-	recipeStepField41Present = recipeStepField41Present && recipeStepField41 != ""
 	var managedExplicit map[string]any
 	if studioType != nil {
+		var recipeStepData40 map[string]any
+		if organization != nil {
+			recipeStepData40 = organization.data
+		}
+		recipeStepField41Raw := runtime.AtPath(recipeStepData40, []string{"id"})
+		recipeStepField41, recipeStepField41Present := recipeStepField41Raw.(string)
+		recipeStepField41Present = recipeStepField41Present && recipeStepField41 != ""
 		managedExplicitResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewCloudSpaceEnvironmentTemplateServiceClient(tr)
@@ -544,8 +545,6 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 			managedExplicit = managedExplicitCandidate2
 		}
 	}
-	recipeStepField42Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_id"})
-	recipeStepField42, _ := recipeStepField42Raw.(string)
 	var organizationExplicit map[string]any
 	recipeStepField43Raw := runtime.AtPath(managedExplicit, []string{"id"})
 	recipeStepField43, recipeStepField43Present := recipeStepField43Raw.(string)
@@ -553,6 +552,8 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 	recipeStepField44Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_type"})
 	recipeStepField44, _ := recipeStepField44Raw.(string)
 	if studioType != nil && !(recipeStepField43Present) && recipeStepField44 == string("organization") {
+		recipeStepField42Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_id"})
+		recipeStepField42, _ := recipeStepField42Raw.(string)
 		organizationExplicitResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewCloudSpaceEnvironmentTemplateServiceClient(tr)
@@ -597,13 +598,6 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 			organizationExplicit = organizationExplicitCandidate2
 		}
 	}
-	var recipeStepData45 map[string]any
-	if organization != nil {
-		recipeStepData45 = organization.data
-	}
-	recipeStepField46Raw := runtime.AtPath(recipeStepData45, []string{"id"})
-	recipeStepField46, recipeStepField46Present := recipeStepField46Raw.(string)
-	recipeStepField46Present = recipeStepField46Present && recipeStepField46 != ""
 	var managedDefault map[string]any
 	var recipeStepData47 map[string]any
 	if current != nil {
@@ -613,6 +607,13 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 	recipeStepField48, recipeStepField48Present := recipeStepField48Raw.(string)
 	recipeStepField48Present = recipeStepField48Present && recipeStepField48 != ""
 	if !(studioType != nil) && !(recipeStepField48Present) {
+		var recipeStepData45 map[string]any
+		if organization != nil {
+			recipeStepData45 = organization.data
+		}
+		recipeStepField46Raw := runtime.AtPath(recipeStepData45, []string{"id"})
+		recipeStepField46, recipeStepField46Present := recipeStepField46Raw.(string)
+		recipeStepField46Present = recipeStepField46Present && recipeStepField46 != ""
 		managedDefaultResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewCloudSpaceEnvironmentTemplateServiceClient(tr)
@@ -641,8 +642,6 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 			}
 		}
 	}
-	recipeStepField49Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_id"})
-	recipeStepField49, _ := recipeStepField49Raw.(string)
 	var organizationDefault map[string]any
 	var recipeStepData50 map[string]any
 	if current != nil {
@@ -657,6 +656,8 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 	recipeStepField53Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_type"})
 	recipeStepField53, _ := recipeStepField53Raw.(string)
 	if !(studioType != nil) && !(recipeStepField51Present) && !(recipeStepField52Present) && recipeStepField53 == string("organization") {
+		recipeStepField49Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_id"})
+		recipeStepField49, _ := recipeStepField49Raw.(string)
 		organizationDefaultResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewCloudSpaceEnvironmentTemplateServiceClient(tr)
@@ -683,11 +684,11 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 			}
 		}
 	}
-	recipeStepField54Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
-	recipeStepField54, _ := recipeStepField54Raw.(string)
 	var suggested map[string]any
 	if !(name != nil) {
 		var err error
+		recipeStepField54Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
+		recipeStepField54, _ := recipeStepField54Raw.(string)
 		suggested, err = func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewCloudSpaceServiceClient(tr)
@@ -1156,9 +1157,6 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 		runtime.SetPath(requestBody, []string{"seed_files"}, []*CloudSpaceSeedFile{&CloudSpaceSeedFile{Contents: string("print('Hello, Lightning World!')\n"), Path: string("main.py")}})
 		if recipeValue111Present {
 			runtime.SetPath(requestBody, []string{"cloud_space_environment_template_id"}, recipeValue111)
-		}
-		if disableSecrets != nil {
-			runtime.SetPath(requestBody, []string{"disable_secrets"}, *disableSecrets)
 		}
 		data, err := svc.CreateCloudSpace(ctx, recipeStepField112, requestQuery, requestBody)
 		if err != nil {

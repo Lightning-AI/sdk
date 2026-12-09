@@ -21,7 +21,6 @@ package lit
 // import what only those need.
 import (
 	"context"
-	"encoding/json"
 	"iter"
 	"time"
 
@@ -33,6 +32,8 @@ import (
 //
 // It holds a local snapshot. Methods documented as live refresh automatically; other
 // accessors use the snapshot until Refresh is called.
+// A Deployment serves a container behind an endpoint, on replicas that scale
+// between a minimum and a maximum.
 type Deployment struct {
 	svc  *api.JobsServiceClient
 	ctxv *runtime.Context
@@ -559,29 +560,64 @@ func (r *Deployment) Update(ctx context.Context, options ...DeploymentUpdateOpti
 	return (&deploymentMutations{resource: r}).Update(ctx, options...)
 }
 
-// Dict returns a curated summary of this Deployment.
+// Dict returns this Deployment's public data, read from its local snapshot
+// without a request.
 //
-// The declared summary rather than every field, so output stays readable and stable;
-// individual members remain available directly.
+// It has every public member: each field that is neither hidden nor sensitive,
+// each projection that isn't deprecated, each mapped and computed member and each
+// predicate, keyed by its snake_case name and nil when it has no value. Values are
+// what JSON holds and what `lightning ... -o json` prints: enums and mapped
+// members as their strings, times as the RFC 3339 text the API sent, and a
+// reference as its id, or {"id": ..., "type": ...} when its kind varies. The
+// members themselves stay available as methods.
 func (r *Deployment) Dict() map[string]any {
 	if r == nil {
 		return nil
 	}
 	return map[string]any{
-		"id":            r.ID(),
-		"name":          r.Name(),
-		"current_state": r.CurrentState(),
-		"replicas":      r.Replicas(),
+		"id":                  runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "id"}),
+		"created_at":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "created_at"}),
+		"name":                runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "name"}),
+		"current_state":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "current_state"}),
+		"replicas":            runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "replicas"}),
+		"image":               runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.image", OmitEmptyString: true}),
+		"min_replicas":        runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "autoscaling.min_replicas"}),
+		"max_replicas":        runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "autoscaling.max_replicas"}),
+		"auth":                runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "endpoint.auth"}),
+		"autoscale":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "autoscaling"}),
+		"autoscaling":         runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "autoscaling"}),
+		"byom_spec":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "byom_spec"}),
+		"cloud_account":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.cluster_id", OmitEmptyString: true}),
+		"cloudspace_id":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "cloudspace_id"}),
+		"command":             runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.command", OmitEmptyString: true}),
+		"deleting_replicas":   runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "status.deleting_replicas"}),
+		"desired_state":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "desired_state"}),
+		"endpoint":            runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "endpoint"}),
+		"entrypoint":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.entrypoint", OmitEmptyString: true}),
+		"env":                 runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.env"}),
+		"failing_replicas":    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "status.failing_replicas"}),
+		"health_check":        runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.readiness_probe"}),
+		"include_credentials": runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.include_credentials", DefaultBoolFalse: true}),
+		"pending_replicas":    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "status.pending_replicas"}),
+		"project_id":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "project_id"}),
+		"quantity":            runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.quantity"}),
+		"release_id":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "release_id"}),
+		"release_strategy":    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "strategy"}),
+		"running_replicas":    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "status.ready_replicas"}),
+		"spec":                runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec"}),
+		"status":              runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "status"}),
+		"strategy":            runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "strategy"}),
+		"teamspace":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "project_id"}),
+		"total_cost":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "total_cost"}),
+		"updated_at":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "updated_at"}),
+		"user_id":             runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "user_id"}),
 	}
 }
 
-// JSON returns the summary as indented JSON.
+// JSON returns the public data from Dict as indented JSON, in its order: the
+// table's columns first, then the rest by name, as the CLI's -o json prints it.
 func (r *Deployment) JSON() (string, error) {
-	data, err := json.MarshalIndent(r.Dict(), "", "  ")
-	if err != nil {
-		return "", err
-	}
-	return string(data), nil
+	return runtime.PublicJSON([]string{"id", "created_at", "name", "current_state", "replicas", "image", "min_replicas", "max_replicas", "auth", "autoscale", "autoscaling", "byom_spec", "cloud_account", "cloudspace_id", "command", "deleting_replicas", "desired_state", "endpoint", "entrypoint", "env", "failing_replicas", "health_check", "include_credentials", "pending_replicas", "project_id", "quantity", "release_id", "release_strategy", "running_replicas", "spec", "status", "strategy", "teamspace", "total_cost", "updated_at", "user_id"}, r.Dict())
 }
 
 // GetDeployment resolves an existing Deployment by name.

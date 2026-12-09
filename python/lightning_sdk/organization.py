@@ -34,6 +34,7 @@ from lightning_sdk._api.runtime import (
     config_value,
     get_path,
     paginate,
+    project_column,
     set_path,
 )
 from lightning_sdk.enums import BillingActivityGroupBy, PivotDirection
@@ -630,7 +631,9 @@ class MonthlySummary:
 
 
 class Organization(Owner):
-    """A Organization.
+    # An Organization groups the users and teamspaces that share its billing and default cloud
+    # account.
+    """An Organization groups the users and teamspaces that share its billing and default cloud account.
 
     A Organization holds a local snapshot of remote state. Properties documented
     as live refresh automatically; other attributes use the snapshot until ``refresh()``.
@@ -696,6 +699,17 @@ class Organization(Owner):
         return value  # type: ignore[return-value]
 
     @property
+    def created_at(self) -> datetime | None:
+        """When the organization was created.
+
+        Reads the local snapshot; never makes a request.
+        """
+        value = self._data.get("created_at")
+        if value is None:
+            return None
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+
+    @property
     def name(self) -> str:
         """Org name
 
@@ -723,24 +737,34 @@ class Organization(Owner):
         return value  # type: ignore[return-value]
 
     def dict(self) -> builtins.dict[str, Any]:
-        """A curated summary of this Organization.
+        """This Organization's public data, read from its local snapshot without a request.
 
-        The declared summary rather than every field, so the output stays readable and
-        stable; individual members are still available directly.
+        Every public member: each field that is neither hidden nor sensitive, each
+        projection that isn't deprecated, each mapped and computed member and each
+        predicate, in the order the CLI's --help lists them, keyed by its name and None
+        when it has no value. Values are what JSON holds and what
+        ``lightning ... -o json`` prints: enums and mapped
+        members as their strings, times as the RFC 3339 text the API sent, and a
+        reference as its id, or ``{"id": ..., "type": ...}`` when its kind varies.
+        The members themselves stay available as properties.
         """
         return {
-            "name": self.name,
+            "created_at": project_column(self._data, {"path": "created_at"}),
+            "name": project_column(self._data, {"path": "name"}),
+            "default_cloud_account": project_column(
+                self._data, {"path": "preferred_cluster", "omit_empty_string": True}
+            ),
+            "id": project_column(self._data, {"path": "id"}),
+            "is_personal": project_column(
+                self._data, {"path": "is_personal_org", "default_bool_false": True}
+            ),
         }
 
     def json(self, *, indent: int | None = 2) -> str:
-        """The summary as JSON.
-
-        Sorted keys and a default string coercion, so output is deterministic and never
-        raises on a value json cannot serialize.
-        """
+        """The public data from dict() as JSON, in its order: the table's columns first, then the rest by name."""
         import json as _json
 
-        return _json.dumps(self.dict(), indent=indent, sort_keys=True, default=str)
+        return _json.dumps(self.dict(), indent=indent, default=str)
 
     def get_activity(
         self,

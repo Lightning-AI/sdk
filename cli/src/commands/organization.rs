@@ -25,11 +25,22 @@ use crate::runtime::output::{at_path, print_list, print_resource, Column, Output
 use crate::runtime::paging::paginate;
 use crate::runtime::transport::Transport;
 
-/// Members shown in the human table, in declaration order.
+/// Members shown in the human table and CSV, in declaration order.
 ///
-/// JSON output is not limited to these: it carries every column plus the computed
-/// members, because it is the machine contract.
-pub const SUMMARY: &[&str] = &["name"];
+/// JSON, YAML and a template are not limited to these: they carry the public data in
+/// PUBLIC, because they are the machine contract.
+/// `-o wide` shows the wide members after them, in their order.
+pub const SUMMARY: crate::runtime::output::Summary = crate::runtime::output::Summary {
+    table: &["name", "created_at"],
+    wide: &[],
+};
+
+/// The summary and wide columns a listing's --filter and --sort-by name.
+const LIST_KEYS: &[&str] = &["name", "created-at"];
+
+fn parse_list_filter(raw: &str) -> std::result::Result<crate::runtime::listing::Filter, String> {
+    crate::runtime::listing::parse_filter(raw, LIST_KEYS)
+}
 
 /// Every column, in declaration order.
 ///
@@ -40,6 +51,27 @@ pub const COLUMNS: &[Column] = &[
     Column {
         key: "id",
         path: "id",
+        reference_discriminator: "",
+        absent_when_path: "",
+        absent_when_value: false,
+        absent_when_missing_path: "",
+        omit_numeric_zero: false,
+        omit_empty_string: false,
+        default_bool_false: false,
+        zero_default: "",
+        invert_bool: false,
+        slug: false,
+        map_entries_key_field: "",
+        map_entries_value_field: "",
+        item_field: "",
+        map: &[],
+        nested_maps: &[],
+        default: "",
+        absent: "",
+    },
+    Column {
+        key: "created_at",
+        path: "created_at",
         reference_discriminator: "",
         absent_when_path: "",
         absent_when_value: false,
@@ -123,6 +155,44 @@ pub const COLUMNS: &[Column] = &[
     },
 ];
 
+/// The public data JSON, YAML and a template carry, in order: the same members
+/// every SDK's dict() returns. Hidden, sensitive and deprecated members, and
+/// members that need a request, are not in it.
+pub const PUBLIC: &[crate::runtime::output::Public] = &[
+    crate::runtime::output::Public {
+        key: "created_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "name",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "default_cloud_account",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "is_personal",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+];
+
+/// How this resource prints, and how JSON and YAML key it.
+pub const SURFACE: crate::runtime::output::Surface = crate::runtime::output::Surface {
+    columns: COLUMNS,
+    summary: SUMMARY,
+    public: PUBLIC,
+    key: crate::runtime::output::Key {
+        name: "name",
+        id: "id",
+        scope: "",
+    },
+};
+
 #[derive(Args, Debug)]
 pub struct OrganizationArgs {
     #[command(subcommand)]
@@ -132,15 +202,20 @@ pub struct OrganizationArgs {
 #[derive(Subcommand, Debug)]
 pub enum OrganizationCommand {
     /// Create a Teamspace owned by this organization
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "avatar_version", "default_cloud_account", "id", "owner", "start_studios_on_interruptible"], &[], &[], &[]))]
     CreateTeamspace(CreateTeamspaceOrganizationArgs),
     /// Show an organization
     #[command(hide = true)]
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "default_cloud_account", "id", "is_personal"], &[], &[], &[]))]
     FromId(FromIdOrganizationArgs),
     /// Show an organization
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "default_cloud_account", "id", "is_personal"], &[], &[], &[]))]
     Get(GetOrganizationArgs),
     /// List organizations
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "default_cloud_account", "id", "is_personal"], &[], &["name", "created-at"], &["name", "created-at"]))]
     List(ListOrganizationArgs),
     /// Teamspaces owned by this organization
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "avatar_version", "default_cloud_account", "id", "owner", "start_studios_on_interruptible"], &[], &[], &[]))]
     Teamspaces(OrganizationTeamspacesArgs),
     /// Get billing activity for this organization or its teamspaces
     GetActivity(crate::commands::organization_billing::OrganizationBillingGetActivityArgs),
@@ -178,7 +253,14 @@ pub struct GetOrganizationArgs {
 }
 
 #[derive(Args, Debug)]
-pub struct ListOrganizationArgs {}
+pub struct ListOrganizationArgs {
+    /// Only list organizations whose KEY matches PATTERN, a case-insensitive glob. Can be a comma-separated list or passed multiple times, and every filter has to match. KEY is one of: name, created-at.
+    #[arg(long = "filter", value_name = "KEY=PATTERN", value_parser = parse_list_filter)]
+    pub filter: Vec<crate::runtime::listing::Filter>,
+    /// The column to sort the organizations by: name unless given.
+    #[arg(long = "sort-by", alias = "sort_by", value_name = "COLUMN", ignore_case = true, value_parser = ["name", "created-at"])]
+    pub sort_by: Option<String>,
+}
 
 #[derive(Args, Debug)]
 pub struct OrganizationTeamspacesArgs {
@@ -217,13 +299,7 @@ pub async fn run(args: OrganizationArgs, format: OutputFormat) -> Result<()> {
             let updated = op_svc
                 .create_project(&query, Some(serde_json::Value::Object(body)))
                 .await?;
-            print_resource(
-                format,
-                crate::commands::teamspace::COLUMNS,
-                crate::commands::teamspace::SUMMARY,
-                &[],
-                &updated,
-            );
+            print_resource(format, &crate::commands::teamspace::SURFACE, &[], &updated);
             Ok(())
         }
         OrganizationCommand::FromId(a) => {
@@ -235,7 +311,7 @@ pub async fn run(args: OrganizationArgs, format: OutputFormat) -> Result<()> {
                 crate::api::organizations_service::OrganizationsServiceClient::new(&tr);
             let reply = direct_svc.get_organization(handle, &[]).await?;
             let found = reply;
-            print_resource(format, COLUMNS, SUMMARY, &[], &found);
+            print_resource(format, &SURFACE, &[], &found);
             Ok(())
         }
         OrganizationCommand::Get(a) => {
@@ -265,7 +341,7 @@ pub async fn run(args: OrganizationArgs, format: OutputFormat) -> Result<()> {
                     resolve(&tr, &svc, &parent, &name).await?
                 }
             };
-            print_resource(format, COLUMNS, SUMMARY, &[], &found);
+            print_resource(format, &SURFACE, &[], &found);
             Ok(())
         }
         OrganizationCommand::List(a) => {
@@ -292,13 +368,16 @@ pub async fn run(args: OrganizationArgs, format: OutputFormat) -> Result<()> {
                 },
             )
             .await?;
-            print_list(
-                format,
+            let derived: Vec<Vec<(&'static str, String)>> =
+                items.iter().map(|_| Vec::new()).collect();
+            let (derived, items) = crate::runtime::listing::select(
                 COLUMNS,
-                SUMMARY,
-                &items.iter().map(|_| Vec::new()).collect::<Vec<_>>(),
-                &items,
+                derived,
+                items,
+                &a.filter,
+                Some(a.sort_by.as_deref().unwrap_or("name")),
             );
+            print_list(format, &SURFACE, &derived, &items);
             Ok(())
         }
         OrganizationCommand::Teamspaces(a) => {
@@ -390,8 +469,7 @@ pub async fn run(args: OrganizationArgs, format: OutputFormat) -> Result<()> {
             }
             print_list(
                 format,
-                crate::commands::teamspace::COLUMNS,
-                crate::commands::teamspace::SUMMARY,
+                &crate::commands::teamspace::SURFACE,
                 &items
                     .iter()
                     // Computed members belong to the target's module; not reached across

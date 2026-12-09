@@ -245,6 +245,71 @@ _list_project_cluster_bindings_json_fields: dict[
     ],
 }
 
+_list_project_memberships_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
+    "external.v1.ListProjectMembershipsResponse": [
+        ("memberships", "memberships", "external.v1.ProjectMembership", False),
+        ("total_count", "totalCount", "", False),
+    ],
+    "external.v1.ProjectMembership": [
+        ("user_id", "userId", "", False),
+        ("project_id", "projectId", "", False),
+        ("created_at", "createdAt", "", False),
+        ("updated_at", "updatedAt", "", False),
+        ("name", "name", "", False),
+        ("description", "description", "", False),
+        ("datastore_count", "datastoreCount", "", False),
+        ("membership_count", "membershipCount", "", False),
+        ("balance", "balance", "", False),
+        ("roles", "roles", "external.v1.Role", False),
+        ("quotas", "quotas", "external.v1.Quotas", False),
+        ("owner_type", "ownerType", "", False),
+        ("owner_id", "ownerId", "", False),
+        ("display_name", "displayName", "", False),
+        ("job_count", "jobCount", "", False),
+        ("free_credits_enabled", "freeCreditsEnabled", "", False),
+        ("inactive", "inactive", "", False),
+        ("creator_id", "creatorId", "", False),
+        ("is_default", "isDefault", "", False),
+        ("first_name", "firstName", "", False),
+        ("last_name", "lastName", "", False),
+        ("organization", "organization", "", False),
+        ("job_title", "jobTitle", "", False),
+        ("username", "username", "", False),
+        ("email", "email", "", False),
+        ("avatar_url", "avatarUrl", "", False),
+        ("next_free_credits_grant", "nextFreeCreditsGrant", "", False),
+        ("current_storage_bytes", "currentStorageBytes", "", False),
+        ("free_storage_bytes", "freeStorageBytes", "", False),
+        ("budgeting_enabled", "budgetingEnabled", "", False),
+        ("project_avatar_version", "projectAvatarVersion", "", False),
+    ],
+    "external.v1.Quotas": [
+        ("max_lightning_app_releases", "maxLightningAppReleases", "", False),
+        ("free_storage_bytes", "freeStorageBytes", "", False),
+    ],
+    "external.v1.Role": [
+        ("id", "id", "", False),
+        ("created_at", "createdAt", "", False),
+        ("updated_at", "updatedAt", "", False),
+        ("name", "name", "", False),
+        ("project_id", "projectId", "", False),
+        ("description", "description", "", False),
+        ("rules", "rules", "external.v1.Rule", False),
+    ],
+    "external.v1.Rule": [
+        ("resources", "resources", "", False),
+        ("actions", "actions", "", False),
+        ("effect", "effect", "", False),
+        ("condition", "condition", "external.v1.RuleCondition", False),
+    ],
+    "external.v1.RuleCondition": [
+        ("project_id", "projectId", "", False),
+        ("cloudspace_id", "cloudspaceId", "", False),
+        ("resource_owner", "resourceOwner", "", False),
+        ("resource_id", "resourceId", "", False),
+    ],
+}
+
 _ResponseT = TypeVar("_ResponseT", covariant=True)
 
 
@@ -323,5 +388,27 @@ class ProjectsServiceClient(Generic[_ResponseT]):
             data,
             "external.v1.ListProjectClusterBindingsResponse",
             _list_project_cluster_bindings_json_fields,
+        )
+        return data
+
+    def list_project_memberships(
+        self,
+        *,
+        project_id: str,
+        query: dict[str, Any] | None = None,
+    ) -> _ResponseT:
+        """Membership management"""
+        path = (
+            f"/v1/projects/{urllib.parse.quote(str(project_id), safe='')}/memberships"
+        )
+        data: _ResponseT = self._transport.request(
+            "GET",
+            path,
+            query=query,
+        )
+        data = decode_json_fields(
+            data,
+            "external.v1.ListProjectMembershipsResponse",
+            _list_project_memberships_json_fields,
         )
         return data

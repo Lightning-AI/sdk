@@ -648,6 +648,156 @@ const listProjectClusterBindingsJSONFields: Record<
   ],
 };
 
+const listProjectMembershipsJSONFields: Record<string, readonly JSONField[]> = {
+  "external.v1.ListProjectMembershipsResponse": [
+    {
+      name: "memberships",
+      jsonName: "memberships",
+      message: "external.v1.ProjectMembership",
+      map: false,
+    },
+    { name: "total_count", jsonName: "totalCount", message: "", map: false },
+  ],
+  "external.v1.ProjectMembership": [
+    { name: "user_id", jsonName: "userId", message: "", map: false },
+    { name: "project_id", jsonName: "projectId", message: "", map: false },
+    { name: "created_at", jsonName: "createdAt", message: "", map: false },
+    { name: "updated_at", jsonName: "updatedAt", message: "", map: false },
+    { name: "name", jsonName: "name", message: "", map: false },
+    { name: "description", jsonName: "description", message: "", map: false },
+    {
+      name: "datastore_count",
+      jsonName: "datastoreCount",
+      message: "",
+      map: false,
+    },
+    {
+      name: "membership_count",
+      jsonName: "membershipCount",
+      message: "",
+      map: false,
+    },
+    { name: "balance", jsonName: "balance", message: "", map: false },
+    {
+      name: "roles",
+      jsonName: "roles",
+      message: "external.v1.Role",
+      map: false,
+    },
+    {
+      name: "quotas",
+      jsonName: "quotas",
+      message: "external.v1.Quotas",
+      map: false,
+    },
+    { name: "owner_type", jsonName: "ownerType", message: "", map: false },
+    { name: "owner_id", jsonName: "ownerId", message: "", map: false },
+    { name: "display_name", jsonName: "displayName", message: "", map: false },
+    { name: "job_count", jsonName: "jobCount", message: "", map: false },
+    {
+      name: "free_credits_enabled",
+      jsonName: "freeCreditsEnabled",
+      message: "",
+      map: false,
+    },
+    { name: "inactive", jsonName: "inactive", message: "", map: false },
+    { name: "creator_id", jsonName: "creatorId", message: "", map: false },
+    { name: "is_default", jsonName: "isDefault", message: "", map: false },
+    { name: "first_name", jsonName: "firstName", message: "", map: false },
+    { name: "last_name", jsonName: "lastName", message: "", map: false },
+    { name: "organization", jsonName: "organization", message: "", map: false },
+    { name: "job_title", jsonName: "jobTitle", message: "", map: false },
+    { name: "username", jsonName: "username", message: "", map: false },
+    { name: "email", jsonName: "email", message: "", map: false },
+    { name: "avatar_url", jsonName: "avatarUrl", message: "", map: false },
+    {
+      name: "next_free_credits_grant",
+      jsonName: "nextFreeCreditsGrant",
+      message: "",
+      map: false,
+    },
+    {
+      name: "current_storage_bytes",
+      jsonName: "currentStorageBytes",
+      message: "",
+      map: false,
+    },
+    {
+      name: "free_storage_bytes",
+      jsonName: "freeStorageBytes",
+      message: "",
+      map: false,
+    },
+    {
+      name: "budgeting_enabled",
+      jsonName: "budgetingEnabled",
+      message: "",
+      map: false,
+    },
+    {
+      name: "project_avatar_version",
+      jsonName: "projectAvatarVersion",
+      message: "",
+      map: false,
+    },
+  ],
+  "external.v1.Quotas": [
+    {
+      name: "max_lightning_app_releases",
+      jsonName: "maxLightningAppReleases",
+      message: "",
+      map: false,
+    },
+    {
+      name: "free_storage_bytes",
+      jsonName: "freeStorageBytes",
+      message: "",
+      map: false,
+    },
+  ],
+  "external.v1.Role": [
+    { name: "id", jsonName: "id", message: "", map: false },
+    { name: "created_at", jsonName: "createdAt", message: "", map: false },
+    { name: "updated_at", jsonName: "updatedAt", message: "", map: false },
+    { name: "name", jsonName: "name", message: "", map: false },
+    { name: "project_id", jsonName: "projectId", message: "", map: false },
+    { name: "description", jsonName: "description", message: "", map: false },
+    {
+      name: "rules",
+      jsonName: "rules",
+      message: "external.v1.Rule",
+      map: false,
+    },
+  ],
+  "external.v1.Rule": [
+    { name: "resources", jsonName: "resources", message: "", map: false },
+    { name: "actions", jsonName: "actions", message: "", map: false },
+    { name: "effect", jsonName: "effect", message: "", map: false },
+    {
+      name: "condition",
+      jsonName: "condition",
+      message: "external.v1.RuleCondition",
+      map: false,
+    },
+  ],
+  "external.v1.RuleCondition": [
+    { name: "project_id", jsonName: "projectId", message: "", map: false },
+    {
+      name: "cloudspace_id",
+      jsonName: "cloudspaceId",
+      message: "",
+      map: false,
+    },
+    {
+      name: "resource_owner",
+      jsonName: "resourceOwner",
+      message: "",
+      map: false,
+    },
+    { name: "resource_id", jsonName: "resourceId", message: "", map: false },
+  ],
+};
+
 export class ProjectsServiceClient {
   // Readable, not private: a resource that lists a *different* resource has to build that
   // resource's client, and it must share this connection rather than open a second one.
@@ -713,6 +863,24 @@ export class ProjectsServiceClient {
       data,
       "external.v1.ListProjectClusterBindingsResponse",
       listProjectClusterBindingsJSONFields,
+    );
+    return data;
+  }
+
+  /** Membership management */
+  async listProjectMemberships(
+    projectId: string,
+    query?: Record<string, string | undefined>,
+  ): Promise<Record<string, unknown>> {
+    let data = await this.transport.request(
+      "GET",
+      `/v1/projects/${encodeURIComponent(projectId)}/memberships`,
+      query,
+    );
+    data = decodeJSONFields(
+      data,
+      "external.v1.ListProjectMembershipsResponse",
+      listProjectMembershipsJSONFields,
     );
     return data;
   }

@@ -138,6 +138,16 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
   ["POST", new RegExp("^(?:/v1/projects)$"), ["teamspace-create"]],
   ["GET", new RegExp("^(?:/v1/projects/[^/]+)$"), ["basic-site"]],
   [
+    "DELETE",
+    new RegExp("^(?:/v1/projects/[^/]+/artifacts/blobs/?)$"),
+    ["rw-filesystem"],
+  ],
+  [
+    "GET",
+    new RegExp("^(?:/v1/projects/[^/]+/artifacts/blobs/?)$"),
+    ["ro-filesystem"],
+  ],
+  [
     "POST",
     new RegExp("^(?:/v1/projects/[^/]+/artifacts/blobs)$"),
     ["rw-filesystem"],
@@ -156,6 +166,16 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/artifacts/blobs/.+)$"),
     ["ro-filesystem"],
+  ],
+  [
+    "DELETE",
+    new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs/?)$"),
+    [],
+  ],
+  [
+    "GET",
+    new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs/?)$"),
+    ["studio-notebook-persistence"],
   ],
   [
     "POST",
@@ -181,6 +201,16 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
   ],
   [
     "DELETE",
+    new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/?)$"),
+    [],
+  ],
+  [
+    "GET",
+    new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/?)$"),
+    ["studio-notebook-persistence"],
+  ],
+  [
+    "DELETE",
     new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/.+)$"),
     [],
   ],
@@ -188,6 +218,16 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/.+)$"),
     ["studio-notebook-persistence"],
+  ],
+  [
+    "DELETE",
+    new RegExp("^(?:/v1/projects/[^/]+/artifacts/trees/?)$"),
+    ["rw-filesystem"],
+  ],
+  [
+    "GET",
+    new RegExp("^(?:/v1/projects/[^/]+/artifacts/trees/?)$"),
+    ["ro-filesystem"],
   ],
   [
     "DELETE",
@@ -318,6 +358,7 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
     ["job-lifecycle", "job-metrics"],
   ],
   ["PUT", new RegExp("^(?:/v1/projects/[^/]+/jobs/[^/]+)$"), ["job-lifecycle"]],
+  ["GET", new RegExp("^(?:/v1/projects/[^/]+/memberships)$"), ["basic-site"]],
   [
     "GET",
     new RegExp("^(?:/v1/projects/[^/]+/multi-machine-jobs)$"),

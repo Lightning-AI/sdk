@@ -920,7 +920,6 @@ const getUserJSONFields: Record<string, readonly JSONField[]> = {
     { name: "f_376", jsonName: "f376", message: "", map: false },
     { name: "f_378", jsonName: "f378", message: "", map: false },
     { name: "f_380", jsonName: "f380", message: "", map: false },
-    { name: "f_381", jsonName: "f381", message: "", map: false },
     { name: "f_382", jsonName: "f382", message: "", map: false },
     { name: "f_383", jsonName: "f383", message: "", map: false },
     { name: "f_384", jsonName: "f384", message: "", map: false },

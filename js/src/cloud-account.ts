@@ -23,6 +23,7 @@ import type { Teamspace } from "./teamspace.js";
 import { ProjectsServiceClient } from "./projects-service.js";
 import {
   loadConfig,
+  projectColumn,
   Transport,
   findOne,
   floatFromWire,
@@ -71,7 +72,7 @@ export interface ListCloudAccountParams {
 }
 
 /**
- * A CloudAccount.
+ * A cloud account is the cloud that a teamspace runs its Studios, jobs, and deployments on: Lightning's or your own.
  *
  * A CloudAccount holds a local snapshot of remote state. Getters use that snapshot;
  * methods documented as live refresh automatically.
@@ -209,29 +210,47 @@ export class CloudAccount {
   }
 
   /**
-   * A curated summary of this CloudAccount.
+   * This CloudAccount's public data, read from its local snapshot without a request.
    *
-   * The declared summary rather than every field, so output stays readable and stable;
-   * individual members remain available directly.
+   * Every public member: each field that is neither hidden nor sensitive, each
+   * projection that isn't deprecated, each mapped and computed member and each
+   * predicate, in the order the CLI's --help lists them, keyed by its snake_case
+   * name and null when it has no value. Values
+   * are what JSON holds and what `lightning ... -o json` prints: enums and mapped
+   * members as their strings, times as the RFC 3339 text the API sent, and a
+   * reference as its id, or `{id, type}` when its kind varies. The members
+   * themselves stay available as properties.
    */
   toDict(): Record<string, unknown> {
     return {
-      id: this.id,
-      name: this.name,
-      region: this.region,
-      healthy: this.healthy,
+      created_at: projectColumn(this.data, { path: "created_at" }),
+      healthy: projectColumn(this.data, {
+        path: "is_cluster_healthy",
+        defaultBoolFalse: true,
+      }),
+      id: projectColumn(this.data, { path: "cluster_id" }),
+      name: projectColumn(this.data, { path: "cluster_name" }),
+      region: projectColumn(this.data, { path: "cluster_region" }),
+      cluster_id: projectColumn(this.data, { path: "cluster_id" }),
+      cluster_name: projectColumn(this.data, { path: "cluster_name" }),
+      cluster_region: projectColumn(this.data, { path: "cluster_region" }),
+      is_cluster_healthy: projectColumn(this.data, {
+        path: "is_cluster_healthy",
+      }),
+      project_id: projectColumn(this.data, { path: "project_id" }),
+      updated_at: projectColumn(this.data, { path: "updated_at" }),
     };
   }
 
-  /** The summary as indented JSON, with sorted keys so output is deterministic. */
-  toJSON(): string {
-    const dict = this.toDict();
-    const sorted = Object.fromEntries(
-      Object.entries(dict).sort(([a], [b]) => a.localeCompare(b)),
-    );
-    return JSON.stringify(sorted, null, 2);
+  /** The public data from toDict, which is what `JSON.stringify` serializes this CloudAccount as. */
+  toJSON(): Record<string, unknown> {
+    return this.toDict();
   }
 
+  /** The public data as JSON text, indented by `indent` spaces (2 by default), as Python's json() returns it. */
+  json(indent: number = 2): string {
+    return JSON.stringify(this.toJSON(), null, indent);
+  }
   /**
    * Resolve by wire id.
    *

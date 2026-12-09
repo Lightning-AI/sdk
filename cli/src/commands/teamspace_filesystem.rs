@@ -156,7 +156,10 @@ pub async fn run(args: TeamspaceFilesystemArgs, format: OutputFormat) -> Result<
                 ),
                 OutputFormat::Yaml => crate::runtime::output::print_yaml(&entries),
                 // CSV and templates are for resources; entries print as the table does.
-                OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
+                OutputFormat::Table
+                | OutputFormat::Wide
+                | OutputFormat::Csv
+                | OutputFormat::Template(_) => {
                     for entry in entries {
                         println!(
                             "{}\t{}\t{}\t{}\t{}",

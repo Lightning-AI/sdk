@@ -19,7 +19,8 @@
 //! A table for humans; JSON, and the same data as YAML, for scripts; CSV of the
 //! table's columns; and a template of top-level fields, one line per item. The
 //! JSON form is the stable contract, so a change to table layout can never break
-//! automation.
+//! automation. JSON, YAML and a template carry a resource's public data, the same
+//! members every SDK's dict() returns, keyed by each item's name.
 
 use clap::builder::TypedValueParser;
 
@@ -29,6 +30,8 @@ use crate::runtime::colors;
 pub enum OutputFormat {
     #[default]
     Table,
+    /// The table with the resource's wide columns after the summary's.
+    Wide,
     Json,
     Yaml,
     Csv,
@@ -39,12 +42,13 @@ pub enum OutputFormat {
 
 /// The values `--output` takes, for help and completion. A template is
 /// `template=` with the template after it.
-pub const FORMAT_NAMES: &[&str] = &["table", "json", "yaml", "csv", "template="];
+pub const FORMAT_NAMES: &[&str] = &["table", "wide", "json", "yaml", "csv", "template="];
 
 impl OutputFormat {
     fn parse(text: &str) -> std::result::Result<Self, String> {
         match text {
             "table" => Ok(Self::Table),
+            "wide" => Ok(Self::Wide),
             "json" => Ok(Self::Json),
             "yaml" => Ok(Self::Yaml),
             "csv" => Ok(Self::Csv),
@@ -169,13 +173,15 @@ impl Template {
         })
     }
 
-    /// Exit with a usage error when the template names a field the resource
-    /// doesn't have, listing the ones it does.
-    fn check(&self, columns: &[Column], derived: &[(&'static str, String)]) {
-        let mut known: Vec<&str> = columns
+    /// Exit with a usage error when the template names a field that isn't in
+    /// the resource's public data, listing the ones that are. `name` is always
+    /// one: a resource without a name fills it from the item's key.
+    fn check(&self, surface: &Surface) {
+        let mut known: Vec<&str> = surface
+            .public
             .iter()
-            .map(|column| column.key)
-            .chain(derived.iter().map(|(key, _)| *key))
+            .map(|member| member.key)
+            .chain(std::iter::once("name"))
             .collect();
         if let Some(field) = self.fields().find(|field| !known.contains(field)) {
             known.sort_unstable();
@@ -189,18 +195,25 @@ impl Template {
     }
 
     /// One item's text, each field as the table prints it. A field the item
-    /// has no value for is empty.
+    /// has no value for is empty. `name` of a resource without one is its key.
     fn render(
         &self,
-        columns: &[Column],
+        surface: &Surface,
         derived: &[(&'static str, String)],
         value: &serde_json::Value,
+        key: &str,
     ) -> String {
         self.parts
             .iter()
             .map(|part| match part {
                 TemplatePart::Text(text) => text.clone(),
-                TemplatePart::Field(field) => display_cell(columns, derived, value, field),
+                TemplatePart::Field(field)
+                    if field == "name"
+                        && !surface.public.iter().any(|member| member.key == "name") =>
+                {
+                    key.to_string()
+                }
+                TemplatePart::Field(field) => display_cell(surface.columns, derived, value, field),
             })
             .collect()
     }
@@ -209,6 +222,74 @@ impl Template {
 /// Print what `-o json` prints, as YAML.
 pub(crate) fn print_yaml<T: serde::Serialize + ?Sized>(value: &T) {
     print!("{}", serde_yaml_ng::to_string(value).unwrap_or_default());
+}
+
+/// The end of a command's long help: the members its output carries, which
+/// `-o json`, `yaml` and a template name, the columns `-o wide` adds to the
+/// table, and the columns `--filter` and `--sort-by` take. The generator lists them in the table's column order,
+/// then the rest by name.
+// Unused when no command prints a resource.
+#[allow(dead_code)]
+pub fn fields_help(
+    fields: &[&str],
+    wide: &[&str],
+    filter_keys: &[&str],
+    sort_keys: &[&str],
+) -> clap::builder::StyledStr {
+    let header = *colors::clap_styles().get_header();
+    let width = help_width();
+    let mut out = format!("{header}Fields (for -o json, yaml and template):{header:#}\n  ");
+    out.push_str(&wrap_list(2, fields, width));
+    let mut keys = vec![("-o wide adds:", wide)];
+    if !filter_keys.is_empty() && filter_keys == sort_keys {
+        keys.push(("Filter and sort by:", filter_keys));
+    } else {
+        keys.extend([("Filter by:", filter_keys), ("Sort by:", sort_keys)]);
+    }
+    for (label, keys) in keys {
+        if !keys.is_empty() {
+            out.push_str(&format!("\n{header}{label}{header:#} "));
+            out.push_str(&wrap_list(label.len() + 1, keys, width));
+        }
+    }
+    out.into()
+}
+
+/// The width help wraps to: `COLUMNS` when it's set, else 100, the width clap
+/// falls back to when it can't ask the terminal.
+#[allow(dead_code)]
+fn help_width() -> usize {
+    std::env::var("COLUMNS")
+        .ok()
+        .and_then(|value| value.trim().parse::<usize>().ok())
+        .filter(|width| *width > 0)
+        .unwrap_or(100)
+}
+
+/// items joined by ", " after `used` columns of the first line, breaking
+/// before an item that would pass width onto a line indented by two.
+#[allow(dead_code)]
+fn wrap_list(used: usize, items: &[&str], width: usize) -> String {
+    let mut out = String::new();
+    let (mut column, mut fresh) = (used, true);
+    for (i, item) in items.iter().enumerate() {
+        let piece = if i + 1 < items.len() {
+            format!("{item},")
+        } else {
+            item.to_string()
+        };
+        if !fresh && column + 1 + piece.len() > width {
+            out.push_str("\n  ");
+            column = 2;
+        } else if !fresh {
+            out.push(' ');
+            column += 1;
+        }
+        out.push_str(&piece);
+        column += piece.len();
+        fresh = false;
+    }
+    out
 }
 
 /// One CSV record, quoted as RFC 4180 says: a field holding a comma, a double
@@ -261,6 +342,79 @@ pub fn value_at_path<'a>(
 ) -> Option<&'a serde_json::Value> {
     at(value, path)
 }
+
+/// How a resource prints: its columns, the table's summary of them, the public
+/// data JSON, YAML and a template carry, and how an item is keyed.
+pub struct Surface {
+    pub columns: &'static [Column],
+    pub summary: Summary,
+    pub public: &'static [Public],
+    pub key: Key,
+}
+
+/// One member of a resource's public data, in the order every SDK's dict()
+/// returns it.
+pub struct Public {
+    pub key: &'static str,
+    pub kind: PublicKind,
+}
+
+/// How a public member is read.
+#[allow(dead_code)]
+pub enum PublicKind {
+    /// The column with the member's key.
+    Column,
+    /// A computed member's text.
+    Text,
+    /// A computed member's text, null when it is empty.
+    OptionalText,
+    /// A predicate, `true` or `false`.
+    Bool,
+}
+
+/// What keys an item in JSON and YAML: the public member that presents its name,
+/// else the wire path of its id, with the wire path of its owner in front when
+/// names are unique only within one.
+pub struct Key {
+    pub name: &'static str,
+    pub id: &'static str,
+    pub scope: &'static str,
+}
+
+/// Whether the format prints the summary: the table, `-o wide` and CSV, the only
+/// formats that show request-computed members.
+#[allow(dead_code)]
+pub fn prints_summary(format: OutputFormat) -> bool {
+    matches!(
+        format,
+        OutputFormat::Table | OutputFormat::Wide | OutputFormat::Csv
+    )
+}
+
+#[allow(dead_code)]
+/// Whether printing needs a resource's request-computed members, which cost requests:
+/// the table, `-o wide` and CSV print them, and a --filter or --sort-by naming one
+/// reads them.
+/// JSON, YAML and a template carry only the public data, which never needs one.
+pub fn needs_request_members(
+    format: OutputFormat,
+    request_members: &[&str],
+    named: &[&str],
+) -> bool {
+    prints_summary(format) || names_request_member(request_members, named)
+}
+
+#[allow(dead_code)]
+/// Whether a --filter or --sort-by key in named is one of request_members.
+pub fn names_request_member(request_members: &[&str], named: &[&str]) -> bool {
+    named
+        .iter()
+        .any(|name| request_members.contains(&name.to_lowercase().replace('-', "_").as_str()))
+}
+
+/// The derived member an --all listing records each item's parent in. It
+/// qualifies the item's key and is never printed.
+pub const PARENT: &str = "\u{0}parent";
 
 /// One column of a resource's surface.
 ///
@@ -497,52 +651,210 @@ fn presented(column: &Column, value: &serde_json::Value) -> Option<serde_json::V
     }
 }
 
-/// Project a wire value onto the resource's declared surface.
+/// Project a wire value onto the resource's public data: every member, null when
+/// it has no value, exactly as the SDKs' dict() returns it.
 ///
-/// The CLI must present the same surface the SDKs do: hidden fields absent, projections
-/// lifted out of their submessage. Dumping the raw response would make `-o json` disagree
-/// with every other target about what the resource is.
+/// The CLI must present the same data the SDKs do: hidden, sensitive and deprecated
+/// members absent, projections lifted out of their submessage. Dumping the raw response
+/// would make `-o json` disagree with every other target about what the resource is.
+#[allow(dead_code)]
 pub(crate) fn project(
-    columns: &[Column],
+    surface: &Surface,
     computed: &[(&'static str, String)],
     value: &serde_json::Value,
 ) -> serde_json::Value {
-    let mut out = serde_json::Map::new();
-    for column in columns {
-        if let Some(found) = presented(column, value) {
-            out.insert(column.key.to_string(), found);
+    serde_json::Value::Object(
+        project_entries(surface, computed, value)
+            .into_iter()
+            .map(|(key, found)| (key.to_string(), found))
+            .collect(),
+    )
+}
+
+/// The public data in its order: the table's columns first, then the rest by name.
+fn project_entries(
+    surface: &Surface,
+    computed: &[(&'static str, String)],
+    value: &serde_json::Value,
+) -> Vec<(&'static str, serde_json::Value)> {
+    let mut out = Vec::with_capacity(surface.public.len());
+    for member in surface.public {
+        let text = || {
+            computed
+                .iter()
+                .find(|(key, _)| *key == member.key)
+                .map(|(_, text)| text.as_str())
+        };
+        let found = match member.kind {
+            PublicKind::Column => surface
+                .columns
+                .iter()
+                .find(|column| column.key == member.key)
+                .and_then(|column| presented(column, value)),
+            PublicKind::Text => text().map(|text| serde_json::Value::String(text.to_string())),
+            PublicKind::OptionalText => text()
+                .filter(|text| !text.is_empty())
+                .map(|text| serde_json::Value::String(text.to_string())),
+            PublicKind::Bool => text().map(|text| serde_json::Value::Bool(text == "true")),
+        };
+        out.push((member.key, found.unwrap_or(serde_json::Value::Null)));
+    }
+    out
+}
+
+/// Entries that serialize as a map in their own order: items keyed by name in the
+/// listing's order, and each item's public data in its order.
+///
+/// A serde_json map sorts its keys, which would lose both orders.
+struct Ordered<K, V>(Vec<(K, V)>);
+
+type Keyed = Ordered<String, Ordered<&'static str, serde_json::Value>>;
+
+impl<K: serde::Serialize, V: serde::Serialize> serde::Serialize for Ordered<K, V> {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        use serde::ser::SerializeMap;
+        let mut map = serializer.serialize_map(Some(self.0.len()))?;
+        for (key, value) in &self.0 {
+            map.serialize_entry(key, value)?;
+        }
+        map.end()
+    }
+}
+
+/// An item's name as its public data presents it, such as a slug, so the key is
+/// the name -o json would otherwise print.
+fn presented_name(surface: &Surface, item: &serde_json::Value) -> Option<String> {
+    match surface
+        .columns
+        .iter()
+        .find(|column| column.key == surface.key.name)
+    {
+        Some(column) => match presented(column, item) {
+            Some(serde_json::Value::String(name)) if !name.is_empty() => Some(name),
+            _ => None,
+        },
+        // A surface without columns, as in the tests, reads the member's path.
+        None => non_empty(item, surface.key.name),
+    }
+}
+
+fn non_empty(value: &serde_json::Value, path: &str) -> Option<String> {
+    if path.is_empty() {
+        return None;
+    }
+    Some(at_path(value, path)).filter(|text| !text.is_empty())
+}
+
+/// Each item's key: its name, else its id. A resource named within an owner puts the
+/// owner's id in front (`<owner>/<name>`), and an item an --all listing found puts its
+/// parent's name in front (`<parent>/<name>`). Items whose keys would still repeat are
+/// each keyed by their id instead, so no item is lost.
+fn keys(
+    surface: &Surface,
+    derived: &[Vec<(&'static str, String)>],
+    items: &[serde_json::Value],
+) -> Vec<String> {
+    let mut keys: Vec<String> = items
+        .iter()
+        .enumerate()
+        .map(|(i, item)| {
+            let mut key = match presented_name(surface, item) {
+                Some(name) => match non_empty(item, surface.key.scope) {
+                    Some(scope) => format!("{scope}/{name}"),
+                    None => name,
+                },
+                None => non_empty(item, surface.key.id).unwrap_or_default(),
+            };
+            if let Some((_, parent)) = derived
+                .get(i)
+                .and_then(|row| row.iter().find(|(member, _)| *member == PARENT))
+            {
+                key = format!("{parent}/{key}");
+            }
+            key
+        })
+        .collect();
+    let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for key in &keys {
+        *counts.entry(key.clone()).or_default() += 1;
+    }
+    for (i, key) in keys.iter_mut().enumerate() {
+        if counts[key.as_str()] > 1 || key.is_empty() {
+            *key = non_empty(&items[i], surface.key.id).unwrap_or_else(|| i.to_string());
         }
     }
-    for (key, rendered) in computed {
-        out.insert(
-            (*key).to_string(),
-            serde_json::Value::String(rendered.clone()),
-        );
-    }
-    serde_json::Value::Object(out)
+    keys
+}
+
+/// The JSON and YAML form of items: each item's public data under its key, less
+/// the name when the key carries it. An item keyed by its id keeps its name.
+fn keyed(
+    surface: &Surface,
+    derived: &[Vec<(&'static str, String)>],
+    items: &[serde_json::Value],
+) -> Keyed {
+    let empty: Vec<(&'static str, String)> = Vec::new();
+    let keys = keys(surface, derived, items);
+    Ordered(
+        items
+            .iter()
+            .enumerate()
+            .map(|(i, item)| {
+                let mut projected =
+                    project_entries(surface, derived.get(i).unwrap_or(&empty), item);
+                if let Some(name) = presented_name(surface, item) {
+                    if keys[i] == name || keys[i].ends_with(&format!("/{name}")) {
+                        projected.retain(|(key, _)| *key != surface.key.name);
+                    }
+                }
+                (keys[i].clone(), Ordered(projected))
+            })
+            .collect(),
+    )
+}
+
+/// The members a resource's table shows, and the ones `-o wide` shows after
+/// them. An empty table shows every member.
+#[derive(Clone, Copy, Debug)]
+pub struct Summary {
+    pub table: &'static [&'static str],
+    pub wide: &'static [&'static str],
 }
 
 /// Print a single resource.
 pub fn print_resource(
     format: OutputFormat,
-    columns: &[Column],
-    summary: &[&str],
+    surface: &Surface,
     computed: &[(&'static str, String)],
     value: &serde_json::Value,
 ) {
+    let (columns, summary) = (surface.columns, surface.summary);
     if quiet() {
         return;
     }
     match format {
         OutputFormat::Json => println!(
             "{}",
-            serde_json::to_string(&project(columns, computed, value)).unwrap_or_default()
+            serde_json::to_string(&keyed(
+                surface,
+                &[computed.to_vec()],
+                std::slice::from_ref(value)
+            ))
+            .unwrap_or_default()
         ),
-        OutputFormat::Yaml => print_yaml(&project(columns, computed, value)),
+        OutputFormat::Yaml => print_yaml(&keyed(
+            surface,
+            &[computed.to_vec()],
+            std::slice::from_ref(value),
+        )),
         OutputFormat::Csv => {
             let (keys, _, rows) = summary_cells(
                 columns,
                 summary,
+                false,
                 &[computed.to_vec()],
                 std::slice::from_ref(value),
             );
@@ -553,45 +865,33 @@ pub fn print_resource(
             }
         }
         OutputFormat::Template(template) => {
-            template.check(columns, computed);
-            println!("{}", template.render(columns, computed, value));
+            template.check(surface);
+            let key = keys(surface, &[computed.to_vec()], std::slice::from_ref(value)).remove(0);
+            println!("{}", template.render(surface, computed, value, &key));
         }
-        OutputFormat::Table => {
-            for column in columns {
-                if !shown(summary, column.key) {
-                    continue;
-                }
-                let rendered = render_cell(presented(column, value).as_ref());
+        OutputFormat::Table | OutputFormat::Wide => {
+            let wide = format == OutputFormat::Wide;
+            let (keys, _, rows) = summary_cells(
+                columns,
+                summary,
+                wide,
+                &[computed.to_vec()],
+                std::slice::from_ref(value),
+            );
+            for (key, rendered) in keys.iter().zip(&rows[0]) {
                 if rendered.is_empty() {
                     continue;
                 }
-                let rendered = if column.key == "status" {
-                    colors::status(&rendered)
+                let rendered = if *key == "status" {
+                    colors::status(rendered)
                 } else {
-                    rendered
+                    rendered.clone()
                 };
                 println!(
                     "{} {}",
-                    colors::paint(
-                        colors::Category::Header,
-                        &format!("{:<16}", to_header(column.key))
-                    ),
+                    colors::paint(colors::Category::Header, &format!("{:<16}", to_header(key))),
                     rendered
                 );
-            }
-            for (key, rendered) in computed {
-                if shown(summary, key) && !rendered.is_empty() {
-                    let rendered = if *key == "status" {
-                        colors::status(rendered)
-                    } else {
-                        rendered.clone()
-                    };
-                    println!(
-                        "{} {}",
-                        colors::paint(colors::Category::Header, &format!("{:<16}", to_header(key))),
-                        rendered
-                    );
-                }
             }
         }
     }
@@ -606,9 +906,10 @@ pub fn print_value(format: OutputFormat, value: &serde_json::Value) {
     match format {
         OutputFormat::Json => println!("{}", serde_json::to_string(value).unwrap_or_default()),
         OutputFormat::Yaml => print_yaml(value),
-        OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
-            println!("{}", render_cell(Some(value)))
-        }
+        OutputFormat::Table
+        | OutputFormat::Wide
+        | OutputFormat::Csv
+        | OutputFormat::Template(_) => println!("{}", render_cell(Some(value))),
     }
 }
 
@@ -640,25 +941,53 @@ pub fn print_member(
     print_value(format, &presented);
 }
 
-/// The members the table shows, its columns and then its derived members, with
-/// how many of them are columns, and each item's cell for each of them.
+/// The members the table shows, its columns and then its derived members,
+/// then under `-o wide` the wide members in their order, with how many of them
+/// are the summary's columns, and each item's cell for each of them.
 fn summary_cells(
     columns: &[Column],
-    summary: &[&str],
+    summary: Summary,
+    wide: bool,
     computed: &[Vec<(&'static str, String)>],
     items: &[serde_json::Value],
 ) -> (Vec<&'static str>, usize, Vec<Vec<String>>) {
-    let shown_columns: Vec<&Column> = columns.iter().filter(|c| shown(summary, c.key)).collect();
+    let shown_columns: Vec<&Column> = columns
+        .iter()
+        .filter(|c| shown(summary.table, c.key))
+        .collect();
     // Computed members follow the columns, as print_resource prints them.
     let shown_computed: Vec<&'static str> = computed
         .first()
         .map(|row| {
             row.iter()
                 .map(|(key, _)| *key)
-                .filter(|key| shown(summary, key))
+                .filter(|key| *key != PARENT && shown(summary.table, key))
                 .collect()
         })
         .unwrap_or_default();
+    // An empty summary already shows every member.
+    // As with the summary, a derived wide member counts only when the caller computed it.
+    let extra: Vec<&'static str> = if wide && !summary.table.is_empty() {
+        summary
+            .wide
+            .iter()
+            .copied()
+            .filter(|key| {
+                columns.iter().any(|c| c.key == *key)
+                    || computed
+                        .first()
+                        .is_some_and(|row| row.iter().any(|(k, _)| k == key))
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let derived_cell = |derived: Option<&Vec<(&'static str, String)>>, key: &str| {
+        derived
+            .and_then(|row| row.iter().find(|(k, _)| *k == key))
+            .map(|(_, rendered)| rendered.clone())
+            .unwrap_or_default()
+    };
     let rows: Vec<Vec<String>> = items
         .iter()
         .enumerate()
@@ -667,12 +996,15 @@ fn summary_cells(
             shown_columns
                 .iter()
                 .map(|c| render_cell(presented(c, item).as_ref()))
-                .chain(shown_computed.iter().map(|key| {
-                    derived
-                        .and_then(|row| row.iter().find(|(k, _)| k == key))
-                        .map(|(_, rendered)| rendered.clone())
-                        .unwrap_or_default()
-                }))
+                .chain(shown_computed.iter().map(|key| derived_cell(derived, key)))
+                .chain(
+                    extra
+                        .iter()
+                        .map(|key| match columns.iter().find(|c| c.key == *key) {
+                            Some(column) => render_cell(presented(column, item).as_ref()),
+                            None => derived_cell(derived, key),
+                        }),
+                )
                 .collect()
         })
         .collect();
@@ -680,6 +1012,7 @@ fn summary_cells(
         .iter()
         .map(|c| c.key)
         .chain(shown_computed)
+        .chain(extra.iter().copied())
         .collect();
     (keys, shown_columns.len(), rows)
 }
@@ -687,31 +1020,27 @@ fn summary_cells(
 /// Print a collection.
 pub fn print_list(
     format: OutputFormat,
-    columns: &[Column],
-    summary: &[&str],
+    surface: &Surface,
     computed: &[Vec<(&'static str, String)>],
     items: &[serde_json::Value],
 ) {
+    let (columns, summary) = (surface.columns, surface.summary);
     if quiet() {
         return;
     }
     let empty: Vec<(&'static str, String)> = Vec::new();
     match format {
         OutputFormat::Json | OutputFormat::Yaml => {
-            let projected: Vec<serde_json::Value> = items
-                .iter()
-                .enumerate()
-                .map(|(i, item)| project(columns, computed.get(i).unwrap_or(&empty), item))
-                .collect();
+            let keyed = keyed(surface, computed, items);
             if format == OutputFormat::Yaml {
-                print_yaml(&projected);
+                print_yaml(&keyed);
             } else {
-                println!("{}", serde_json::to_string(&projected).unwrap_or_default());
+                println!("{}", serde_json::to_string(&keyed).unwrap_or_default());
             }
         }
         OutputFormat::Csv => {
             // An empty list is still its header, so a reader always finds the columns.
-            let (keys, _, rows) = summary_cells(columns, summary, computed, items);
+            let (keys, _, rows) = summary_cells(columns, summary, false, computed, items);
             let keys: Vec<String> = keys.iter().map(|key| key.to_string()).collect();
             println!("{}", csv_record(&keys));
             for row in &rows {
@@ -719,24 +1048,28 @@ pub fn print_list(
             }
         }
         OutputFormat::Template(template) => {
-            // An empty list has no derived members to check against, and prints nothing.
-            if !items.is_empty() {
-                template.check(columns, computed.first().unwrap_or(&empty));
-            }
+            template.check(surface);
+            let keys = keys(surface, computed, items);
             for (i, item) in items.iter().enumerate() {
                 println!(
                     "{}",
-                    template.render(columns, computed.get(i).unwrap_or(&empty), item)
+                    template.render(surface, computed.get(i).unwrap_or(&empty), item, &keys[i])
                 );
             }
         }
-        OutputFormat::Table => {
+        OutputFormat::Table | OutputFormat::Wide => {
             if items.is_empty() {
                 // A message on stderr keeps stdout empty and machine-safe.
                 eprintln!("no results");
                 return;
             }
-            let (keys, shown_columns, rows) = summary_cells(columns, summary, computed, items);
+            let (keys, shown_columns, rows) = summary_cells(
+                columns,
+                summary,
+                format == OutputFormat::Wide,
+                computed,
+                items,
+            );
             let headers: Vec<String> = keys.iter().map(|key| to_header(key)).collect();
             let mut widths: Vec<usize> = headers.iter().map(|h| h.len()).collect();
             for row in &rows {
@@ -783,7 +1116,10 @@ pub fn print_lines(format: OutputFormat, lines: &[String], query: Option<&str>) 
             println!("{}", serde_json::to_string(lines).unwrap_or_default());
         }
         OutputFormat::Yaml => print_yaml(lines),
-        OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
+        OutputFormat::Table
+        | OutputFormat::Wide
+        | OutputFormat::Csv
+        | OutputFormat::Template(_) => {
             let pattern = if colors::enabled() {
                 colors::query_pattern(query)
             } else {
@@ -807,7 +1143,10 @@ pub fn print_stream_line(format: OutputFormat, line: &str, query: Option<&str>) 
     match format {
         OutputFormat::Json => println!("{}", serde_json::to_string(line).unwrap_or_default()),
         OutputFormat::Yaml => print_yaml(&[line]),
-        OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => {
+        OutputFormat::Table
+        | OutputFormat::Wide
+        | OutputFormat::Csv
+        | OutputFormat::Template(_) => {
             let pattern = if colors::enabled() {
                 colors::query_pattern(query)
             } else {
@@ -827,7 +1166,10 @@ pub fn print_path(format: OutputFormat, path: &str) {
     match format {
         OutputFormat::Json => println!("{}", serde_json::to_string(path).unwrap_or_default()),
         OutputFormat::Yaml => print_yaml(path),
-        OutputFormat::Table | OutputFormat::Csv | OutputFormat::Template(_) => println!("{path}"),
+        OutputFormat::Table
+        | OutputFormat::Wide
+        | OutputFormat::Csv
+        | OutputFormat::Template(_) => println!("{path}"),
     }
 }
 
@@ -994,6 +1336,63 @@ mod output_format_tests {
         TemplatePart::Field(name.to_string())
     }
 
+    const KEYED: Surface = Surface {
+        columns: &[],
+        summary: Summary {
+            table: &[],
+            wide: &[],
+        },
+        public: &[],
+        key: Key {
+            name: "name",
+            id: "id",
+            scope: "",
+        },
+    };
+
+    #[test]
+    fn keys_are_names_qualified_by_parent_and_ids_when_they_repeat() {
+        let items: Vec<serde_json::Value> = vec![
+            serde_json::json!({"id": "r_1", "name": "a"}),
+            serde_json::json!({"id": "r_2", "name": "b"}),
+            serde_json::json!({"id": "r_3", "name": "b"}),
+            serde_json::json!({"id": "r_4", "name": ""}),
+        ];
+        assert_eq!(keys(&KEYED, &[], &items), ["a", "r_2", "r_3", "r_4"]);
+        let parents: Vec<Vec<(&'static str, String)>> = vec![
+            vec![(PARENT, "alpha".to_string())],
+            vec![(PARENT, "alpha".to_string())],
+            vec![(PARENT, "beta".to_string())],
+            vec![(PARENT, "beta".to_string())],
+        ];
+        assert_eq!(
+            keys(&KEYED, &parents, &items),
+            ["alpha/a", "alpha/b", "beta/b", "beta/r_4"]
+        );
+        let scoped = Surface {
+            key: Key {
+                name: "name",
+                id: "id",
+                scope: "owner.id",
+            },
+            ..KEYED
+        };
+        let owned = vec![serde_json::json!({"id": "r_1", "name": "a", "owner": {"id": "u_1"}})];
+        assert_eq!(keys(&scoped, &[], &owned), ["u_1/a"]);
+    }
+
+    #[test]
+    fn keyed_output_keeps_the_listing_order() {
+        let items = vec![
+            serde_json::json!({"id": "r_2", "name": "z"}),
+            serde_json::json!({"id": "r_1", "name": "a"}),
+        ];
+        let text = serde_json::to_string(&keyed(&KEYED, &[], &items)).unwrap();
+        assert_eq!(text, r#"{"z":{},"a":{}}"#);
+        let yaml = serde_yaml_ng::to_string(&keyed(&KEYED, &[], &items)).unwrap();
+        assert_eq!(yaml, "z: {}\na: {}\n");
+    }
+
     #[test]
     fn templates_name_top_level_fields() {
         assert_eq!(
@@ -1044,6 +1443,7 @@ mod output_format_tests {
     #[test]
     fn output_formats_parse() {
         assert_eq!(OutputFormat::parse("table"), Ok(OutputFormat::Table));
+        assert_eq!(OutputFormat::parse("wide"), Ok(OutputFormat::Wide));
         assert_eq!(OutputFormat::parse("json"), Ok(OutputFormat::Json));
         assert_eq!(OutputFormat::parse("yaml"), Ok(OutputFormat::Yaml));
         assert_eq!(OutputFormat::parse("csv"), Ok(OutputFormat::Csv));

@@ -48,7 +48,7 @@ func (c *jobMutations) Rename(ctx context.Context, newName string) error {
 		requestQuery := map[string]string{}
 		requestBody := map[string]any{}
 		runtime.SetPath(requestBody, []string{"name"}, newName)
-		data, err := svc.UpdateJob(ctx, runtime.String(c.resource.data, "project_id"), c.resource.ID(), requestQuery, requestBody)
+		data, err := svc.RouteLightningAiJobRenameRaw(ctx, runtime.String(c.resource.data, "project_id"), c.resource.ID(), requestQuery, requestBody)
 		if err != nil {
 			return nil, err
 		}
@@ -73,6 +73,78 @@ func (c *jobMutations) SetTags(ctx context.Context, tags []string) error {
 		}
 	}
 	if err := c.resource.setTagsRaw(ctx, tags, string("job")); err != nil {
+		return err
+	}
+	refreshed, err := GetJob(ctx, "", JobOptions{ID: runtime.StringValue(runtime.AtPath(c.resource.data, []string{"id"})), Teamspace: c.resource.Teamspace()})
+	if err != nil {
+		return err
+	}
+	c.resource.data = refreshed.data
+	return nil
+}
+
+// Tag Add tags to this job and keep the ones it has. Adding a tag the job already has changes nothing. Tags that don't exist in the teamspace yet are created, which needs permission to create tags.
+//
+// Parameters:
+//
+//   - tags: The teamspace tag names to add.
+func (c *jobMutations) Tag(ctx context.Context, tags []string) error {
+	for _, key := range tags {
+		if match := regexp.MustCompile(".*[^ \t\r\n].*").FindStringIndex(key); match == nil || match[0] != 0 || match[1] != len(key) {
+			return fmt.Errorf("%w: %s", ErrInvalidArgument, "tags cannot contain empty names")
+		}
+	}
+	current, err := GetJob(ctx, "", JobOptions{ID: runtime.StringValue(runtime.AtPath(c.resource.data, []string{"id"})), Teamspace: c.resource.Teamspace()})
+	if err != nil {
+		return err
+	}
+	recipeValue1 := []string{}
+	recipeValue1Seen := map[string]bool{}
+	for _, items := range [][]string{current.Tags(), tags} {
+		for _, item := range items {
+			if !recipeValue1Seen[item] {
+				recipeValue1Seen[item] = true
+				recipeValue1 = append(recipeValue1, item)
+			}
+		}
+	}
+	if err := c.resource.setTagsRaw(ctx, recipeValue1, string("job")); err != nil {
+		return err
+	}
+	refreshed, err := GetJob(ctx, "", JobOptions{ID: runtime.StringValue(runtime.AtPath(c.resource.data, []string{"id"})), Teamspace: c.resource.Teamspace()})
+	if err != nil {
+		return err
+	}
+	c.resource.data = refreshed.data
+	return nil
+}
+
+// Untag Remove tags from this job and keep the others. Removing a tag the job doesn't have changes nothing. The platform stores tag names lowercase with single spaces, so a name written any other way is refused rather than ignored.
+//
+// Parameters:
+//
+//   - tags: The tag names to remove, lowercase with single spaces.
+func (c *jobMutations) Untag(ctx context.Context, tags []string) error {
+	for _, key := range tags {
+		if match := regexp.MustCompile("[^A-Z \t\r\n]+( [^A-Z \t\r\n]+)*").FindStringIndex(key); match == nil || match[0] != 0 || match[1] != len(key) {
+			return fmt.Errorf("%w: %s", ErrInvalidArgument, "tags to remove must be lowercase with single spaces, as the platform stores them")
+		}
+	}
+	current, err := GetJob(ctx, "", JobOptions{ID: runtime.StringValue(runtime.AtPath(c.resource.data, []string{"id"})), Teamspace: c.resource.Teamspace()})
+	if err != nil {
+		return err
+	}
+	recipeValue1Removed := map[string]bool{}
+	for _, item := range tags {
+		recipeValue1Removed[item] = true
+	}
+	recipeValue1 := []string{}
+	for _, item := range current.Tags() {
+		if !recipeValue1Removed[item] {
+			recipeValue1 = append(recipeValue1, item)
+		}
+	}
+	if err := c.resource.setTagsRaw(ctx, recipeValue1, string("job")); err != nil {
 		return err
 	}
 	refreshed, err := GetJob(ctx, "", JobOptions{ID: runtime.StringValue(runtime.AtPath(c.resource.data, []string{"id"})), Teamspace: c.resource.Teamspace()})

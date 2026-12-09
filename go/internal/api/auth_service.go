@@ -306,7 +306,6 @@ var AuthServiceClientGetUserJSONFields = map[string][]runtime.JSONField{
 		{Name: "f_376", JSONName: "f376", Message: "", Map: false},
 		{Name: "f_378", JSONName: "f378", Message: "", Map: false},
 		{Name: "f_380", JSONName: "f380", Message: "", Map: false},
-		{Name: "f_381", JSONName: "f381", Message: "", Map: false},
 		{Name: "f_382", JSONName: "f382", Message: "", Map: false},
 		{Name: "f_383", JSONName: "f383", Message: "", Map: false},
 		{Name: "f_384", JSONName: "f384", Message: "", Map: false},

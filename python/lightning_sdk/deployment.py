@@ -38,6 +38,7 @@ from lightning_sdk._api.runtime import (
     lockdown,
     paginate,
     poll_value,
+    project_column,
     set_path,
     wait_for_state,
 )
@@ -380,7 +381,9 @@ class TokenAuth(Auth):
 
 
 class Deployment:
-    """A Deployment.
+    # A Deployment serves a container behind an endpoint, on replicas that scale between a
+    # minimum and a maximum.
+    """A Deployment serves a container behind an endpoint, on replicas that scale between a minimum and a maximum.
 
     A Deployment holds a local snapshot of remote state. Properties documented
     as live refresh automatically; other attributes use the snapshot until ``refresh()``.
@@ -922,27 +925,86 @@ class Deployment:
         return Teamspace._from_wire(data, transport=self._transport)
 
     def dict(self) -> builtins.dict[str, Any]:
-        """A curated summary of this Deployment.
+        """This Deployment's public data, read from its local snapshot without a request.
 
-        The declared summary rather than every field, so the output stays readable and
-        stable; individual members are still available directly.
+        Every public member: each field that is neither hidden nor sensitive, each
+        projection that isn't deprecated, each mapped and computed member and each
+        predicate, in the order the CLI's --help lists them, keyed by its name and None
+        when it has no value. Values are what JSON holds and what
+        ``lightning ... -o json`` prints: enums and mapped
+        members as their strings, times as the RFC 3339 text the API sent, and a
+        reference as its id, or ``{"id": ..., "type": ...}`` when its kind varies.
+        The members themselves stay available as properties.
         """
         return {
-            "id": self.id,
-            "name": self.name,
-            "current_state": self.current_state,
-            "replicas": self.replicas,
+            "id": project_column(self._data, {"path": "id"}),
+            "created_at": project_column(self._data, {"path": "created_at"}),
+            "name": project_column(self._data, {"path": "name"}),
+            "current_state": project_column(self._data, {"path": "current_state"}),
+            "replicas": project_column(self._data, {"path": "replicas"}),
+            "image": project_column(
+                self._data, {"path": "spec.image", "omit_empty_string": True}
+            ),
+            "min_replicas": project_column(
+                self._data, {"path": "autoscaling.min_replicas"}
+            ),
+            "max_replicas": project_column(
+                self._data, {"path": "autoscaling.max_replicas"}
+            ),
+            "auth": project_column(self._data, {"path": "endpoint.auth"}),
+            "autoscale": project_column(self._data, {"path": "autoscaling"}),
+            "autoscaling": project_column(self._data, {"path": "autoscaling"}),
+            "byom_spec": project_column(self._data, {"path": "byom_spec"}),
+            "cloud_account": project_column(
+                self._data, {"path": "spec.cluster_id", "omit_empty_string": True}
+            ),
+            "cloudspace_id": project_column(self._data, {"path": "cloudspace_id"}),
+            "command": project_column(
+                self._data, {"path": "spec.command", "omit_empty_string": True}
+            ),
+            "deleting_replicas": project_column(
+                self._data, {"path": "status.deleting_replicas"}
+            ),
+            "desired_state": project_column(self._data, {"path": "desired_state"}),
+            "endpoint": project_column(self._data, {"path": "endpoint"}),
+            "entrypoint": project_column(
+                self._data, {"path": "spec.entrypoint", "omit_empty_string": True}
+            ),
+            "env": project_column(self._data, {"path": "spec.env"}),
+            "failing_replicas": project_column(
+                self._data, {"path": "status.failing_replicas"}
+            ),
+            "health_check": project_column(
+                self._data, {"path": "spec.readiness_probe"}
+            ),
+            "include_credentials": project_column(
+                self._data,
+                {"path": "spec.include_credentials", "default_bool_false": True},
+            ),
+            "pending_replicas": project_column(
+                self._data, {"path": "status.pending_replicas"}
+            ),
+            "project_id": project_column(self._data, {"path": "project_id"}),
+            "quantity": project_column(self._data, {"path": "spec.quantity"}),
+            "release_id": project_column(self._data, {"path": "release_id"}),
+            "release_strategy": project_column(self._data, {"path": "strategy"}),
+            "running_replicas": project_column(
+                self._data, {"path": "status.ready_replicas"}
+            ),
+            "spec": project_column(self._data, {"path": "spec"}),
+            "status": project_column(self._data, {"path": "status"}),
+            "strategy": project_column(self._data, {"path": "strategy"}),
+            "teamspace": project_column(self._data, {"path": "project_id"}),
+            "total_cost": project_column(self._data, {"path": "total_cost"}),
+            "updated_at": project_column(self._data, {"path": "updated_at"}),
+            "user_id": project_column(self._data, {"path": "user_id"}),
         }
 
     def json(self, *, indent: int | None = 2) -> str:
-        """The summary as JSON.
-
-        Sorted keys and a default string coercion, so output is deterministic and never
-        raises on a value json cannot serialize.
-        """
+        """The public data from dict() as JSON, in its order: the table's columns first, then the rest by name."""
         import json as _json
 
-        return _json.dumps(self.dict(), indent=indent, sort_keys=True, default=str)
+        return _json.dumps(self.dict(), indent=indent, default=str)
 
     @classmethod
     def create(

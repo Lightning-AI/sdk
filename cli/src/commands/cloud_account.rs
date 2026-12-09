@@ -26,11 +26,22 @@ use crate::runtime::output::{print_list, print_resource, Column, OutputFormat};
 use crate::runtime::paging::paginate;
 use crate::runtime::transport::Transport;
 
-/// Members shown in the human table, in declaration order.
+/// Members shown in the human table and CSV, in declaration order.
 ///
-/// JSON output is not limited to these: it carries every column plus the computed
-/// members, because it is the machine contract.
-pub const SUMMARY: &[&str] = &["id", "name", "region", "healthy"];
+/// JSON, YAML and a template are not limited to these: they carry the public data in
+/// PUBLIC, because they are the machine contract.
+/// `-o wide` shows the wide members after them, in their order.
+pub const SUMMARY: crate::runtime::output::Summary = crate::runtime::output::Summary {
+    table: &["id", "name", "region", "healthy", "created_at"],
+    wide: &[],
+};
+
+/// The summary and wide columns a listing's --filter and --sort-by name.
+const LIST_KEYS: &[&str] = &["id", "name", "region", "healthy", "created-at"];
+
+fn parse_list_filter(raw: &str) -> std::result::Result<crate::runtime::listing::Filter, String> {
+    crate::runtime::listing::parse_filter(raw, LIST_KEYS)
+}
 
 /// Every column, in declaration order.
 ///
@@ -271,6 +282,68 @@ pub const COLUMNS: &[Column] = &[
     },
 ];
 
+/// The public data JSON, YAML and a template carry, in order: the same members
+/// every SDK's dict() returns. Hidden, sensitive and deprecated members, and
+/// members that need a request, are not in it.
+pub const PUBLIC: &[crate::runtime::output::Public] = &[
+    crate::runtime::output::Public {
+        key: "created_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "healthy",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "name",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "region",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "cluster_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "cluster_name",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "cluster_region",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "is_cluster_healthy",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "project_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "updated_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+];
+
+/// How this resource prints, and how JSON and YAML key it.
+pub const SURFACE: crate::runtime::output::Surface = crate::runtime::output::Surface {
+    columns: COLUMNS,
+    summary: SUMMARY,
+    public: PUBLIC,
+    key: crate::runtime::output::Key {
+        name: "name",
+        id: "cluster_id",
+        scope: "",
+    },
+};
+
 #[derive(Args, Debug)]
 pub struct CloudAccountArgs {
     #[command(subcommand)]
@@ -281,10 +354,13 @@ pub struct CloudAccountArgs {
 pub enum CloudAccountCommand {
     /// Show a cloud-account
     #[command(hide = true)]
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "healthy", "id", "name", "region", "cluster_id", "cluster_name", "cluster_region", "is_cluster_healthy", "project_id", "updated_at"], &[], &[], &[]))]
     FromId(FromIdCloudAccountArgs),
     /// Show a cloud-account
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "healthy", "id", "name", "region", "cluster_id", "cluster_name", "cluster_region", "is_cluster_healthy", "project_id", "updated_at"], &[], &[], &[]))]
     Get(GetCloudAccountArgs),
     /// List cloud-accounts
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "healthy", "id", "name", "region", "cluster_id", "cluster_name", "cluster_region", "is_cluster_healthy", "project_id", "updated_at"], &[], &["id", "name", "region", "healthy", "created-at"], &["id", "name", "region", "healthy", "created-at"]))]
     List(ListCloudAccountArgs),
 }
 
@@ -317,6 +393,12 @@ pub struct GetCloudAccountArgs {
 
 #[derive(Args, Debug)]
 pub struct ListCloudAccountArgs {
+    /// Only list cloud-accounts whose KEY matches PATTERN, a case-insensitive glob. Can be a comma-separated list or passed multiple times, and every filter has to match. KEY is one of: id, name, region, healthy, created-at.
+    #[arg(long = "filter", value_name = "KEY=PATTERN", value_parser = parse_list_filter)]
+    pub filter: Vec<crate::runtime::listing::Filter>,
+    /// The column to sort the cloud-accounts by: name unless given.
+    #[arg(long = "sort-by", alias = "sort_by", value_name = "COLUMN", ignore_case = true, value_parser = ["id", "name", "region", "healthy", "created-at"])]
+    pub sort_by: Option<String>,
     /// Scope the operation to a specific teamspace
     #[arg(long = "teamspace")]
     pub teamspace: Option<String>,
@@ -334,7 +416,7 @@ pub async fn run(args: CloudAccountArgs, format: OutputFormat) -> Result<()> {
             let _ = &parent;
             let handle = a.cluster_id.as_str();
             let found = resolve_identity_from_id(&tr, &parent, handle).await?;
-            print_resource(format, COLUMNS, SUMMARY, &[], &found);
+            print_resource(format, &SURFACE, &[], &found);
             Ok(())
         }
         CloudAccountCommand::Get(a) => {
@@ -362,7 +444,7 @@ pub async fn run(args: CloudAccountArgs, format: OutputFormat) -> Result<()> {
             let _ = &parent;
             let handle = a.cluster_name.as_str();
             let found = resolve(&tr, &svc, &parent, handle).await?;
-            print_resource(format, COLUMNS, SUMMARY, &[], &found);
+            print_resource(format, &SURFACE, &[], &found);
             Ok(())
         }
         CloudAccountCommand::List(a) => {
@@ -390,13 +472,16 @@ pub async fn run(args: CloudAccountArgs, format: OutputFormat) -> Result<()> {
                 },
             )
             .await?;
-            print_list(
-                format,
+            let derived: Vec<Vec<(&'static str, String)>> =
+                items.iter().map(|_| Vec::new()).collect();
+            let (derived, items) = crate::runtime::listing::select(
                 COLUMNS,
-                SUMMARY,
-                &items.iter().map(|_| Vec::new()).collect::<Vec<_>>(),
-                &items,
+                derived,
+                items,
+                &a.filter,
+                Some(a.sort_by.as_deref().unwrap_or("name")),
             );
+            print_list(format, &SURFACE, &derived, &items);
             Ok(())
         }
     }

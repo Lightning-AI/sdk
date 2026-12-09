@@ -21,7 +21,6 @@ package lit
 // import what only those need.
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"iter"
 	"time"
@@ -34,6 +33,8 @@ import (
 //
 // It holds a local snapshot. Methods documented as live refresh automatically; other
 // accessors use the snapshot until Refresh is called.
+// A Secret is a named value, such as an API token, kept in a teamspace or your
+// account and given to its Studios and jobs as an environment variable.
 type Secret struct {
 	svc  *api.SecretServiceClient
 	ctxv *runtime.Context
@@ -218,30 +219,38 @@ func (r *Secret) Type() SecretType {
 	return secretTypeFromWire(runtime.String(r.data, "type"))
 }
 
-// Dict returns a curated summary of this Secret.
+// Dict returns this Secret's public data, read from its local snapshot
+// without a request.
 //
-// The declared summary rather than every field, so output stays readable and stable;
-// individual members remain available directly.
+// It has every public member: each field that is neither hidden nor sensitive,
+// each projection that isn't deprecated, each mapped and computed member and each
+// predicate, keyed by its snake_case name and nil when it has no value. Values are
+// what JSON holds and what `lightning ... -o json` prints: enums and mapped
+// members as their strings, times as the RFC 3339 text the API sent, and a
+// reference as its id, or {"id": ..., "type": ...} when its kind varies. The
+// members themselves stay available as methods.
 func (r *Secret) Dict() map[string]any {
 	if r == nil {
 		return nil
 	}
 	return map[string]any{
-		"id":         r.ID(),
-		"name":       r.Name(),
-		"type":       r.Type(),
-		"created_at": r.CreatedAt(),
-		"updated_at": r.UpdatedAt(),
+		"id":               runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "id"}),
+		"name":             runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "name"}),
+		"created_at":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "created_at"}),
+		"updated_at":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "updated_at"}),
+		"type":             runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "type", Map: map[string]string{"SECRET_TYPE_ACCESS_CREDENTIALS": "access_credentials", "SECRET_TYPE_DOCKER_REGISTRY": "docker_registry", "SECRET_TYPE_GCP_CREDENTIALS": "gcp_credentials", "SECRET_TYPE_HF_TOKEN": "hf_token", "SECRET_TYPE_R2_CREDENTIALS": "r2_credentials", "SECRET_TYPE_SNOWFLAKE_CREDENTIALS": "snowflake_credentials", "SECRET_TYPE_SSH_PRIVATE_KEY": "ssh_private_key", "SECRET_TYPE_UNSPECIFIED": "generic", "access_credentials": "access_credentials", "docker_registry": "docker_registry", "gcp_credentials": "gcp_credentials", "generic": "generic", "hf_token": "hf_token", "r2_credentials": "r2_credentials", "snowflake_credentials": "snowflake_credentials", "ssh_private_key": "ssh_private_key"}}),
+		"cluster_id":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "cluster_id"}),
+		"org_id":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "org_id"}),
+		"platform_managed": runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "platform_managed"}),
+		"project_id":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "project_id"}),
+		"user_id":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "user_id"}),
 	}
 }
 
-// JSON returns the summary as indented JSON.
+// JSON returns the public data from Dict as indented JSON, in its order: the
+// table's columns first, then the rest by name, as the CLI's -o json prints it.
 func (r *Secret) JSON() (string, error) {
-	data, err := json.MarshalIndent(r.Dict(), "", "  ")
-	if err != nil {
-		return "", err
-	}
-	return string(data), nil
+	return runtime.PublicJSON([]string{"id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"}, r.Dict())
 }
 
 // CreateSecret creates a new Secret.

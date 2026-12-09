@@ -475,4 +475,115 @@ impl<'a> ProjectsServiceClient<'a> {
         );
         Ok(data)
     }
+
+    /// GET /v1/projects/{project_id}/memberships
+    pub async fn list_project_memberships(
+        &self,
+        project_id: &str,
+        query: &[(&str, String)],
+    ) -> Result<serde_json::Value> {
+        let path = format!(
+            "/v1/projects/{}/memberships",
+            crate::runtime::transport::percent_encode_path(project_id, false)
+        );
+        let mut data = self.tr.request("GET", &path, query, None).await?;
+        let schema: crate::runtime::transport::JSONSchema = &[
+            (
+                "external.v1.ListProjectMembershipsResponse",
+                &[
+                    (
+                        "memberships",
+                        "memberships",
+                        "external.v1.ProjectMembership",
+                        false,
+                    ),
+                    ("total_count", "totalCount", "", false),
+                ],
+            ),
+            (
+                "external.v1.ProjectMembership",
+                &[
+                    ("user_id", "userId", "", false),
+                    ("project_id", "projectId", "", false),
+                    ("created_at", "createdAt", "", false),
+                    ("updated_at", "updatedAt", "", false),
+                    ("name", "name", "", false),
+                    ("description", "description", "", false),
+                    ("datastore_count", "datastoreCount", "", false),
+                    ("membership_count", "membershipCount", "", false),
+                    ("balance", "balance", "", false),
+                    ("roles", "roles", "external.v1.Role", false),
+                    ("quotas", "quotas", "external.v1.Quotas", false),
+                    ("owner_type", "ownerType", "", false),
+                    ("owner_id", "ownerId", "", false),
+                    ("display_name", "displayName", "", false),
+                    ("job_count", "jobCount", "", false),
+                    ("free_credits_enabled", "freeCreditsEnabled", "", false),
+                    ("inactive", "inactive", "", false),
+                    ("creator_id", "creatorId", "", false),
+                    ("is_default", "isDefault", "", false),
+                    ("first_name", "firstName", "", false),
+                    ("last_name", "lastName", "", false),
+                    ("organization", "organization", "", false),
+                    ("job_title", "jobTitle", "", false),
+                    ("username", "username", "", false),
+                    ("email", "email", "", false),
+                    ("avatar_url", "avatarUrl", "", false),
+                    ("next_free_credits_grant", "nextFreeCreditsGrant", "", false),
+                    ("current_storage_bytes", "currentStorageBytes", "", false),
+                    ("free_storage_bytes", "freeStorageBytes", "", false),
+                    ("budgeting_enabled", "budgetingEnabled", "", false),
+                    ("project_avatar_version", "projectAvatarVersion", "", false),
+                ],
+            ),
+            (
+                "external.v1.Quotas",
+                &[
+                    (
+                        "max_lightning_app_releases",
+                        "maxLightningAppReleases",
+                        "",
+                        false,
+                    ),
+                    ("free_storage_bytes", "freeStorageBytes", "", false),
+                ],
+            ),
+            (
+                "external.v1.Role",
+                &[
+                    ("id", "id", "", false),
+                    ("created_at", "createdAt", "", false),
+                    ("updated_at", "updatedAt", "", false),
+                    ("name", "name", "", false),
+                    ("project_id", "projectId", "", false),
+                    ("description", "description", "", false),
+                    ("rules", "rules", "external.v1.Rule", false),
+                ],
+            ),
+            (
+                "external.v1.Rule",
+                &[
+                    ("resources", "resources", "", false),
+                    ("actions", "actions", "", false),
+                    ("effect", "effect", "", false),
+                    ("condition", "condition", "external.v1.RuleCondition", false),
+                ],
+            ),
+            (
+                "external.v1.RuleCondition",
+                &[
+                    ("project_id", "projectId", "", false),
+                    ("cloudspace_id", "cloudspaceId", "", false),
+                    ("resource_owner", "resourceOwner", "", false),
+                    ("resource_id", "resourceId", "", false),
+                ],
+            ),
+        ];
+        crate::runtime::transport::decode_json_fields(
+            &mut data,
+            "external.v1.ListProjectMembershipsResponse",
+            schema,
+        );
+        Ok(data)
+    }
 }

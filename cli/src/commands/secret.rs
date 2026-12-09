@@ -34,11 +34,22 @@ fn mapped_to_wire(value: &str, mapping: &[(&str, &str)]) -> String {
 }
 use crate::runtime::paging::paginate;
 
-/// Members shown in the human table, in declaration order.
+/// Members shown in the human table and CSV, in declaration order.
 ///
-/// JSON output is not limited to these: it carries every column plus the computed
-/// members, because it is the machine contract.
-pub const SUMMARY: &[&str] = &["id", "name", "type", "created_at", "updated_at"];
+/// JSON, YAML and a template are not limited to these: they carry the public data in
+/// PUBLIC, because they are the machine contract.
+/// `-o wide` shows the wide members after them, in their order.
+pub const SUMMARY: crate::runtime::output::Summary = crate::runtime::output::Summary {
+    table: &["id", "name", "type", "created_at", "updated_at"],
+    wide: &[],
+};
+
+/// The summary and wide columns a listing's --filter and --sort-by name.
+const LIST_KEYS: &[&str] = &["id", "name", "type", "created-at", "updated-at"];
+
+fn parse_list_filter(raw: &str) -> std::result::Result<crate::runtime::listing::Filter, String> {
+    crate::runtime::listing::parse_filter(raw, LIST_KEYS)
+}
 
 /// Every column, in declaration order.
 ///
@@ -275,6 +286,64 @@ pub const COLUMNS: &[Column] = &[
     },
 ];
 
+/// The public data JSON, YAML and a template carry, in order: the same members
+/// every SDK's dict() returns. Hidden, sensitive and deprecated members, and
+/// members that need a request, are not in it.
+pub const PUBLIC: &[crate::runtime::output::Public] = &[
+    crate::runtime::output::Public {
+        key: "id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "name",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "created_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "updated_at",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "type",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "cluster_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "org_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "platform_managed",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "project_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
+        key: "user_id",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+];
+
+/// How this resource prints, and how JSON and YAML key it.
+pub const SURFACE: crate::runtime::output::Surface = crate::runtime::output::Surface {
+    columns: COLUMNS,
+    summary: SUMMARY,
+    public: PUBLIC,
+    key: crate::runtime::output::Key {
+        name: "",
+        id: "id",
+        scope: "",
+    },
+};
+
 #[derive(Args, Debug)]
 pub struct SecretArgs {
     #[command(subcommand)]
@@ -284,22 +353,31 @@ pub struct SecretArgs {
 #[derive(Subcommand, Debug)]
 pub enum SecretCommand {
     /// Create a new secret
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     Create(CreateSecretArgs),
     /// Create_user a new secret
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     CreateUser(CreateUserSecretArgs),
     /// Delete a secret
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     Delete(DeleteSecretArgs),
     /// Delete_user a secret
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     DeleteUser(DeleteUserSecretArgs),
     /// Show a secret
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     Get(GetSecretArgs),
     /// List secrets
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &["id", "name", "type", "created-at", "updated-at"], &["id", "name", "type", "created-at", "updated-at"]))]
     List(ListSecretArgs),
     /// List secrets
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &["id", "name", "type", "created-at", "updated-at"], &["id", "name", "type", "created-at", "updated-at"]))]
     ListUser(ListUserSecretArgs),
     /// Update a secret
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     Update(UpdateSecretArgs),
     /// Update_user a secret
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     UpdateUser(UpdateUserSecretArgs),
 }
 
@@ -374,6 +452,12 @@ pub struct GetSecretArgs {
 
 #[derive(Args, Debug)]
 pub struct ListSecretArgs {
+    /// Only list secrets whose KEY matches PATTERN, a case-insensitive glob. Can be a comma-separated list or passed multiple times, and every filter has to match. KEY is one of: id, name, type, created-at, updated-at.
+    #[arg(long = "filter", value_name = "KEY=PATTERN", value_parser = parse_list_filter)]
+    pub filter: Vec<crate::runtime::listing::Filter>,
+    /// The column to sort the secrets by: name unless given.
+    #[arg(long = "sort-by", alias = "sort_by", value_name = "COLUMN", ignore_case = true, value_parser = ["id", "name", "type", "created-at", "updated-at"])]
+    pub sort_by: Option<String>,
     /// Only secrets of this type.
     #[arg(long = "type", value_parser = ["generic", "docker_registry", "gcp_credentials", "snowflake_credentials", "r2_credentials", "access_credentials", "ssh_private_key", "hf_token"])]
     pub type_: Option<String>,
@@ -384,6 +468,12 @@ pub struct ListSecretArgs {
 
 #[derive(Args, Debug)]
 pub struct ListUserSecretArgs {
+    /// Only list secrets whose KEY matches PATTERN, a case-insensitive glob. Can be a comma-separated list or passed multiple times, and every filter has to match. KEY is one of: id, name, type, created-at, updated-at.
+    #[arg(long = "filter", value_name = "KEY=PATTERN", value_parser = parse_list_filter)]
+    pub filter: Vec<crate::runtime::listing::Filter>,
+    /// The column to sort the secrets by: name unless given.
+    #[arg(long = "sort-by", alias = "sort_by", value_name = "COLUMN", ignore_case = true, value_parser = ["id", "name", "type", "created-at", "updated-at"])]
+    pub sort_by: Option<String>,
     /// Scope the operation to a specific teamspace
     #[arg(long = "teamspace")]
     pub teamspace: Option<String>,
@@ -461,7 +551,7 @@ pub async fn run(args: SecretArgs, format: OutputFormat) -> Result<()> {
             let created = svc
                 .create_secret(&parent, &query, Some(serde_json::Value::Object(body)))
                 .await?;
-            print_resource(format, COLUMNS, SUMMARY, &[], &created);
+            print_resource(format, &SURFACE, &[], &created);
             Ok(())
         }
         SecretCommand::CreateUser(a) => {
@@ -477,7 +567,7 @@ pub async fn run(args: SecretArgs, format: OutputFormat) -> Result<()> {
             let created = svc
                 .create_user_secret(&query, Some(serde_json::Value::Object(body)))
                 .await?;
-            print_resource(format, COLUMNS, SUMMARY, &[], &created);
+            print_resource(format, &SURFACE, &[], &created);
             Ok(())
         }
         SecretCommand::Delete(a) => {
@@ -494,7 +584,7 @@ pub async fn run(args: SecretArgs, format: OutputFormat) -> Result<()> {
             let query: Vec<(&str, String)> = Vec::new();
             let updated = op_svc.delete_secret(&parent, &id, &query).await?;
             let _ = updated;
-            print_resource(format, COLUMNS, SUMMARY, &[], &current);
+            print_resource(format, &SURFACE, &[], &current);
             Ok(())
         }
         SecretCommand::DeleteUser(a) => {
@@ -511,7 +601,7 @@ pub async fn run(args: SecretArgs, format: OutputFormat) -> Result<()> {
             let query: Vec<(&str, String)> = Vec::new();
             let updated = op_svc.delete_user_secret(&id, &query).await?;
             let _ = updated;
-            print_resource(format, COLUMNS, SUMMARY, &[], &current);
+            print_resource(format, &SURFACE, &[], &current);
             Ok(())
         }
         SecretCommand::Get(a) => {
@@ -539,7 +629,7 @@ pub async fn run(args: SecretArgs, format: OutputFormat) -> Result<()> {
             let _ = &parent;
             let handle = a.id.as_str();
             let found = resolve(&tr, &svc, &parent, handle).await?;
-            print_resource(format, COLUMNS, SUMMARY, &[], &found);
+            print_resource(format, &SURFACE, &[], &found);
             Ok(())
         }
         SecretCommand::List(a) => {
@@ -594,13 +684,16 @@ pub async fn run(args: SecretArgs, format: OutputFormat) -> Result<()> {
                 },
             )
             .await?;
-            print_list(
-                format,
+            let derived: Vec<Vec<(&'static str, String)>> =
+                items.iter().map(|_| Vec::new()).collect();
+            let (derived, items) = crate::runtime::listing::select(
                 COLUMNS,
-                SUMMARY,
-                &items.iter().map(|_| Vec::new()).collect::<Vec<_>>(),
-                &items,
+                derived,
+                items,
+                &a.filter,
+                Some(a.sort_by.as_deref().unwrap_or("name")),
             );
+            print_list(format, &SURFACE, &derived, &items);
             Ok(())
         }
         SecretCommand::ListUser(a) => {
@@ -627,13 +720,16 @@ pub async fn run(args: SecretArgs, format: OutputFormat) -> Result<()> {
                 },
             )
             .await?;
-            print_list(
-                format,
+            let derived: Vec<Vec<(&'static str, String)>> =
+                items.iter().map(|_| Vec::new()).collect();
+            let (derived, items) = crate::runtime::listing::select(
                 COLUMNS,
-                SUMMARY,
-                &items.iter().map(|_| Vec::new()).collect::<Vec<_>>(),
-                &items,
+                derived,
+                items,
+                &a.filter,
+                Some(a.sort_by.as_deref().unwrap_or("name")),
             );
+            print_list(format, &SURFACE, &derived, &items);
             Ok(())
         }
         SecretCommand::Update(a) => {
@@ -660,7 +756,7 @@ pub async fn run(args: SecretArgs, format: OutputFormat) -> Result<()> {
             } else {
                 current
             };
-            print_resource(format, COLUMNS, SUMMARY, &[], &latest);
+            print_resource(format, &SURFACE, &[], &latest);
             Ok(())
         }
         SecretCommand::UpdateUser(a) => {
@@ -687,7 +783,7 @@ pub async fn run(args: SecretArgs, format: OutputFormat) -> Result<()> {
             } else {
                 current
             };
-            print_resource(format, COLUMNS, SUMMARY, &[], &latest);
+            print_resource(format, &SURFACE, &[], &latest);
             Ok(())
         }
     }

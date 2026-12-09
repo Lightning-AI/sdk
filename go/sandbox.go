@@ -21,7 +21,6 @@ package lit
 // import what only those need.
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"iter"
@@ -36,6 +35,8 @@ import (
 //
 // It holds a local snapshot. Methods documented as live refresh automatically; other
 // accessors use the snapshot until Refresh is called.
+// A Sandbox is an isolated, on-demand Linux machine that runs commands and keeps
+// files, and whose filesystem you can snapshot.
 type Sandbox struct {
 	svc                 *api.SandboxesServiceClient
 	ctxv                *runtime.Context
@@ -248,8 +249,9 @@ func (r *Sandbox) Timeout() uint64 {
 
 // NetworkPolicy returns the network_policy from the local snapshot.
 // Network access policy for the sandbox. Controls which external hosts the
-// sandbox can communicate with. When unset, the sandbox inherits the default
-// network policy.
+// sandbox can communicate with. Only enforced on CPU (gVisor) sandboxes;
+// restricting policies are rejected for GPU and InfiniBand (VM-backed)
+// sandboxes. When unset, the sandbox inherits the default open-egress policy.
 func (r *Sandbox) NetworkPolicy() *NetworkPolicy {
 	if r == nil {
 		return nil
@@ -387,30 +389,54 @@ func (r *Sandbox) Process() *SandboxProcess {
 	return r.litgenClientProcess
 }
 
-// Dict returns a curated summary of this Sandbox.
+// Dict returns this Sandbox's public data, read from its local snapshot
+// without a request.
 //
-// The declared summary rather than every field, so output stays readable and stable;
-// individual members remain available directly.
+// It has every public member: each field that is neither hidden nor sensitive,
+// each projection that isn't deprecated, each mapped and computed member and each
+// predicate, keyed by its snake_case name and nil when it has no value. Values are
+// what JSON holds and what `lightning ... -o json` prints: enums and mapped
+// members as their strings, times as the RFC 3339 text the API sent, and a
+// reference as its id, or {"id": ..., "type": ...} when its kind varies. The
+// members themselves stay available as methods.
 func (r *Sandbox) Dict() map[string]any {
 	if r == nil {
 		return nil
 	}
 	return map[string]any{
-		"id":            r.ID(),
-		"name":          r.Name(),
-		"status":        r.Status(),
-		"instance_type": r.InstanceType(),
-		"persistent":    r.Persistent(),
+		"id":               runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "id"}),
+		"name":             runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "name"}),
+		"instance_type":    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "instance_type"}),
+		"status":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "status"}),
+		"created_at":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "created_at"}),
+		"persistent":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "persistent"}),
+		"cloudspace_id":    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "cloudspace_id"}),
+		"cluster_id":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "cluster_id"}),
+		"image":            runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "image"}),
+		"image_secret_ref": runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "image_secret_ref"}),
+		"machine_id":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "machine_id"}),
+		"network_policy":   runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "network_policy", NestedMaps: []runtime.PublicNestedMap{{Path: []string{"mode"}, Map: map[string]string{"allow-all": "allow-all", "default-deny": "default-deny", "deny-all": "deny-all"}, Default: "allow-all"}}}),
+		"organization_id":  runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "organization_id"}),
+		"phase_durations":  runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "phase_durations"}),
+		"port_urls":        runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "port_urls"}),
+		"ports":            runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "ports"}),
+		"project_id":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "project_id"}),
+		"runtime":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "runtime"}),
+		"sandbox_id":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "id"}),
+		"snapshot_id":      runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "snapshot_id"}),
+		"spot":             runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spot"}),
+		"storage_gb":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "storage_gb"}),
+		"timeout":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "timeout"}),
+		"updated_at":       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "updated_at"}),
+		"user_id":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "user_id"}),
+		"warm":             runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "warm"}),
 	}
 }
 
-// JSON returns the summary as indented JSON.
+// JSON returns the public data from Dict as indented JSON, in its order: the
+// table's columns first, then the rest by name, as the CLI's -o json prints it.
 func (r *Sandbox) JSON() (string, error) {
-	data, err := json.MarshalIndent(r.Dict(), "", "  ")
-	if err != nil {
-		return "", err
-	}
-	return string(data), nil
+	return runtime.PublicJSON([]string{"id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"}, r.Dict())
 }
 
 // GetSandbox resolves an existing Sandbox by id.

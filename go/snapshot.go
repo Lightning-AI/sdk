@@ -21,7 +21,6 @@ package lit
 // import what only those need.
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"iter"
@@ -35,6 +34,8 @@ import (
 //
 // It holds a local snapshot. Methods documented as live refresh automatically; other
 // accessors use the snapshot until Refresh is called.
+// A Snapshot captures a Sandbox's filesystem, so that a new Sandbox can start
+// from it.
 type Snapshot struct {
 	svc  *api.SandboxesServiceClient
 	ctxv *runtime.Context
@@ -311,30 +312,51 @@ func (r *Snapshot) Excludes() []string {
 	return runtime.Strings(r.data, "tar_excludes")
 }
 
-// Dict returns a curated summary of this Snapshot.
+// Dict returns this Snapshot's public data, read from its local snapshot
+// without a request.
 //
-// The declared summary rather than every field, so output stays readable and stable;
-// individual members remain available directly.
+// It has every public member: each field that is neither hidden nor sensitive,
+// each projection that isn't deprecated, each mapped and computed member and each
+// predicate, keyed by its snake_case name and nil when it has no value. Values are
+// what JSON holds and what `lightning ... -o json` prints: enums and mapped
+// members as their strings, times as the RFC 3339 text the API sent, and a
+// reference as its id, or {"id": ..., "type": ...} when its kind varies. The
+// members themselves stay available as methods.
 func (r *Snapshot) Dict() map[string]any {
 	if r == nil {
 		return nil
 	}
 	return map[string]any{
-		"id":                  r.ID(),
-		"status":              r.Status(),
-		"runtime":             r.Runtime(),
-		"size_bytes":          r.SizeBytes(),
-		"source_sandbox_name": r.SourceSandboxName(),
+		"id":                               runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "id"}),
+		"status":                           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "status"}),
+		"size_bytes":                       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "size_bytes"}),
+		"created_at":                       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "created_at"}),
+		"runtime":                          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "runtime"}),
+		"source_sandbox_name":              runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "source_sandbox_name"}),
+		"auto":                             runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "source_sandbox_persistent", DefaultBoolFalse: true}),
+		"excludes":                         runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "tar_excludes"}),
+		"expires_at":                       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "expires_at"}),
+		"failure_reason":                   runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "failure_reason"}),
+		"filesystem_size_bytes":            runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "filesystem_size_bytes"}),
+		"includes_memory":                  runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "includes_memory"}),
+		"memory_size_bytes":                runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "memory_size_bytes"}),
+		"organization_id":                  runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "organization_id"}),
+		"project_id":                       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "project_id"}),
+		"rootfs_digest":                    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "rootfs_digest"}),
+		"runtime_image":                    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "runtime_image"}),
+		"source_sandbox_id":                runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "source_sandbox_id"}),
+		"source_sandbox_instance_type":     runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "source_sandbox_instance_type"}),
+		"source_sandbox_memory_compatible": runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "source_sandbox_memory_compatible"}),
+		"source_sandbox_network_policy":    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "source_sandbox_network_policy", NestedMaps: []runtime.PublicNestedMap{{Path: []string{"mode"}, Map: map[string]string{"allow-all": "allow-all", "default-deny": "default-deny", "deny-all": "deny-all"}, Default: "allow-all"}}}),
+		"source_sandbox_purpose":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "source_sandbox_purpose"}),
+		"updated_at":                       runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "updated_at"}),
 	}
 }
 
-// JSON returns the summary as indented JSON.
+// JSON returns the public data from Dict as indented JSON, in its order: the
+// table's columns first, then the rest by name, as the CLI's -o json prints it.
 func (r *Snapshot) JSON() (string, error) {
-	data, err := json.MarshalIndent(r.Dict(), "", "  ")
-	if err != nil {
-		return "", err
-	}
-	return string(data), nil
+	return runtime.PublicJSON([]string{"id", "status", "size_bytes", "created_at", "runtime", "source_sandbox_name", "auto", "excludes", "expires_at", "failure_reason", "filesystem_size_bytes", "includes_memory", "memory_size_bytes", "organization_id", "project_id", "rootfs_digest", "runtime_image", "source_sandbox_id", "source_sandbox_instance_type", "source_sandbox_memory_compatible", "source_sandbox_network_policy", "source_sandbox_purpose", "updated_at"}, r.Dict())
 }
 
 // GetSnapshot resolves an existing Snapshot by id.
