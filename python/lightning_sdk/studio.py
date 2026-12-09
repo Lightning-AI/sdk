@@ -351,6 +351,8 @@ class Studio(metaclass=TrackCallsMeta):
         machine: Optional[Union[Machine, str]] = None,
         interruptible: Optional[bool] = None,
         max_runtime: Optional[int] = None,
+        *,
+        no_max_runtime: Optional[bool] = None,
     ) -> None:
         """Starts a Studio on the specified machine type (default: CPU-4).
 
@@ -359,10 +361,14 @@ class Studio(metaclass=TrackCallsMeta):
             interruptible: whether to use interruptible machines
             max_runtime: the duration (in seconds) for which to allocate the machine.
                 Irrelevant for most machines, required for some of the top-end machines on GCP.
-                If in doubt, set it. Won't have an effect on machines not requiring it.
-                Defaults to 3h
+                When unset, the Studio keeps the run duration it last ran with. If it has none saved,
+                a machine that only runs for a set time gets the server's default, and other machines
+                run with no limit.
+            no_max_runtime: Run the machine with no time limit instead of the one the Studio last ran with.
+                Can't be combined with max_runtime, or used on a machine that only runs for a set time.
 
         Raises:
+            ValueError: If both ``max_runtime`` and ``no_max_runtime`` are set.
             RuntimeError: If the Studio is already running on a different machine or is not stopped.
             RuntimeError: If the requested machine has no available capacity.
             RuntimeError: If the started instance fails or stops before becoming ready.
@@ -371,6 +377,9 @@ class Studio(metaclass=TrackCallsMeta):
             UserWarning: If the requested machine is not a known machine type for the selected
                 cloud account. It is treated as a custom instance type and passed through as-is.
         """
+        if no_max_runtime and max_runtime is not None:
+            raise ValueError("Pass either max_runtime or no_max_runtime, not both.")
+
         # Check to see if we're inside a studio and if its running
         current_studio_machine = None
         current_studio_id = os.environ.get("LIGHTNING_CLOUD_SPACE_ID", "") or None
@@ -456,6 +465,7 @@ class Studio(metaclass=TrackCallsMeta):
                     new_machine,
                     interruptible=interruptible,
                     max_runtime=max_runtime,
+                    no_max_runtime=no_max_runtime,
                 )
 
                 # Track progress through completion
@@ -465,7 +475,12 @@ class Studio(metaclass=TrackCallsMeta):
         else:
             # Use the blocking version if no progress is needed
             self._studio_api.start_studio(
-                self._studio.id, self._teamspace.id, new_machine, interruptible=interruptible, max_runtime=max_runtime
+                self._studio.id,
+                self._teamspace.id,
+                new_machine,
+                interruptible=interruptible,
+                max_runtime=max_runtime,
+                no_max_runtime=no_max_runtime,
             )
 
         self._setup()

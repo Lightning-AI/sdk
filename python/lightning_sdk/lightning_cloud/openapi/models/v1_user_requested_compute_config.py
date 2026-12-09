@@ -52,6 +52,7 @@ class V1UserRequestedComputeConfig(object):
         'gpu_image_override': 'str',
         'id': 'str',
         'name': 'str',
+        'no_run_duration': 'bool',
         'placement_group_id': 'str',
         'requested_run_duration_seconds': 'str',
         'same_compute_on_resume': 'bool',
@@ -67,6 +68,7 @@ class V1UserRequestedComputeConfig(object):
         'gpu_image_override': 'gpuImageOverride',
         'id': 'id',
         'name': 'name',
+        'no_run_duration': 'noRunDuration',
         'placement_group_id': 'placementGroupId',
         'requested_run_duration_seconds': 'requestedRunDurationSeconds',
         'same_compute_on_resume': 'sameComputeOnResume',
@@ -74,7 +76,7 @@ class V1UserRequestedComputeConfig(object):
         'spot': 'spot'
     }
 
-    def __init__(self, affinity_identifier: 'str' =None, cluster_override: 'str' =None, count: 'int' =None, cpu_image_override: 'str' =None, gpu_image_override: 'str' =None, id: 'str' =None, name: 'str' =None, placement_group_id: 'str' =None, requested_run_duration_seconds: 'str' =None, same_compute_on_resume: 'bool' =None, shm_size: 'int' =None, spot: 'bool' =None):  # noqa: E501
+    def __init__(self, affinity_identifier: 'str' =None, cluster_override: 'str' =None, count: 'int' =None, cpu_image_override: 'str' =None, gpu_image_override: 'str' =None, id: 'str' =None, name: 'str' =None, no_run_duration: 'bool' =None, placement_group_id: 'str' =None, requested_run_duration_seconds: 'str' =None, same_compute_on_resume: 'bool' =None, shm_size: 'int' =None, spot: 'bool' =None):  # noqa: E501
         """V1UserRequestedComputeConfig - a model defined in Swagger"""  # noqa: E501
         self._affinity_identifier = None
         self._cluster_override = None
@@ -83,6 +85,7 @@ class V1UserRequestedComputeConfig(object):
         self._gpu_image_override = None
         self._id = None
         self._name = None
+        self._no_run_duration = None
         self._placement_group_id = None
         self._requested_run_duration_seconds = None
         self._same_compute_on_resume = None
@@ -103,6 +106,8 @@ class V1UserRequestedComputeConfig(object):
             self.id = id
         if name is not None:
             self.name = name
+        if no_run_duration is not None:
+            self.no_run_duration = no_run_duration
         if placement_group_id is not None:
             self.placement_group_id = placement_group_id
         if requested_run_duration_seconds is not None:
@@ -268,6 +273,29 @@ class V1UserRequestedComputeConfig(object):
         """
 
         self._name = name
+
+    @property
+    def no_run_duration(self) -> 'bool':
+        """Gets the no_run_duration of this V1UserRequestedComputeConfig.  # noqa: E501
+
+        Runs a Studio's machine with no run duration. Without it, a start that sends no requested_run_duration_seconds keeps the Studio's saved run duration. Can't be sent with requested_run_duration_seconds, or for a non-spot machine that only runs with DWS.  # noqa: E501
+
+        :return: The no_run_duration of this V1UserRequestedComputeConfig.  # noqa: E501
+        :rtype: bool
+        """
+        return self._no_run_duration
+
+    @no_run_duration.setter
+    def no_run_duration(self, no_run_duration: 'bool'):
+        """Sets the no_run_duration of this V1UserRequestedComputeConfig.
+
+        Runs a Studio's machine with no run duration. Without it, a start that sends no requested_run_duration_seconds keeps the Studio's saved run duration. Can't be sent with requested_run_duration_seconds, or for a non-spot machine that only runs with DWS.  # noqa: E501
+
+        :param no_run_duration: The no_run_duration of this V1UserRequestedComputeConfig.  # noqa: E501
+        :type: bool
+        """
+
+        self._no_run_duration = no_run_duration
 
     @property
     def placement_group_id(self) -> 'str':

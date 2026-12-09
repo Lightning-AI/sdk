@@ -1,3 +1,4 @@
+import inspect
 import os
 from unittest import mock
 
@@ -1389,3 +1390,51 @@ def test_studio_start_explicit_machine_overrides_current_studio_machine(
 
     assert studio.status == Status.Running
     assert studio.machine == Machine.from_str("cpu-8")
+
+
+def test_start_signature_keeps_positional_order_and_adds_keyword_only_no_max_runtime():
+    params = inspect.signature(Studio.start).parameters
+
+    assert list(params) == ["self", "machine", "interruptible", "max_runtime", "no_max_runtime"]
+    assert params["max_runtime"].kind is inspect.Parameter.POSITIONAL_OR_KEYWORD
+    assert params["max_runtime"].default is None
+    assert params["no_max_runtime"].kind is inspect.Parameter.KEYWORD_ONLY
+    assert params["no_max_runtime"].default is None
+
+
+@pytest.fixture()
+def stopped_studio(monkeypatch):
+    monkeypatch.setattr(Studio, "status", property(lambda self: Status.Stopped))
+    monkeypatch.setattr(Studio, "_setup", lambda self: None)
+    monkeypatch.setattr("lightning_sdk.studio._get_org_id", lambda teamspace: "org-abc")
+    studio = Studio.__new__(Studio)
+    studio._studio_api = mock.MagicMock()
+    studio._teamspace = mock.MagicMock(id="ts-abc")
+    studio._studio = mock.MagicMock(id="st-abc", cluster_id="cluster-abc")
+    return studio
+
+
+@pytest.mark.parametrize("show_progress", [False, True])
+@pytest.mark.parametrize(
+    ("kwargs", "expected"),
+    [
+        ({}, {"max_runtime": None, "no_max_runtime": None}),
+        ({"max_runtime": 3600}, {"max_runtime": 3600, "no_max_runtime": None}),
+        ({"no_max_runtime": True}, {"max_runtime": None, "no_max_runtime": True}),
+    ],
+)
+def test_start_passes_run_duration_to_api(monkeypatch, stopped_studio, show_progress, kwargs, expected):
+    monkeypatch.setattr(Studio, "show_progress", show_progress)
+    monkeypatch.setattr("lightning_sdk.utils.progress.StudioProgressTracker", mock.MagicMock())
+
+    stopped_studio.start(Machine.CPU, False, **kwargs)
+
+    start = stopped_studio._studio_api.start_studio_async if show_progress else stopped_studio._studio_api.start_studio
+    start.assert_called_once_with("st-abc", "ts-abc", Machine.CPU, interruptible=False, **expected)
+
+
+def test_start_refuses_max_runtime_with_no_max_runtime(stopped_studio):
+    with pytest.raises(ValueError, match=r"^Pass either max_runtime or no_max_runtime, not both\.$"):
+        stopped_studio.start(Machine.CPU, False, 3600, no_max_runtime=True)
+
+    assert stopped_studio._studio_api.mock_calls == []
