@@ -125,7 +125,7 @@ export class FileSystem {
   }
 
   /**
-   * List all direct entries, including hidden entries.
+   * List the names of a directory's entries, including hidden ones. Raises OperationFailedError when the directory doesn't exist.
    * @param path Directory whose entries to list.
    */
   async readdir(path: string): globalThis.Promise<string[]> {
@@ -175,7 +175,7 @@ export class FileSystem {
   }
 
   /**
-   * Remove a file or directory.
+   * Remove a file or directory. Without recursive, raises OperationFailedError when the path doesn't exist or is a directory.
    * @param path Path of the file or directory to remove.
    */
   async rm(
@@ -200,7 +200,7 @@ export class FileSystem {
   }
 
   /**
-   * Read file metadata.
+   * Read file metadata. Raises OperationFailedError when the path doesn't exist.
    * @param path Path of the file or directory to describe.
    */
   async stat(path: string): globalThis.Promise<FileStat> {

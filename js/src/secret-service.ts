@@ -189,7 +189,7 @@ export class SecretServiceClient {
   // resource's client, and it must share this connection rather than open a second one.
   constructor(readonly transport: Transport) {}
 
-  /** POST /v1/projects/{project_id}/secrets */
+  /** Create a secret in a teamspace. */
   async createSecret(
     projectId: string,
     query?: Record<string, string | undefined>,
@@ -205,7 +205,7 @@ export class SecretServiceClient {
     return data;
   }
 
-  /** POST /v1/secrets */
+  /** Create a personal secret, which belongs to you rather than a teamspace. */
   async createUserSecret(
     query?: Record<string, string | undefined>,
     body?: Record<string, unknown>,
@@ -219,7 +219,7 @@ export class SecretServiceClient {
     return data;
   }
 
-  /** DELETE /v1/projects/{project_id}/secrets/{id} */
+  /** Delete one of a teamspace's secrets. */
   async deleteSecret(
     projectId: string,
     id: string,
@@ -238,7 +238,7 @@ export class SecretServiceClient {
     return data;
   }
 
-  /** DELETE /v1/secrets/{id} */
+  /** Delete one of your personal secrets. */
   async deleteUserSecret(
     id: string,
     query?: Record<string, string | undefined>,
@@ -271,7 +271,7 @@ export class SecretServiceClient {
     return data;
   }
 
-  /** GET /v1/projects/{project_id}/secrets */
+  /** List a teamspace's secrets. */
   async listSecrets(
     projectId: string,
     query?: Record<string, string | undefined>,
@@ -289,7 +289,7 @@ export class SecretServiceClient {
     return data;
   }
 
-  /** GET /v1/secrets */
+  /** List your personal secrets. */
   async listUserSecrets(
     query?: Record<string, string | undefined>,
   ): Promise<Record<string, unknown>> {
@@ -302,7 +302,7 @@ export class SecretServiceClient {
     return data;
   }
 
-  /** PUT /v1/projects/{project_id}/secrets/{id} */
+  /** Replace the value of one of a teamspace's secrets. */
   async updateSecret(
     projectId: string,
     id: string,
@@ -319,7 +319,7 @@ export class SecretServiceClient {
     return data;
   }
 
-  /** PUT /v1/secrets/{id} */
+  /** Replace the value of one of your personal secrets. */
   async updateUserSecret(
     id: string,
     query?: Record<string, string | undefined>,

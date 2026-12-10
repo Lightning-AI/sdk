@@ -37,14 +37,14 @@ type SandboxCreateOptions struct {
 	Name           *string           // The sandbox name; defaults to sandbox-<UTC time>-<six random hex characters>.
 	Runtime        *string           // A curated runtime such as node24; exclusive with image.
 	Image          *string           // A custom OCI image for the root filesystem; CPU sandboxes only.
-	ImageSecretRef *string           // A teamspace Docker-registry secret that pulls a private image.
-	Docker         *bool             // Run a Docker daemon inside the sandbox (the runtime's -docker variant).
+	ImageSecretRef *string           // A teamspace Docker-registry secret that pulls a private image; only with a custom image.
+	Docker         *bool             // Run a Docker daemon inside the sandbox (the runtime's -docker variant); not with a custom image or a snapshot.
 	Spot           *bool             // Run on interruptible capacity.
 	Ports          *[]string         // Ports to expose at public URLs.
 	Teamspace      *Teamspace        // The teamspace to create in, as owner/name or a Teamspace; defaults to the configured teamspace.
 	SnapshotID     *string           // Restore from this snapshot.
 	Persistent     *bool             // Keep the filesystem across stops through automatic snapshots.
-	NetworkPolicy  **NetworkPolicy   // The egress policy; CPU sandboxes only.
+	NetworkPolicy  **NetworkPolicy   // The egress policy; CPU sandboxes only. Its mode is allow-all (the default), deny-all or default-deny; with default-deny, allowed_cidrs lists the IPv4 ranges the sandbox can still reach.
 	StorageGb      *uint64           // The writable disk size in GB; CPU sandboxes only.
 	Timeout        *uint64           // The maximum lifetime in milliseconds.
 	Warm           **SandboxWarmSpec // A recipe the sandbox has already run when you get it.

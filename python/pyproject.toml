@@ -56,6 +56,9 @@ Repository = "https://github.com/Lightning-AI/sdk"
 Issues = "https://github.com/Lightning-AI/sdk/issues"
 Changelog = "https://github.com/Lightning-AI/sdk/releases"
 
+[project.scripts]
+"lightning" = "lightning_sdk._cli_shim:main"
+
 [tool.setuptools.packages.find]
 include = ["lightning_sdk", "lightning_sdk.*"]
 

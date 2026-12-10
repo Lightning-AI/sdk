@@ -281,6 +281,7 @@ var CloudSpaceServiceClientCreateCloudSpaceJSONFields = map[string][]runtime.JSO
 		{Name: "cluster_override", JSONName: "clusterOverride", Message: "", Map: false},
 		{Name: "placement_group_id", JSONName: "placementGroupId", Message: "", Map: false},
 		{Name: "no_run_duration", JSONName: "noRunDuration", Message: "", Map: false},
+		{Name: "regions", JSONName: "regions", Message: "", Map: false},
 	},
 }
 
@@ -607,6 +608,7 @@ var CloudSpaceServiceClientCreateLightningRunJSONFields = map[string][]runtime.J
 		{Name: "cluster_override", JSONName: "clusterOverride", Message: "", Map: false},
 		{Name: "placement_group_id", JSONName: "placementGroupId", Message: "", Map: false},
 		{Name: "no_run_duration", JSONName: "noRunDuration", Message: "", Map: false},
+		{Name: "regions", JSONName: "regions", Message: "", Map: false},
 	},
 	"grid.v1.UserRequestedFlowComputeConfig": {
 		{Name: "name", JSONName: "name", Message: "", Map: false},
@@ -898,6 +900,7 @@ var CloudSpaceServiceClientForkCloudSpaceJSONFields = map[string][]runtime.JSONF
 		{Name: "cluster_override", JSONName: "clusterOverride", Message: "", Map: false},
 		{Name: "placement_group_id", JSONName: "placementGroupId", Message: "", Map: false},
 		{Name: "no_run_duration", JSONName: "noRunDuration", Message: "", Map: false},
+		{Name: "regions", JSONName: "regions", Message: "", Map: false},
 	},
 }
 
@@ -1143,6 +1146,7 @@ var CloudSpaceServiceClientGetCloudSpaceJSONFields = map[string][]runtime.JSONFi
 		{Name: "cluster_override", JSONName: "clusterOverride", Message: "", Map: false},
 		{Name: "placement_group_id", JSONName: "placementGroupId", Message: "", Map: false},
 		{Name: "no_run_duration", JSONName: "noRunDuration", Message: "", Map: false},
+		{Name: "regions", JSONName: "regions", Message: "", Map: false},
 	},
 }
 
@@ -1291,6 +1295,7 @@ var CloudSpaceServiceClientGetCloudSpaceInstanceStatusJSONFields = map[string][]
 		{Name: "cluster_override", JSONName: "clusterOverride", Message: "", Map: false},
 		{Name: "placement_group_id", JSONName: "placementGroupId", Message: "", Map: false},
 		{Name: "no_run_duration", JSONName: "noRunDuration", Message: "", Map: false},
+		{Name: "regions", JSONName: "regions", Message: "", Map: false},
 	},
 }
 
@@ -1563,6 +1568,7 @@ var CloudSpaceServiceClientListCloudSpacesJSONFields = map[string][]runtime.JSON
 		{Name: "cluster_override", JSONName: "clusterOverride", Message: "", Map: false},
 		{Name: "placement_group_id", JSONName: "placementGroupId", Message: "", Map: false},
 		{Name: "no_run_duration", JSONName: "noRunDuration", Message: "", Map: false},
+		{Name: "regions", JSONName: "regions", Message: "", Map: false},
 	},
 }
 
@@ -1886,6 +1892,7 @@ var CloudSpaceServiceClientUpdateCloudSpaceJSONFields = map[string][]runtime.JSO
 		{Name: "cluster_override", JSONName: "clusterOverride", Message: "", Map: false},
 		{Name: "placement_group_id", JSONName: "placementGroupId", Message: "", Map: false},
 		{Name: "no_run_duration", JSONName: "noRunDuration", Message: "", Map: false},
+		{Name: "regions", JSONName: "regions", Message: "", Map: false},
 	},
 }
 
@@ -1929,6 +1936,7 @@ var CloudSpaceServiceClientUpdateCloudSpaceInstanceConfigJSONFields = map[string
 		{Name: "cluster_override", JSONName: "clusterOverride", Message: "", Map: false},
 		{Name: "placement_group_id", JSONName: "placementGroupId", Message: "", Map: false},
 		{Name: "no_run_duration", JSONName: "noRunDuration", Message: "", Map: false},
+		{Name: "regions", JSONName: "regions", Message: "", Map: false},
 	},
 }
 
@@ -1972,6 +1980,7 @@ var CloudSpaceServiceClientUpdateCloudSpaceSleepConfigJSONFields = map[string][]
 		{Name: "cluster_override", JSONName: "clusterOverride", Message: "", Map: false},
 		{Name: "placement_group_id", JSONName: "placementGroupId", Message: "", Map: false},
 		{Name: "no_run_duration", JSONName: "noRunDuration", Message: "", Map: false},
+		{Name: "regions", JSONName: "regions", Message: "", Map: false},
 	},
 }
 

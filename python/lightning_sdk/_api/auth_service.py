@@ -171,7 +171,6 @@ _get_user_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("disable_coding_agents", "disableCodingAgents", "", False),
         ("timezone", "timezone", "", False),
         ("show_max_mmt_capacity", "showMaxMmtCapacity", "", False),
-        ("allow_billing_activity_page_v2", "allowBillingActivityPageV2", "", False),
         ("default_teamspace_ids", "defaultTeamspaceIds", "", False),
         ("nairr", "nairr", "", False),
         ("allow_billing_breakdown_page_v2", "allowBillingBreakdownPageV2", "", False),
@@ -271,7 +270,6 @@ _get_user_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("f_323", "f323", "", False),
         ("f_324", "f324", "", False),
         ("f_328", "f328", "", False),
-        ("f_329", "f329", "", False),
         ("f_331", "f331", "", False),
         ("f_332", "f332", "", False),
         ("f_333", "f333", "", False),
@@ -298,7 +296,6 @@ _get_user_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("f_367", "f367", "", False),
         ("f_369", "f369", "", False),
         ("f_372", "f372", "", False),
-        ("f_375", "f375", "", False),
         ("f_376", "f376", "", False),
         ("f_378", "f378", "", False),
         ("f_380", "f380", "", False),
@@ -314,6 +311,7 @@ _get_user_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("f_393", "f393", "", False),
         ("f_394", "f394", "", False),
         ("f_395", "f395", "", False),
+        ("f_396", "f396", "", False),
     ],
 }
 

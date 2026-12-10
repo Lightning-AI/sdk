@@ -29,7 +29,7 @@ type userOperations struct {
 	resource *User
 }
 
-// CreateTeamspace Create a Teamspace in the authenticated user's personal organization.
+// CreateTeamspace Create a teamspace in your personal organization. Works only for the user you're signed in as.
 //
 // Parameters:
 //

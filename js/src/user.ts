@@ -90,7 +90,7 @@ export class User implements Owner {
   }
 
   /**
-   * Create a Teamspace in the authenticated user's personal organization.
+   * Create a teamspace in your personal organization. Works only for the user you're signed in as.
    * @param name The name for the new teamspace.
    */
   async createTeamspace(name: string): globalThis.Promise<Teamspace> {
@@ -163,8 +163,8 @@ export class User implements Owner {
   }
 
   /**
-   * Delete a generic user secret.
-   * @param key Secret name. Must contain only alphanumeric characters and underscores, and must not start with a digit.
+   * Delete one of your generic personal secrets. Works only for the user you're signed in as.
+   * @param key Secret name. Must start with a letter or underscore and contain only alphanumeric characters and underscores.
    */
   async deleteSecret(key: string): globalThis.Promise<void> {
     if (
@@ -238,8 +238,9 @@ export class User implements Owner {
   }
 
   /**
-   * Create or replace a generic user secret.
-   * @param key Secret name. Must contain only alphanumeric characters and underscores, and must not start with a digit.
+   * Create or replace one of your generic personal secrets. Works only for the user you're signed in as.
+   * @param key Secret name. Must start with a letter or underscore and contain only alphanumeric characters and underscores.
+   * @param value The secret's value. It's stored encrypted and never returned.
    */
   async setSecret(key: string, value: string): globalThis.Promise<void> {
     if (
@@ -314,7 +315,7 @@ export class User implements Owner {
     return new UserServiceClient(new Transport());
   }
 
-  /** user id Reads the local snapshot. */
+  /** The user ID. Reads the local snapshot. */
   get id(): string {
     return readString(this.data, "id");
   }
@@ -425,7 +426,7 @@ export class User implements Owner {
   }
 
   /**
-   * Organizations this user belongs to.
+   * Your organizations; works only for the user you're signed in as.
    *
    * The same listing as `Organization.list()`, filtered to this User.
    * An async generator, so pages are fetched on demand; unlike a getter it makes requests.
@@ -448,7 +449,9 @@ export class User implements Owner {
   }
 
   /**
-   * Secret metadata belonging to this user.
+   * Your personal secrets, without their values; works only for the user you're signed
+   * in as. Python returns a dict that maps each generic secret's name to
+   * `***REDACTED***`, and the other SDKs return Secret objects.
    *
    * The same listing as `Secret.list()`, filtered to this User.
    * An async generator, so pages are fetched on demand; unlike a getter it makes requests.
@@ -473,7 +476,7 @@ export class User implements Owner {
   }
 
   /**
-   * Teamspaces owned by this user.
+   * Teamspaces this user owns directly, rather than through an organization.
    *
    * The same listing as `Teamspace.list()`, filtered to this User.
    * An async generator, so pages are fetched on demand; unlike a getter it makes requests.

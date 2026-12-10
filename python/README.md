@@ -10,6 +10,38 @@ The Lightning AI SDK, to create and manage Studios, Jobs, Deployments and more o
 pip install lightning-sdk
 ```
 
+## Usage
+
+Sign in once with the [`lightning` CLI](https://lightning.ai/docs/platform/developers/reference/cli)'s
+`lightning login`. The SDK uses the same login.
+
+Start a Studio, run a command on it, and stop it:
+
+```python
+from lightning_sdk import Machine, Studio
+
+studio = Studio.create("my-studio", teamspace="owner/teamspace")
+studio.start(Machine.CPU)
+print(studio.run("python --version"))
+studio.stop()
+```
+
+Run a Job from a Docker image and wait for it to finish:
+
+```python
+from lightning_sdk import Job, Machine
+
+job = Job.run(
+    "hello",
+    "python -c 'print(42)'",
+    machine=Machine.CPU,
+    image="python:3.11-slim",
+    teamspace="owner/teamspace",
+)
+job.wait()
+print(job.status)
+```
+
 ## Links
 
 - [Documentation](https://lightning.ai/docs/sdk/stable)

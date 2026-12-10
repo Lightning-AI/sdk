@@ -2482,7 +2482,7 @@ class JobsServiceClient(Generic[_ResponseT]):
         project_id: str,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """Download this Job's logs to a file and return its path."""
+        """Download this Job's logs to job-<name>.log in the working directory."""
         path = f"/v1/projects/{urllib.parse.quote(str(project_id), safe='')}/page-logs"
         data: _ResponseT = self._transport.request(
             "GET",
@@ -2539,7 +2539,7 @@ class JobsServiceClient(Generic[_ResponseT]):
         id: str,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """DELETE /v1/projects/{project_id}/jobs/{id}"""
+        """Delete this job. You can't undo this."""
         # Not safe to repeat blindly: a retry first checks whether this attempt landed.
         data = cast(
             _ResponseT,
@@ -2730,7 +2730,7 @@ class JobsServiceClient(Generic[_ResponseT]):
         query: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """PUT /v1/projects/{project_id}/jobs/{id}"""
+        """Ask this job to stop. Returns once the request is accepted, usually before the job has stopped; call `wait()` to block until it has."""
         data = cast(
             _ResponseT,
             route_request(

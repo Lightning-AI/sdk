@@ -62,7 +62,7 @@ func GetSnapshotSandbox(ctx context.Context, snapshotId string) (*Snapshot, erro
 // SandboxListSnapshotsOptions configures ListSnapshots.
 type SandboxListSnapshotsOptions struct {
 	Name      *string    // Only snapshots of sandboxes with this name.
-	SortOrder *string    // asc or desc by creation time.
+	SortOrder *string    // Sort by creation time: asc or desc.
 	Teamspace *Teamspace // Only this teamspace's snapshots, as owner/name or a Teamspace.
 }
 
@@ -82,7 +82,7 @@ func ListSnapshotsSandbox(ctx context.Context, options ...SandboxListSnapshotsOp
 		var recipeValue1 string
 		var recipeValue1Present bool
 		if !recipeValue1Present {
-			if teamspace != nil {
+			if teamspace != nil && teamspace.data["name"] != nil {
 				recipeValue1 = func(value *Teamspace) string {
 					if value == nil {
 						return ""

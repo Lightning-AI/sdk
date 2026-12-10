@@ -10,6 +10,36 @@ The Lightning AI SDK, to create and manage Studios, Jobs, Deployments and more o
 npm install @lightningai/sdk
 ```
 
+## Usage
+
+Sign in once with the [`lightning` CLI](https://lightning.ai/docs/platform/developers/reference/cli)'s
+`lightning login`. The SDK uses the same login.
+
+Start a Studio, run a command on it, and stop it:
+
+```ts
+import { Machine, Studio } from "@lightningai/sdk";
+
+const studio = await Studio.create({ name: "my-studio", teamspace: "owner/teamspace" });
+await studio.start({ machine: Machine.CPU });
+console.log(await studio.run("python --version"));
+await studio.stop();
+```
+
+Run a Job from a Docker image and wait for it to finish:
+
+```ts
+import { Job, Machine } from "@lightningai/sdk";
+
+const job = await Job.run("hello", "python -c 'print(42)'", {
+  machine: Machine.CPU,
+  image: "python:3.11-slim",
+  teamspace: "owner/teamspace",
+});
+await job.wait();
+console.log(await job.status());
+```
+
 ## Links
 
 - [Documentation](https://lightning.ai/docs/sdk/stable)

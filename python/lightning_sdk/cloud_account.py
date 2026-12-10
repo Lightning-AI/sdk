@@ -142,7 +142,7 @@ class CloudAccount:
 
     @property
     def project_id(self) -> str | None:
-        """The project_id.
+        """The ID of the teamspace the cloud account belongs to.
 
         Reads the local snapshot; never makes a request.
         """
@@ -151,7 +151,7 @@ class CloudAccount:
 
     @property
     def cluster_id(self) -> str:
-        """The cluster_id.
+        """The cloud account ID, the same as `id`.
 
         Reads the local snapshot; never makes a request.
         """
@@ -160,7 +160,7 @@ class CloudAccount:
 
     @property
     def created_at(self) -> datetime | None:
-        """The created_at.
+        """When the cloud account was added to the teamspace.
 
         Reads the local snapshot; never makes a request.
         """
@@ -171,7 +171,7 @@ class CloudAccount:
 
     @property
     def updated_at(self) -> datetime | None:
-        """The updated_at.
+        """When the cloud account's settings in the teamspace last changed.
 
         Reads the local snapshot; never makes a request.
         """
@@ -182,7 +182,7 @@ class CloudAccount:
 
     @property
     def cluster_name(self) -> str:
-        """The cluster_name.
+        """The cloud account name, the same as `name`.
 
         Reads the local snapshot; never makes a request.
         """
@@ -191,7 +191,7 @@ class CloudAccount:
 
     @property
     def cluster_region(self) -> str | None:
-        """The cluster_region.
+        """The cloud account region, the same as `region`.
 
         Reads the local snapshot; never makes a request.
         """
@@ -200,7 +200,7 @@ class CloudAccount:
 
     @property
     def is_cluster_healthy(self) -> bool | None:
-        """The is_cluster_healthy.
+        """Whether the cloud account is healthy, the same as `healthy`.
 
         Reads the local snapshot; never makes a request.
         """
@@ -336,7 +336,7 @@ class CloudAccount:
         *,
         teamspace: str | "Teamspace" | None = None,
     ) -> Iterator["CloudAccount"]:
-        """ListClusters returns the clusters that have been added to the project
+        """List each cloud account the teamspace can run on with its region and health.
 
         Yields lazily: callers commonly want only the first few results, so pages
         are fetched on demand rather than drained up front.

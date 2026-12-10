@@ -33,7 +33,7 @@ type studioDuplication struct {
 // StudioDuplicateOptions configures Duplicate.
 type StudioDuplicateOptions struct {
 	TargetTeamspace *Teamspace // The teamspace to duplicate the Studio to. Must have the same owner as the source teamspace; the source Studio's teamspace when omitted.
-	Machine         *Machine   // The machine to start the duplicate on. Defaults to CPU.
+	Machine         *Machine   // The machine to start the duplicate on. Defaults to cpu-4 (`Machine.CPU`).
 	Name            *string    // The name of the duplicate; generated from the source's name when omitted.
 }
 
@@ -82,7 +82,7 @@ func (c *studioDuplication) Duplicate(ctx context.Context, options ...StudioDupl
 		return nil, fmt.Errorf("%w: %s", ErrInvalidArgument, "Source Teamspace membership was not found.")
 	}
 	var targetMembership map[string]any
-	if targetTeamspace != nil {
+	if targetTeamspace != nil && targetTeamspace.data["name"] != nil {
 		targetMembershipResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewProjectsServiceClient(tr)
@@ -109,7 +109,7 @@ func (c *studioDuplication) Duplicate(ctx context.Context, options ...StudioDupl
 			if !ok {
 				continue
 			}
-			if targetMembershipCandidate0 == nil && targetTeamspace != nil && fmt.Sprint(runtime.AtPath(item, []string{"name"})) == fmt.Sprint(func(value *Teamspace) string {
+			if targetMembershipCandidate0 == nil && targetTeamspace != nil && targetTeamspace.data["name"] != nil && fmt.Sprint(runtime.AtPath(item, []string{"name"})) == fmt.Sprint(func(value *Teamspace) string {
 				if value == nil {
 					return ""
 				}
@@ -117,7 +117,7 @@ func (c *studioDuplication) Duplicate(ctx context.Context, options ...StudioDupl
 			}(targetTeamspace)) && fmt.Sprint(runtime.AtPath(item, []string{"owner_id"})) == fmt.Sprint(recipeStepField1) {
 				targetMembershipCandidate0 = item
 			}
-			if targetMembershipCandidate1 == nil && targetTeamspace != nil && fmt.Sprint(runtime.AtPath(item, []string{"display_name"})) == fmt.Sprint(func(value *Teamspace) string {
+			if targetMembershipCandidate1 == nil && targetTeamspace != nil && targetTeamspace.data["name"] != nil && fmt.Sprint(runtime.AtPath(item, []string{"display_name"})) == fmt.Sprint(func(value *Teamspace) string {
 				if value == nil {
 					return ""
 				}

@@ -130,37 +130,37 @@ export class CloudAccount {
     return id;
   }
 
-  /** The projectId. Reads the local snapshot. */
+  /** The ID of the teamspace the cloud account belongs to. Reads the local snapshot. */
   get projectId(): string {
     return readString(this.data, "project_id");
   }
 
-  /** The clusterId. Reads the local snapshot. */
+  /** The cloud account ID, the same as `id`. Reads the local snapshot. */
   get clusterId(): string {
     return readString(this.data, "cluster_id");
   }
 
-  /** The createdAt. Reads the local snapshot. */
+  /** When the cloud account was added to the teamspace. Reads the local snapshot. */
   get createdAt(): Date | undefined {
     return readDate(this.data, "created_at");
   }
 
-  /** The updatedAt. Reads the local snapshot. */
+  /** When the cloud account's settings in the teamspace last changed. Reads the local snapshot. */
   get updatedAt(): Date | undefined {
     return readDate(this.data, "updated_at");
   }
 
-  /** The clusterName. Reads the local snapshot. */
+  /** The cloud account name, the same as `name`. Reads the local snapshot. */
   get clusterName(): string {
     return readString(this.data, "cluster_name");
   }
 
-  /** The clusterRegion. Reads the local snapshot. */
+  /** The cloud account region, the same as `region`. Reads the local snapshot. */
   get clusterRegion(): string {
     return readString(this.data, "cluster_region");
   }
 
-  /** The isClusterHealthy. Reads the local snapshot. */
+  /** Whether the cloud account is healthy, the same as `healthy`. Reads the local snapshot. */
   get isClusterHealthy(): boolean {
     return readBoolean(this.data, "is_cluster_healthy");
   }

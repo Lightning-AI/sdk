@@ -47,10 +47,10 @@ pub struct SandboxCreationCreateArgs {
     /// A custom OCI image for the root filesystem; CPU sandboxes only.
     #[arg(long = "image")]
     pub image: Option<String>,
-    /// A teamspace Docker-registry secret that pulls a private image.
+    /// A teamspace Docker-registry secret that pulls a private image; only with a custom image.
     #[arg(long = "image-secret-ref")]
     pub image_secret_ref: Option<String>,
-    /// Run a Docker daemon inside the sandbox (the runtime's -docker variant).
+    /// Run a Docker daemon inside the sandbox (the runtime's -docker variant); not with a custom image or a snapshot.
     #[arg(long = "docker", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
     pub docker: Option<bool>,
     /// Run on interruptible capacity.
@@ -68,7 +68,7 @@ pub struct SandboxCreationCreateArgs {
     /// Keep the filesystem across stops through automatic snapshots.
     #[arg(long = "persistent", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
     pub persistent: Option<bool>,
-    /// The egress policy; CPU sandboxes only.
+    /// The egress policy; CPU sandboxes only. Its mode is allow-all (the default), deny-all or default-deny; with default-deny, allowed_cidrs lists the IPv4 ranges the sandbox can still reach.
     #[arg(long = "network-policy", value_name = "JSON", value_parser = parse_json)]
     pub network_policy: Option<serde_json::Value>,
     /// The writable disk size in GB; CPU sandboxes only.

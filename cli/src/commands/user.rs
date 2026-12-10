@@ -126,20 +126,29 @@ pub enum UserCommand {
     /// Show a user
     #[command(after_long_help = crate::runtime::output::fields_help(&["name", "id"], &[], &[], &[]))]
     Get(GetUserArgs),
-    /// Organizations this user belongs to
+    /// Your organizations; works only for the user you're signed in as
     #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "default_cloud_account", "id", "is_personal"], &[], &[], &[]))]
     Organizations(UserOrganizationsArgs),
-    /// Secret metadata belonging to this user
+    /// Your personal secrets, without their values; works only for the user...
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     Secrets(UserSecretsArgs),
-    /// Teamspaces owned by this user
+    /// Teamspaces this user owns directly, rather than through an organization
     #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "avatar_version", "default_cloud_account", "id", "owner", "start_studios_on_interruptible"], &[], &[], &[]))]
     Teamspaces(UserTeamspacesArgs),
-    /// Create a Teamspace in the authenticated user's personal organization
+    /// Create a teamspace in your personal organization
+    #[command(
+        long_about = "Create a teamspace in your personal organization. Works only for the user you're signed in as."
+    )]
     CreateTeamspace(crate::commands::user_operations::UserOperationsCreateTeamspaceArgs),
-    /// Delete a generic user secret
+    /// Delete one of your generic personal secrets
+    #[command(
+        long_about = "Delete one of your generic personal secrets. Works only for the user you're signed in as."
+    )]
     DeleteSecret(crate::commands::user_secrets::UserSecretsDeleteSecretArgs),
-    /// Create or replace a generic user secret
+    /// Create or replace one of your generic personal secrets
+    #[command(
+        long_about = "Create or replace one of your generic personal secrets. Works only for the user you're signed in as."
+    )]
     SetSecret(crate::commands::user_secrets::UserSecretsSetSecretArgs),
 }
 

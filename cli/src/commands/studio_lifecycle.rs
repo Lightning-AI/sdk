@@ -49,6 +49,9 @@ pub struct StudioLifecycleStartArgs {
     /// How long, in seconds, to allocate the machine for. Irrelevant for most machines; required for some top-end machines on GCP.
     #[arg(long = "max-runtime")]
     pub max_runtime: Option<u64>,
+    /// Run the machine with no time limit instead of the one the Studio last ran with. Can't be combined with max_runtime, or used on a machine that only runs for a set time.
+    #[arg(long = "no-max-runtime", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
+    pub no_max_runtime: Option<bool>,
     /// Cloud provider or cloud account to create the Studio on, with --create; when omitted, the configured cloud account or provider, else the current Studio's cloud account, else the teamspace's preferred one.
     #[arg(long = "cloud")]
     pub cloud: Option<String>,
@@ -177,6 +180,12 @@ pub async fn run_start(a: StudioLifecycleStartArgs, format: OutputFormat) -> Res
             )
         })?;
     let _ = &parent_id;
+    if (a.no_max_runtime == Some(true)) && (a.max_runtime).is_some() {
+        return Err(crate::runtime::errors::Error::new(
+            "InvalidArgumentError",
+            ["Pass either max_runtime or no_max_runtime, not both.".to_string()].concat(),
+        ));
+    }
     let current_svc = crate::api::cloud_space_service::CloudSpaceServiceClient::new(&tr);
     let current = current_svc
         .get_cloud_space(
@@ -827,6 +836,13 @@ pub async fn run_start(a: StudioLifecycleStartArgs, format: OutputFormat) -> Res
             set_path(
                 &mut started_body,
                 &["compute_config", "requested_run_duration_seconds"],
+                serde_json::json!(value),
+            );
+        }
+        if let Some(value) = &(a.no_max_runtime) {
+            set_path(
+                &mut started_body,
+                &["compute_config", "no_run_duration"],
                 serde_json::json!(value),
             );
         }

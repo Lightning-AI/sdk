@@ -62,7 +62,7 @@ func SnapshotFromName(name string) *Snapshot {
 type SnapshotOptions struct {
 	// Only snapshots of sandboxes with this name.
 	Name *string
-	// asc or desc by creation time.
+	// Sort by creation time: asc or desc.
 	SortOrder *string
 	// Only this teamspace's snapshots, by teamspace ID.
 	ProjectID *string
@@ -425,6 +425,7 @@ func ListSnapshots(ctx context.Context, opts ...SnapshotOptions) iter.Seq2[*Snap
 }
 
 // Delete performs the delete operation.
+// Delete a sandbox snapshot. Deleting one that's already gone succeeds.
 //
 // Idempotent: succeeds even when the Snapshot no longer exists.
 func (r *Snapshot) Delete(ctx context.Context) error {

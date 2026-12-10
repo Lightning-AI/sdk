@@ -346,12 +346,6 @@ impl<'a> AuthServiceClient<'a> {
                     ("disable_coding_agents", "disableCodingAgents", "", false),
                     ("timezone", "timezone", "", false),
                     ("show_max_mmt_capacity", "showMaxMmtCapacity", "", false),
-                    (
-                        "allow_billing_activity_page_v2",
-                        "allowBillingActivityPageV2",
-                        "",
-                        false,
-                    ),
                     ("default_teamspace_ids", "defaultTeamspaceIds", "", false),
                     ("nairr", "nairr", "", false),
                     (
@@ -527,7 +521,6 @@ impl<'a> AuthServiceClient<'a> {
                     ("f_323", "f323", "", false),
                     ("f_324", "f324", "", false),
                     ("f_328", "f328", "", false),
-                    ("f_329", "f329", "", false),
                     ("f_331", "f331", "", false),
                     ("f_332", "f332", "", false),
                     ("f_333", "f333", "", false),
@@ -554,7 +547,6 @@ impl<'a> AuthServiceClient<'a> {
                     ("f_367", "f367", "", false),
                     ("f_369", "f369", "", false),
                     ("f_372", "f372", "", false),
-                    ("f_375", "f375", "", false),
                     ("f_376", "f376", "", false),
                     ("f_378", "f378", "", false),
                     ("f_380", "f380", "", false),
@@ -570,6 +562,7 @@ impl<'a> AuthServiceClient<'a> {
                     ("f_393", "f393", "", false),
                     ("f_394", "f394", "", false),
                     ("f_395", "f395", "", false),
+                    ("f_396", "f396", "", false),
                 ],
             ),
         ];

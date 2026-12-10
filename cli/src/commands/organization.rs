@@ -228,6 +228,7 @@ pub enum OrganizationCommand {
     /// Get billing cost split by resource type, user or teamspace
     GetActivityGroupTotals(crate::commands::organization_billing::OrganizationBillingGetActivityGroupTotalsArgs),
     /// Return the monthly summary of credits purchased and remaining
+    #[command(long_about = "Return the monthly summary of credits purchased and remaining. Give a start, an end, or both.")]
     GetMonthlySummary(crate::commands::organization_billing::OrganizationBillingGetMonthlySummaryArgs),
 }
 

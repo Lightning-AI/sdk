@@ -346,16 +346,19 @@ pub struct CommandArgs {
 
 #[derive(Subcommand, Debug)]
 pub enum CommandCommand {
-    /// Show a command
+    /// Look up a command run in a sandbox, by its ID
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "command", "exit_code", "running", "cmd_id", "output", "sandbox_id", "started_at", "stderr", "stdout", "updated_at"], &[], &[], &[]))]
     Get(GetCommandArgs),
-    /// Get_status a command
+    /// Read whether the command is still running, and its exit code once it...
+    #[command(
+        long_about = "Read whether the command is still running, and its exit code once it has exited."
+    )]
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "command", "exit_code", "running", "cmd_id", "output", "sandbox_id", "started_at", "stderr", "stdout", "updated_at"], &[], &[], &[]))]
     GetStatus(GetStatusCommandArgs),
-    /// Kill a command
+    /// Stop the command's process in the sandbox
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "command", "exit_code", "running", "cmd_id", "output", "sandbox_id", "started_at", "stderr", "stdout", "updated_at"], &[], &[], &[]))]
     Kill(KillCommandArgs),
-    /// Read this command's logs across every page
+    /// Read this command's logs
     Logs(crate::commands::command_logs::CommandLogsLogsArgs),
 }
 
