@@ -1,0 +1,95 @@
+# Builds every target as the package users install, installs it, and runs a
+# smoke test. The generated code itself is tested in grid, where it is made.
+
+name: Packages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, release/generated]
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Build the wheel
+        working-directory: python
+        run: |
+          python -m pip install --upgrade build
+          python -m build --wheel
+      - name: Smoke test
+        run: |
+          python -m venv "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke/bin/pip" install python/dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/smoke/bin/python" -c "import lightning_sdk"
+
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
+      - name: Build and vet
+        working-directory: go
+        run: |
+          go build ./...
+          go vet ./...
+
+  typescript:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Build the tarball
+        working-directory: js
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          mkdir -p package
+          npm pack --pack-destination package
+      - name: Smoke test
+        run: |
+          mkdir "$RUNNER_TEMP/smoke"
+          cd "$RUNNER_TEMP/smoke"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund "$GITHUB_WORKSPACE"/js/package/*.tgz
+          node --input-type=module -e "const sdk = await import('@lightningai/sdk'); if (Object.keys(sdk).length === 0) throw new Error('@lightningai/sdk exports nothing');"
+
+  cli:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - name: Build
+        working-directory: cli
+        run: cargo build --locked
+      - name: Smoke test
+        working-directory: cli
+        env:
+          LIGHTNING_DISABLE_VERSION_CHECK: "1"
+        run: |
+          ./target/debug/lightning --version
+          ./target/debug/lightning --help
