@@ -1122,7 +1122,7 @@ dependencies = [
 
 [[package]]
 name = "lightning-cli"
-version = "0.0.0"
+version = "2026.12.10-rc.6"
 dependencies = [
  "chrono",
  "clap",
