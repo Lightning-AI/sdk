@@ -38,7 +38,10 @@ jobs:
           python -m venv "$RUNNER_TEMP/smoke"
           "$RUNNER_TEMP/smoke/bin/pip" install python/dist/*.whl
           cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/smoke/bin/python" -c "import lightning_sdk"
+          "$RUNNER_TEMP/smoke/bin/python" -c "
+          import lightning_sdk as sdk
+          assert sdk.Machine('lit-h100-1') is sdk.Machine.H100
+          "
 
   go:
     runs-on: ubuntu-24.04
@@ -51,9 +54,33 @@ jobs:
           cache-dependency-path: go/go.sum
       - name: Build and vet
         working-directory: go
+        # TODO: drop -bools=false once gridai/litgen#546, which stops the generated
+        # conditions repeating a nil guard, is vendored here.
         run: |
           go build ./...
-          go vet ./...
+          go vet -bools=false ./...
+      - name: Smoke test
+        run: |
+          mkdir "$RUNNER_TEMP/smoke"
+          cd "$RUNNER_TEMP/smoke"
+          go mod init smoke
+          go mod edit -replace "github.com/lightning-ai/sdk/go=$GITHUB_WORKSPACE/go"
+          cat > main.go <<'EOF'
+          package main
+
+          import lit "github.com/lightning-ai/sdk/go"
+
+          func main() {
+          	if m, err := lit.ParseMachine("h100"); err != nil || m != lit.MachineH100 {
+          		panic("ParseMachine(\"h100\") is not MachineH100")
+          	}
+          	if name := lit.TeamspaceFromName("smoke").Name(); name != "smoke" {
+          		panic("TeamspaceFromName(\"smoke\").Name() is " + name)
+          	}
+          }
+          EOF
+          go mod tidy
+          go run .
 
   typescript:
     runs-on: ubuntu-24.04
@@ -76,7 +103,10 @@ jobs:
           cd "$RUNNER_TEMP/smoke"
           npm init -y > /dev/null
           npm install --no-audit --no-fund "$GITHUB_WORKSPACE"/js/package/*.tgz
-          node --input-type=module -e "const sdk = await import('@lightningai/sdk'); if (Object.keys(sdk).length === 0) throw new Error('@lightningai/sdk exports nothing');"
+          node --input-type=module -e "
+            const sdk = await import('@lightningai/sdk');
+            if (sdk.parseMachine('h100') !== sdk.Machine.H100) throw new Error('parseMachine(h100) is not Machine.H100');
+          "
 
   cli:
     runs-on: ubuntu-24.04
@@ -93,3 +123,5 @@ jobs:
         run: |
           ./target/debug/lightning --version
           ./target/debug/lightning --help
+          ./target/debug/lightning completion bash > /dev/null
+          ./target/debug/lightning machine list -o json | python3 -c "import json, sys; assert json.load(sys.stdin)"
