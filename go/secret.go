@@ -65,7 +65,7 @@ type SecretOptions struct {
 	Owner string
 	// OwnerRef is the owner of the teamspace when it is resolved by name; it must agree with Owner when both are set.
 	OwnerRef Owner
-	// The type of secret, such as GENERIC or HF_TOKEN. Defaults to SecretTypeGeneric.
+	// The type of secret, such as generic, docker_registry, or hf_token. Defaults to SecretTypeGeneric.
 	Type *SecretType
 }
 
@@ -104,6 +104,7 @@ func secretParentID(ctx context.Context, ctxv *runtime.Context, o SecretOptions)
 }
 
 // ID returns the id from the local snapshot.
+// The secret ID.
 func (r *Secret) ID() string {
 	if r == nil {
 		return ""
@@ -112,6 +113,7 @@ func (r *Secret) ID() string {
 }
 
 // ProjectID returns the project_id from the local snapshot.
+// The ID of the teamspace the secret belongs to, for a teamspace secret.
 func (r *Secret) ProjectID() string {
 	if r == nil {
 		return ""
@@ -120,6 +122,7 @@ func (r *Secret) ProjectID() string {
 }
 
 // OrgID returns the org_id from the local snapshot.
+// Always empty: a secret can't belong to an organization yet.
 func (r *Secret) OrgID() string {
 	if r == nil {
 		return ""
@@ -128,6 +131,7 @@ func (r *Secret) OrgID() string {
 }
 
 // UserID returns the user_id from the local snapshot.
+// The ID of the user the secret belongs to, for a personal secret.
 func (r *Secret) UserID() string {
 	if r == nil {
 		return ""
@@ -136,6 +140,8 @@ func (r *Secret) UserID() string {
 }
 
 // ClusterID returns the cluster_id from the local snapshot.
+// The ID of the cloud account the secret belongs to, for a cloud account's own
+// secret.
 func (r *Secret) ClusterID() string {
 	if r == nil {
 		return ""
@@ -144,6 +150,7 @@ func (r *Secret) ClusterID() string {
 }
 
 // Name returns the name from the local snapshot.
+// The secret's name.
 func (r *Secret) Name() string {
 	if r == nil {
 		return ""
@@ -152,6 +159,7 @@ func (r *Secret) Name() string {
 }
 
 // CreatedAt returns the created_at from the local snapshot.
+// When the secret was created.
 func (r *Secret) CreatedAt() time.Time {
 	if r == nil {
 		return (time.Time{})
@@ -160,6 +168,7 @@ func (r *Secret) CreatedAt() time.Time {
 }
 
 // UpdatedAt returns the updated_at from the local snapshot.
+// When the secret's value last changed.
 func (r *Secret) UpdatedAt() time.Time {
 	if r == nil {
 		return (time.Time{})
@@ -168,7 +177,8 @@ func (r *Secret) UpdatedAt() time.Time {
 }
 
 // PlatformManaged returns the platform_managed from the local snapshot.
-// NOTE: We do not return the `value` field to any external clients.
+// Whether Lightning created the secret and manages it, in which case you can't
+// change it.
 func (r *Secret) PlatformManaged() bool {
 	if r == nil {
 		return false
@@ -212,6 +222,7 @@ func secretTypeFromWire(raw string) SecretType {
 // Type returns the Type from the local snapshot.
 //
 // Lifted from the wire message so callers need not reach through it.
+// The secret's type (such as generic or docker_registry).
 func (r *Secret) Type() SecretType {
 	if r == nil {
 		return ""
@@ -254,6 +265,7 @@ func (r *Secret) JSON() (string, error) {
 }
 
 // CreateSecret creates a new Secret.
+// Create a secret in a teamspace.
 func CreateSecret(
 	ctx context.Context,
 	name string,
@@ -291,6 +303,7 @@ func CreateSecret(
 }
 
 // CreateUserSecret creates a new Secret.
+// Create a personal secret, which belongs to you rather than a teamspace.
 func CreateUserSecret(
 	ctx context.Context,
 	name string,
@@ -423,6 +436,7 @@ func ListUserSecrets(ctx context.Context, opts ...SecretOptions) iter.Seq2[*Secr
 }
 
 // Delete performs the delete operation.
+// Delete one of a teamspace's secrets.
 func (r *Secret) Delete(ctx context.Context) error {
 	parent, err := r.ctxv.ProjectID(runtime.String(r.data, "project_id"))
 	if err != nil {
@@ -442,6 +456,7 @@ func (r *Secret) Delete(ctx context.Context) error {
 }
 
 // DeleteUser performs the delete_user operation.
+// Delete one of your personal secrets.
 func (r *Secret) DeleteUser(ctx context.Context) error {
 	tr := r.svc.Transport()
 	svc := api.NewSecretServiceClient(tr)
@@ -456,6 +471,7 @@ func (r *Secret) DeleteUser(ctx context.Context) error {
 }
 
 // Update performs the update operation.
+// Replace the value of one of a teamspace's secrets.
 func (r *Secret) Update(ctx context.Context, value string) error {
 	parent, err := r.ctxv.ProjectID(runtime.String(r.data, "project_id"))
 	if err != nil {
@@ -480,6 +496,7 @@ func (r *Secret) Update(ctx context.Context, value string) error {
 }
 
 // UpdateUser performs the update_user operation.
+// Replace the value of one of your personal secrets.
 func (r *Secret) UpdateUser(ctx context.Context, value string) error {
 	tr := r.svc.Transport()
 	svc := api.NewSecretServiceClient(tr)

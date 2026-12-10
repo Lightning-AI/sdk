@@ -367,7 +367,7 @@ class Studio:
 
     @property
     def id(self) -> str:
-        """The id.
+        """The Studio ID.
 
         Reads the local snapshot; never makes a request.
         """
@@ -387,7 +387,7 @@ class Studio:
 
     @property
     def name(self) -> str:
-        """The name.
+        """The Studio's name, unique within its teamspace.
 
         Reads the local snapshot; never makes a request.
         """
@@ -405,7 +405,7 @@ class Studio:
 
     @property
     def stop_phase(self) -> StudioStopPhase | None:
-        """The stop_phase.
+        """How far the Studio got before it last stopped: still starting, or running.
 
         Reads the local snapshot; never makes a request.
         """
@@ -1272,7 +1272,7 @@ class Studio:
         cloud: CloudProvider | str | None = None,
         studio_type: str | None = None,
     ) -> "Studio":
-        """Create a Studio and initialize its local-source run.
+        """Create a Studio.
 
         Args:
             name: The name of the Studio to create. A name is generated when omitted.
@@ -1281,8 +1281,8 @@ class Studio:
             cloud: Cloud provider or cloud account to create the Studio on; when omitted,
                 the configured cloud account or provider, else the current Studio's
                 cloud account, else the teamspace's preferred one.
-            studio_type: The base Studio template to create from, by ID or name; when omitted,
-                the current Studio's template, else the default one.
+            studio_type: The Studio type (base environment) to create from, by ID or name; when
+                omitted, the current Studio's type, else the default one.
         """
         from lightning_sdk.teamspace import Teamspace
 
@@ -3339,7 +3339,8 @@ class Studio:
         Args:
             target_teamspace: The teamspace to duplicate the Studio to. Must have the same owner as
                 the source teamspace; the source Studio's teamspace when omitted.
-            machine: The machine to start the duplicate on. Defaults to CPU.
+            machine: The machine to start the duplicate on. Defaults to cpu-4
+                (`Machine.CPU`).
             name: The name of the duplicate; generated from the source's name when
                 omitted.
         """
@@ -3941,6 +3942,8 @@ class Studio:
         machine: Machine | str | None = None,
         interruptible: bool | None = None,
         max_runtime: int | None = None,
+        *,
+        no_max_runtime: bool | None = None,
     ) -> None:
         """Start the Studio and return only after its filesystem restore is complete.
 
@@ -3951,6 +3954,9 @@ class Studio:
                 be preempted.
             max_runtime: How long, in seconds, to allocate the machine for. Irrelevant for most
                 machines; required for some top-end machines on GCP.
+            no_max_runtime: Run the machine with no time limit instead of the one the Studio last
+                ran with. Can't be combined with max_runtime, or used on a machine that
+                only runs for a set time.
         """
         from lightning_sdk.teamspace import Teamspace
 
@@ -3963,6 +3969,10 @@ class Studio:
                 ("basic-site",),
             ),
         )
+        if no_max_runtime is True and max_runtime is not None:
+            raise InvalidArgumentError(
+                "Pass either max_runtime or no_max_runtime, not both."
+            )
         current_transport = self._transport
         current_client = CloudSpaceServiceClient(current_transport)
         current_query: dict[str, Any] = {}
@@ -4899,6 +4909,12 @@ class Studio:
                     "compute_config.requested_run_duration_seconds",
                     _to_wire(max_runtime),
                 )
+            if no_max_runtime is not None:
+                set_path(
+                    started_body,
+                    "compute_config.no_run_duration",
+                    _to_wire(no_max_runtime),
+                )
             started_data = started_client.start_cloud_space_instance(
                 project_id=str((self._data.get("project_id") or "")),
                 id=str(self.id),
@@ -5093,7 +5109,7 @@ class Studio:
         interruptible: bool = False,
         cloud_account: str | None = None,
     ) -> None:
-        """Provision, confirm, and wait for a replacement Studio machine.
+        """Move a running Studio to another machine and wait until it runs there.
 
         Args:
             machine: The new machine type to switch to.
@@ -5792,7 +5808,8 @@ class Studio:
 
         Args:
             new_env: The environment variables to set, as a JSON object of names to values.
-            partial: Keep the variables not in new_env; when false, they are removed.
+            partial: Keep the Studio's other variables; when false, only the ones you set
+                remain.
         """
         for key in new_env:
             if re.fullmatch("^[A-Za-z_][A-Za-z0-9_]*$", key) is None:

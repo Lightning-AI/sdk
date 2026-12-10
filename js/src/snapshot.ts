@@ -76,7 +76,7 @@ export interface GetSnapshotParams {
 export interface ListSnapshotParams {
   /** Only snapshots of sandboxes with this name. */
   name?: string;
-  /** asc or desc by creation time. */
+  /** Sort by creation time: asc or desc. */
   sortOrder?: string;
   /** Only this teamspace's snapshots, by teamspace ID. */
   projectId?: string;
@@ -382,7 +382,7 @@ export class Snapshot {
   }
 
   /**
-   * Perform the delete operation.
+   * Delete a sandbox snapshot. Deleting one that's already gone succeeds.
    *
    * Idempotent: succeeds even when the Snapshot no longer exists.
    */

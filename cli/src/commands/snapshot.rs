@@ -673,13 +673,16 @@ pub struct SnapshotArgs {
 
 #[derive(Subcommand, Debug)]
 pub enum SnapshotCommand {
-    /// Delete a snapshot
+    /// Delete a sandbox snapshot
+    #[command(
+        long_about = "Delete a sandbox snapshot. Deleting one that's already gone succeeds."
+    )]
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "status", "size_bytes", "created_at", "runtime", "source_sandbox_name", "auto", "excludes", "expires_at", "failure_reason", "filesystem_size_bytes", "includes_memory", "memory_size_bytes", "organization_id", "project_id", "rootfs_digest", "runtime_image", "source_sandbox_id", "source_sandbox_instance_type", "source_sandbox_memory_compatible", "source_sandbox_network_policy", "source_sandbox_purpose", "updated_at"], &[], &[], &[]))]
     Delete(DeleteSnapshotArgs),
-    /// Show a snapshot
+    /// Show a sandbox snapshot
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "status", "size_bytes", "created_at", "runtime", "source_sandbox_name", "auto", "excludes", "expires_at", "failure_reason", "filesystem_size_bytes", "includes_memory", "memory_size_bytes", "organization_id", "project_id", "rootfs_digest", "runtime_image", "source_sandbox_id", "source_sandbox_instance_type", "source_sandbox_memory_compatible", "source_sandbox_network_policy", "source_sandbox_purpose", "updated_at"], &[], &[], &[]))]
     Get(GetSnapshotArgs),
-    /// Snapshots
+    /// List the sandbox snapshots you can see
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "status", "size_bytes", "created_at", "runtime", "source_sandbox_name", "auto", "excludes", "expires_at", "failure_reason", "filesystem_size_bytes", "includes_memory", "memory_size_bytes", "organization_id", "project_id", "rootfs_digest", "runtime_image", "source_sandbox_id", "source_sandbox_instance_type", "source_sandbox_memory_compatible", "source_sandbox_network_policy", "source_sandbox_purpose", "updated_at"], &[], &["id", "status", "runtime", "size-bytes", "source-sandbox-name", "created-at"], &["id", "status", "runtime", "size-bytes", "source-sandbox-name", "created-at"]))]
     List(ListSnapshotArgs),
 }
@@ -707,7 +710,7 @@ pub struct ListSnapshotArgs {
     /// Only snapshots of sandboxes with this name.
     #[arg(long = "name")]
     pub name: Option<String>,
-    /// asc or desc by creation time.
+    /// Sort by creation time: asc or desc.
     #[arg(long = "sort-order")]
     pub sort_order: Option<String>,
     /// Only this teamspace's snapshots, by teamspace ID.

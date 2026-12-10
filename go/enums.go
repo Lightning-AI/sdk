@@ -83,7 +83,7 @@ var billingActivityGroupByByName = map[string]BillingActivityGroupBy{
 	"usage_group_by_teamspace":     BillingActivityGroupByTeamspace,
 }
 
-// CloudProvider enumerates the accepted values.
+// A cloud provider to create a Studio on.
 type CloudProvider string
 
 // Accepted CloudProvider values.
@@ -253,7 +253,7 @@ const (
 	DataConnectionTierDATACONNECTIONTIERHDD DataConnectionTier = "DATA_CONNECTION_TIER_HDD"
 )
 
-// DataConnectionType enumerates the accepted values.
+// The kind of storage behind a data connection.
 type DataConnectionType string
 
 // Accepted DataConnectionType values.
@@ -331,7 +331,7 @@ const (
 	EndpointTypeENDPOINTPLUGINPORT  EndpointType = "ENDPOINT_PLUGIN_PORT"
 )
 
-// FolderLocation enumerates the accepted values.
+// Where a teamspace folder is stored.
 type FolderLocation string
 
 // Accepted FolderLocation values.
@@ -414,7 +414,7 @@ const (
 	K8sIncidentTypeUSERREPORTED          K8sIncidentType = "USER_REPORTED"
 )
 
-// Machine enumerates the accepted values.
+// A machine type to run a Studio, Job, or deployment on.
 type Machine string
 
 // Accepted Machine values.
@@ -980,7 +980,7 @@ const (
 	SandboxWarmStateSANDBOXWARMSTATECOLD        SandboxWarmState = "SANDBOX_WARM_STATE_COLD"
 )
 
-// SecretType enumerates the accepted values.
+// The kind of a teamspace secret.
 type SecretType string
 
 // Accepted SecretType values.
@@ -1094,7 +1094,7 @@ var SnapshotStatusTerminal = []SnapshotStatus{
 // IsTerminal reports whether no further transition will occur.
 func (v SnapshotStatus) IsTerminal() bool { return slices.Contains(SnapshotStatusTerminal, v) }
 
-// Status enumerates the accepted values.
+// The status of a Studio or a Job.
 type Status string
 
 // Accepted Status values.

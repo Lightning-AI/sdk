@@ -63,7 +63,7 @@ func SandboxFromName(name string) *Sandbox {
 // One struct for both, passed variadically, so a caller writes it once rather than
 // learning a separate type per function.
 type SandboxOptions struct {
-	// Optional teamspace/project scoping. When set, only sandboxes belonging to this project are returned. Mirrors `ListSandboxSnapshotsRequest`. Sandboxes created before this field landed have no `project_id` persisted server-side, so filtering will return an empty set until sandboxes are recreated with a project context.
+	// Only this teamspace's sandboxes, by teamspace ID.
 	ProjectID *string
 }
 
@@ -547,6 +547,7 @@ type SandboxCreateSnapshotOptions struct {
 }
 
 // CreateSnapshot performs the create_snapshot operation.
+// Snapshot the sandbox's filesystem and wait until the snapshot is ready.
 func (r *Sandbox) CreateSnapshot(ctx context.Context, options ...SandboxCreateSnapshotOptions) (*Snapshot, error) {
 	var o SandboxCreateSnapshotOptions
 	if len(options) > 0 {
@@ -629,12 +630,8 @@ func (r *Sandbox) Delete(ctx context.Context) error {
 }
 
 // ExtendTimeout performs the extend_timeout operation.
-// ExtendSandboxTimeout adds `timeout` more milliseconds to the sandbox's
-// termination deadline. FailedPrecondition when the sandbox was created with an
-// idle_timeout: its deadline belongs to KeepSandboxAlive and `timeout` is the
-// cap that deadline is clamped to, so extending it here would push the sandbox
-// past the cap it was created with. Also FailedPrecondition when a stop is
-// already in progress.
+// Add time to the sandbox's maximum lifetime. Fails when the sandbox is already
+// stopping.
 func (r *Sandbox) ExtendTimeout(ctx context.Context, timeout uint64) error {
 	tr := r.svc.Transport()
 	svc := api.NewSandboxesServiceClient(tr)
@@ -652,6 +649,7 @@ func (r *Sandbox) ExtendTimeout(ctx context.Context, timeout uint64) error {
 }
 
 // GetCommand performs the get_command operation.
+// Show one command's status and output.
 func (r *Sandbox) GetCommand(ctx context.Context, cmdID string) (*Command, error) {
 	tr := r.svc.Transport()
 	svc := api.NewSandboxesServiceClient(tr)
@@ -670,6 +668,7 @@ func (r *Sandbox) GetCommand(ctx context.Context, cmdID string) (*Command, error
 }
 
 // KillCommand performs the kill_command operation.
+// Stop a running command.
 func (r *Sandbox) KillCommand(ctx context.Context, cmdID string) error {
 	tr := r.svc.Transport()
 	svc := api.NewSandboxesServiceClient(tr)
@@ -686,6 +685,7 @@ func (r *Sandbox) KillCommand(ctx context.Context, cmdID string) error {
 }
 
 // Mkdir performs the mkdir operation.
+// Create a directory in the sandbox.
 func (r *Sandbox) Mkdir(ctx context.Context, path string) error {
 	tr := r.svc.Transport()
 	svc := api.NewSandboxesServiceClient(tr)
@@ -703,6 +703,7 @@ func (r *Sandbox) Mkdir(ctx context.Context, path string) error {
 }
 
 // ReadFile performs the read_file operation.
+// Read a file in the sandbox and return its contents.
 func (r *Sandbox) ReadFile(ctx context.Context, path string) (string, error) {
 	tr := r.svc.Transport()
 	svc := api.NewSandboxesServiceClient(tr)
@@ -784,12 +785,9 @@ func (r *Sandbox) Resume(ctx context.Context, options ...SandboxResumeOptions) e
 }
 
 // Stop performs the stop operation.
-// StopSandbox stops a running sandbox. For sandboxes created with `persistent =
-// true`, the controlplane first captures an auto-snapshot keyed to the sandbox
-// id (returned in `auto_snapshot_id`) so the sandbox can later be brought back
-// via UpdateSandbox(resume=true) without losing filesystem state. For
-// non-persistent sandboxes the server is simply stopped and no snapshot is
-// taken.
+// Stop the sandbox. A persistent sandbox is snapshotted first and the snapshot's
+// ID is returned, so resuming it brings its files back. Any other sandbox is
+// deleted, with its files, and can't be resumed.
 func (r *Sandbox) Stop(ctx context.Context) (string, error) {
 	tr := r.svc.Transport()
 	svc := api.NewSandboxesServiceClient(tr)
@@ -818,6 +816,7 @@ type SandboxWaitForCommandOptions struct {
 }
 
 // WaitForCommand performs the wait_for_command operation.
+// Wait until a command finishes, then return its status and output.
 func (r *Sandbox) WaitForCommand(ctx context.Context, cmdID string, options ...SandboxWaitForCommandOptions) (*Command, error) {
 	var o SandboxWaitForCommandOptions
 	if len(options) > 0 {
@@ -878,6 +877,7 @@ func (r *Sandbox) WaitForCommand(ctx context.Context, cmdID string, options ...S
 }
 
 // WriteFile performs the write_file operation.
+// Write text to a file in the sandbox, replacing what it holds.
 func (r *Sandbox) WriteFile(ctx context.Context, path string, content string) error {
 	tr := r.svc.Transport()
 	svc := api.NewSandboxesServiceClient(tr)

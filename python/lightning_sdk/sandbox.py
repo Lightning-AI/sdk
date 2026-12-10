@@ -601,15 +601,19 @@ class Sandbox:
                 characters>.
             runtime: A curated runtime such as node24; exclusive with image.
             image: A custom OCI image for the root filesystem; CPU sandboxes only.
-            image_secret_ref: A teamspace Docker-registry secret that pulls a private image.
-            docker: Run a Docker daemon inside the sandbox (the runtime's -docker variant).
+            image_secret_ref: A teamspace Docker-registry secret that pulls a private image; only with
+                a custom image.
+            docker: Run a Docker daemon inside the sandbox (the runtime's -docker variant);
+                not with a custom image or a snapshot.
             spot: Run on interruptible capacity.
             ports: Ports to expose at public URLs.
             teamspace: The teamspace to create in, as owner/name or a Teamspace; defaults to
                 the configured teamspace.
             snapshot_id: Restore from this snapshot.
             persistent: Keep the filesystem across stops through automatic snapshots.
-            network_policy: The egress policy; CPU sandboxes only.
+            network_policy: The egress policy; CPU sandboxes only. Its mode is allow-all (the
+                default), deny-all or default-deny; with default-deny, allowed_cidrs
+                lists the IPv4 ranges the sandbox can still reach.
             storage_gb: The writable disk size in GB; CPU sandboxes only.
             timeout: The maximum lifetime in milliseconds.
             warm: A recipe the sandbox has already run when you get it.
@@ -905,7 +909,7 @@ class Sandbox:
 
         Args:
             name: Only snapshots of sandboxes with this name.
-            sort_order: asc or desc by creation time.
+            sort_order: Sort by creation time: asc or desc.
             teamspace: Only this teamspace's snapshots, as owner/name or a Teamspace.
         """
         listed_teamspace = None
@@ -969,7 +973,7 @@ class Sandbox:
         *,
         project_id: str | None = None,
     ) -> Iterator["Sandbox"]:
-        """Sandboxes
+        """List sandboxes, or only one teamspace's.
 
         Yields lazily: callers commonly want only the first few results, so pages
         are fetched on demand rather than drained up front.
@@ -1098,7 +1102,7 @@ class Sandbox:
         timeout: float | None = None,
         poll_interval: float = 1.0,
     ) -> "Snapshot":
-        """Sandbox.create_snapshot.
+        """Snapshot the sandbox's filesystem and wait until the snapshot is ready.
 
         Args:
             expiration: Optional expiration in milliseconds. When unset, the platform default
@@ -1172,7 +1176,7 @@ class Sandbox:
         self,
         timeout: int,
     ) -> None:
-        """ExtendSandboxTimeout adds `timeout` more milliseconds to the sandbox's termination deadline. FailedPrecondition when the sandbox was created with an idle_timeout: its deadline belongs to KeepSandboxAlive and `timeout` is the cap that deadline is clamped to, so extending it here would push the sandbox past the cap it was created with. Also FailedPrecondition when a stop is already in progress.
+        """Add time to the sandbox's maximum lifetime. Fails when the sandbox is already stopping.
 
         Args:
             timeout: The amount of time in milliseconds to add to the current timeout. Must
@@ -1194,7 +1198,7 @@ class Sandbox:
         self,
         cmd_id: str,
     ) -> "Command":
-        """Sandbox.get_command.
+        """Show one command's status and output.
 
         Args:
             cmd_id: Command identifier returned when the command started.
@@ -1218,7 +1222,7 @@ class Sandbox:
         self,
         cmd_id: str,
     ) -> None:
-        """Sandbox.kill_command.
+        """Stop a running command.
 
         Args:
             cmd_id: Command identifier returned when the command started.
@@ -1238,7 +1242,7 @@ class Sandbox:
         self,
         path: str,
     ) -> None:
-        """Sandbox.mkdir.
+        """Create a directory in the sandbox.
 
         Args:
             path: Path of the directory to create in the sandbox.
@@ -1259,7 +1263,7 @@ class Sandbox:
         self,
         path: str,
     ) -> str:
-        """Sandbox.read_file.
+        """Read a file in the sandbox and return its contents.
 
         Args:
             path: Path of the file to read in the sandbox.
@@ -1319,7 +1323,7 @@ class Sandbox:
     def stop(
         self,
     ) -> str:
-        """StopSandbox stops a running sandbox. For sandboxes created with `persistent = true`, the controlplane first captures an auto-snapshot keyed to the sandbox id (returned in `auto_snapshot_id`) so the sandbox can later be brought back via UpdateSandbox(resume=true) without losing filesystem state. For non-persistent sandboxes the server is simply stopped and no snapshot is taken."""
+        """Stop the sandbox. A persistent sandbox is snapshotted first and the snapshot's ID is returned, so resuming it brings its files back. Any other sandbox is deleted, with its files, and can't be resumed."""
         query: builtins.dict[str, Any] = {}
         body: builtins.dict[str, Any] = {}
         set_path(body, "organization_id", str(self._data.get("organization_id") or ""))
@@ -1339,7 +1343,7 @@ class Sandbox:
         timeout: float | None = None,
         poll_interval: float = 0.5,
     ) -> "Command":
-        """Sandbox.wait_for_command.
+        """Wait until a command finishes, then return its status and output.
 
         Args:
             cmd_id: Command identifier returned when the command started.
@@ -1391,7 +1395,7 @@ class Sandbox:
         path: str,
         content: str,
     ) -> None:
-        """Sandbox.write_file.
+        """Write text to a file in the sandbox, replacing what it holds.
 
         Args:
             path: Path of the file to write in the sandbox.

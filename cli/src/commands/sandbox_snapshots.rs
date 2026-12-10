@@ -39,7 +39,7 @@ pub struct SandboxSnapshotsListSnapshotsArgs {
     /// Only snapshots of sandboxes with this name.
     #[arg(long = "name")]
     pub name: Option<String>,
-    /// asc or desc by creation time.
+    /// Sort by creation time: asc or desc.
     #[arg(long = "sort-order")]
     pub sort_order: Option<String>,
     /// Only this teamspace's snapshots, as owner/name or a Teamspace.

@@ -408,7 +408,7 @@ class Snapshot:
         sort_order: str | None = None,
         project_id: str | None = None,
     ) -> Iterator["Snapshot"]:
-        """Snapshots
+        """List the sandbox snapshots you can see.
 
         Yields lazily: callers commonly want only the first few results, so pages
         are fetched on demand rather than drained up front.
@@ -442,7 +442,7 @@ class Snapshot:
     def delete(
         self,
     ) -> None:
-        """Snapshot.delete.
+        """Delete a sandbox snapshot. Deleting one that's already gone succeeds.
 
         Idempotent: succeeds even when the Snapshot no longer exists.
         """

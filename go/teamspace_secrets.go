@@ -27,7 +27,7 @@ type teamspaceSecrets struct {
 	resource *Teamspace
 }
 
-// DeleteSecret Delete a generic Teamspace secret.
+// DeleteSecret Delete a generic teamspace secret by name. Delete a secret of any other type by its ID instead.
 //
 // Parameters:
 //
@@ -60,10 +60,10 @@ func (c *teamspaceSecrets) DeleteSecret(ctx context.Context, key string) error {
 
 // TeamspaceSetSecretOptions configures SetSecret.
 type TeamspaceSetSecretOptions struct {
-	SecretType *SecretType // The type of secret, such as GENERIC or HF_TOKEN.
+	SecretType *SecretType // The type of secret, such as generic, docker_registry, or hf_token.
 }
 
-// SetSecret Create or replace a Teamspace secret of the requested type.
+// SetSecret Create or replace a teamspace secret of the requested type.
 //
 // Parameters:
 //

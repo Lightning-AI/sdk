@@ -22,7 +22,8 @@ import (
 )
 
 // Owner is the shared contract implemented by compatible resources.
-// A user or organization that owns Teamspaces.
+// A user or organization that owns Teamspaces. Organization and User implement
+// it.
 type Owner interface {
 	// The stable owner identifier.
 	ID() string

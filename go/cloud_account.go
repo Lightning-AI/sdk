@@ -103,6 +103,7 @@ func cloudAccountParentID(ctx context.Context, ctxv *runtime.Context, o CloudAcc
 }
 
 // ProjectID returns the project_id from the local snapshot.
+// The ID of the teamspace the cloud account belongs to.
 func (r *CloudAccount) ProjectID() string {
 	if r == nil {
 		return ""
@@ -111,6 +112,7 @@ func (r *CloudAccount) ProjectID() string {
 }
 
 // ClusterID returns the cluster_id from the local snapshot.
+// The cloud account ID, the same as `id`.
 func (r *CloudAccount) ClusterID() string {
 	if r == nil {
 		return ""
@@ -119,6 +121,7 @@ func (r *CloudAccount) ClusterID() string {
 }
 
 // CreatedAt returns the created_at from the local snapshot.
+// When the cloud account was added to the teamspace.
 func (r *CloudAccount) CreatedAt() time.Time {
 	if r == nil {
 		return (time.Time{})
@@ -127,6 +130,7 @@ func (r *CloudAccount) CreatedAt() time.Time {
 }
 
 // UpdatedAt returns the updated_at from the local snapshot.
+// When the cloud account's settings in the teamspace last changed.
 func (r *CloudAccount) UpdatedAt() time.Time {
 	if r == nil {
 		return (time.Time{})
@@ -135,6 +139,7 @@ func (r *CloudAccount) UpdatedAt() time.Time {
 }
 
 // ClusterName returns the cluster_name from the local snapshot.
+// The cloud account name, the same as `name`.
 func (r *CloudAccount) ClusterName() string {
 	if r == nil {
 		return ""
@@ -143,6 +148,7 @@ func (r *CloudAccount) ClusterName() string {
 }
 
 // ClusterRegion returns the cluster_region from the local snapshot.
+// The cloud account region, the same as `region`.
 func (r *CloudAccount) ClusterRegion() string {
 	if r == nil {
 		return ""
@@ -151,6 +157,7 @@ func (r *CloudAccount) ClusterRegion() string {
 }
 
 // IsClusterHealthy returns the is_cluster_healthy from the local snapshot.
+// Whether the cloud account is healthy, the same as `healthy`.
 func (r *CloudAccount) IsClusterHealthy() bool {
 	if r == nil {
 		return false

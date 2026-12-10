@@ -52,43 +52,43 @@ pub struct OrganizationBillingGetActivityArgs {
     /// Only include activity on these cloud accounts.
     #[arg(long = "cluster-ids", num_args = 0..)]
     pub cluster_ids: Option<Vec<String>>,
-    /// Keep workloads with any of these tags. Available tags are listed in BillingActivityFilterValues.subfilters. Empty means no subfilter for this resource type.
+    /// Keep workloads with any of these tags. The activity filter values list the tags. Empty means no subfilter for this resource type.
     #[arg(long = "subfilters-job-tag-ids", num_args = 0..)]
     pub subfilters_job_tag_ids: Option<Vec<String>>,
-    /// Require every tag in tag_ids rather than any.
+    /// Keep only workloads with every one of the tags, rather than any.
     #[arg(long = "subfilters-job-match-all-tags", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
     pub subfilters_job_match_all_tags: Option<bool>,
-    /// Keep workloads with any of these tags. Available tags are listed in BillingActivityFilterValues.subfilters. Empty means no subfilter for this resource type.
+    /// Keep workloads with any of these tags. The activity filter values list the tags. Empty means no subfilter for this resource type.
     #[arg(long = "subfilters-multi-machine-job-tag-ids", num_args = 0..)]
     pub subfilters_multi_machine_job_tag_ids: Option<Vec<String>>,
-    /// Require every tag in tag_ids rather than any.
+    /// Keep only workloads with every one of the tags, rather than any.
     #[arg(long = "subfilters-multi-machine-job-match-all-tags", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
     pub subfilters_multi_machine_job_match_all_tags: Option<bool>,
-    /// Keep workloads with any of these tags. Available tags are listed in BillingActivityFilterValues.subfilters. Empty means no subfilter for this resource type.
+    /// Keep workloads with any of these tags. The activity filter values list the tags. Empty means no subfilter for this resource type.
     #[arg(long = "subfilters-deployment-tag-ids", num_args = 0..)]
     pub subfilters_deployment_tag_ids: Option<Vec<String>>,
-    /// Require every tag in tag_ids rather than any.
+    /// Keep only workloads with every one of the tags, rather than any.
     #[arg(long = "subfilters-deployment-match-all-tags", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
     pub subfilters_deployment_match_all_tags: Option<bool>,
-    /// Keep messages billed through any of these API keys. Available keys are listed in BillingActivityFilterValues.subfilters. Empty means no subfilter for assistant messages.
+    /// Keep messages billed through any of these API keys. The activity filter values list the keys. Empty means no subfilter for assistant messages.
     #[arg(long = "subfilters-assistant-message-api-key-ids", num_args = 0..)]
     pub subfilters_assistant_message_api_key_ids: Option<Vec<String>>,
-    /// Only include activity on or after this time.
+    /// Only include activity on or after this time, such as 2026-01-01T00:00:00Z.
     #[arg(long = "start")]
     pub start: Option<String>,
-    /// Only include activity on or before this time.
+    /// Only include activity on or before this time, such as 2026-02-01T00:00:00Z.
     #[arg(long = "end")]
     pub end: Option<String>,
-    /// Maximum number of entries to return. Only applies to get_activity; the grouped totals always return every entry.
+    /// Maximum number of entries to return. The grouped totals ignore it and always return every entry.
     #[arg(long = "limit")]
     pub limit: Option<i64>,
-    /// Only include entries strictly after this time.
+    /// Only include entries strictly after this time, such as 2026-01-01T00:00:00Z.
     #[arg(long = "search-after")]
     pub search_after: Option<String>,
-    /// Resource ID of the last entry from the previous page. Required alongside search_after to break ties between resources sharing the same time.
+    /// Resource ID of the last entry on the previous page. Give it with the search-after time, to break ties between resources at the same time.
     #[arg(long = "search-after-resource-id")]
     pub search_after_resource_id: Option<String>,
-    /// Resource type of the last entry from the previous page. Required alongside search_after to break ties between resources sharing the same time.
+    /// Resource type of the last entry on the previous page. Give it with the search-after time, to break ties between resources at the same time.
     #[arg(long = "search-after-resource-type")]
     pub search_after_resource_type: Option<String>,
 }
@@ -106,7 +106,7 @@ pub struct OrganizationBillingGetActivityFilterResourceNamesArgs {
     /// Maximum number of resources to return. The server defaults to 20.
     #[arg(long = "page-size")]
     pub page_size: Option<i64>,
-    /// next_page_token from the previous page, to continue from it.
+    /// The next-page token the previous page returned, to continue from it.
     #[arg(long = "page-token")]
     pub page_token: Option<String>,
 }
@@ -124,7 +124,7 @@ pub struct OrganizationBillingGetActivityFilterValuesArgs {
 pub struct OrganizationBillingGetActivityGroupDailyTotalsArgs {
     /// NAME of the organization
     pub organization: String,
-    /// Dimension to split cost by: resource type, user or teamspace.
+    /// Dimension to split cost by: RESOURCE_TYPE, USER, or TEAMSPACE.
     pub group_by: String,
     /// A single teamspace to scope the query to.
     #[arg(long = "teamspace")]
@@ -144,34 +144,34 @@ pub struct OrganizationBillingGetActivityGroupDailyTotalsArgs {
     /// Only include activity on these cloud accounts.
     #[arg(long = "cluster-ids", num_args = 0..)]
     pub cluster_ids: Option<Vec<String>>,
-    /// Keep workloads with any of these tags. Available tags are listed in BillingActivityFilterValues.subfilters. Empty means no subfilter for this resource type.
+    /// Keep workloads with any of these tags. The activity filter values list the tags. Empty means no subfilter for this resource type.
     #[arg(long = "subfilters-job-tag-ids", num_args = 0..)]
     pub subfilters_job_tag_ids: Option<Vec<String>>,
-    /// Require every tag in tag_ids rather than any.
+    /// Keep only workloads with every one of the tags, rather than any.
     #[arg(long = "subfilters-job-match-all-tags", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
     pub subfilters_job_match_all_tags: Option<bool>,
-    /// Keep workloads with any of these tags. Available tags are listed in BillingActivityFilterValues.subfilters. Empty means no subfilter for this resource type.
+    /// Keep workloads with any of these tags. The activity filter values list the tags. Empty means no subfilter for this resource type.
     #[arg(long = "subfilters-multi-machine-job-tag-ids", num_args = 0..)]
     pub subfilters_multi_machine_job_tag_ids: Option<Vec<String>>,
-    /// Require every tag in tag_ids rather than any.
+    /// Keep only workloads with every one of the tags, rather than any.
     #[arg(long = "subfilters-multi-machine-job-match-all-tags", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
     pub subfilters_multi_machine_job_match_all_tags: Option<bool>,
-    /// Keep workloads with any of these tags. Available tags are listed in BillingActivityFilterValues.subfilters. Empty means no subfilter for this resource type.
+    /// Keep workloads with any of these tags. The activity filter values list the tags. Empty means no subfilter for this resource type.
     #[arg(long = "subfilters-deployment-tag-ids", num_args = 0..)]
     pub subfilters_deployment_tag_ids: Option<Vec<String>>,
-    /// Require every tag in tag_ids rather than any.
+    /// Keep only workloads with every one of the tags, rather than any.
     #[arg(long = "subfilters-deployment-match-all-tags", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
     pub subfilters_deployment_match_all_tags: Option<bool>,
-    /// Keep messages billed through any of these API keys. Available keys are listed in BillingActivityFilterValues.subfilters. Empty means no subfilter for assistant messages.
+    /// Keep messages billed through any of these API keys. The activity filter values list the keys. Empty means no subfilter for assistant messages.
     #[arg(long = "subfilters-assistant-message-api-key-ids", num_args = 0..)]
     pub subfilters_assistant_message_api_key_ids: Option<Vec<String>>,
-    /// Only include activity on or after this time.
+    /// Only include activity on or after this time, such as 2026-01-01T00:00:00Z.
     #[arg(long = "start")]
     pub start: Option<String>,
-    /// Only include activity on or before this time.
+    /// Only include activity on or before this time, such as 2026-02-01T00:00:00Z.
     #[arg(long = "end")]
     pub end: Option<String>,
-    /// Maximum number of entries to return. Only applies to get_activity; the grouped totals always return every entry.
+    /// Maximum number of entries to return. The grouped totals ignore it and always return every entry.
     #[arg(long = "limit")]
     pub limit: Option<i64>,
 }
@@ -180,7 +180,7 @@ pub struct OrganizationBillingGetActivityGroupDailyTotalsArgs {
 pub struct OrganizationBillingGetActivityGroupTotalsArgs {
     /// NAME of the organization
     pub organization: String,
-    /// Dimension to split cost by: resource type, user or teamspace.
+    /// Dimension to split cost by: RESOURCE_TYPE, USER, or TEAMSPACE.
     pub group_by: String,
     /// A single teamspace to scope the query to.
     #[arg(long = "teamspace")]
@@ -200,34 +200,34 @@ pub struct OrganizationBillingGetActivityGroupTotalsArgs {
     /// Only include activity on these cloud accounts.
     #[arg(long = "cluster-ids", num_args = 0..)]
     pub cluster_ids: Option<Vec<String>>,
-    /// Keep workloads with any of these tags. Available tags are listed in BillingActivityFilterValues.subfilters. Empty means no subfilter for this resource type.
+    /// Keep workloads with any of these tags. The activity filter values list the tags. Empty means no subfilter for this resource type.
     #[arg(long = "subfilters-job-tag-ids", num_args = 0..)]
     pub subfilters_job_tag_ids: Option<Vec<String>>,
-    /// Require every tag in tag_ids rather than any.
+    /// Keep only workloads with every one of the tags, rather than any.
     #[arg(long = "subfilters-job-match-all-tags", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
     pub subfilters_job_match_all_tags: Option<bool>,
-    /// Keep workloads with any of these tags. Available tags are listed in BillingActivityFilterValues.subfilters. Empty means no subfilter for this resource type.
+    /// Keep workloads with any of these tags. The activity filter values list the tags. Empty means no subfilter for this resource type.
     #[arg(long = "subfilters-multi-machine-job-tag-ids", num_args = 0..)]
     pub subfilters_multi_machine_job_tag_ids: Option<Vec<String>>,
-    /// Require every tag in tag_ids rather than any.
+    /// Keep only workloads with every one of the tags, rather than any.
     #[arg(long = "subfilters-multi-machine-job-match-all-tags", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
     pub subfilters_multi_machine_job_match_all_tags: Option<bool>,
-    /// Keep workloads with any of these tags. Available tags are listed in BillingActivityFilterValues.subfilters. Empty means no subfilter for this resource type.
+    /// Keep workloads with any of these tags. The activity filter values list the tags. Empty means no subfilter for this resource type.
     #[arg(long = "subfilters-deployment-tag-ids", num_args = 0..)]
     pub subfilters_deployment_tag_ids: Option<Vec<String>>,
-    /// Require every tag in tag_ids rather than any.
+    /// Keep only workloads with every one of the tags, rather than any.
     #[arg(long = "subfilters-deployment-match-all-tags", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
     pub subfilters_deployment_match_all_tags: Option<bool>,
-    /// Keep messages billed through any of these API keys. Available keys are listed in BillingActivityFilterValues.subfilters. Empty means no subfilter for assistant messages.
+    /// Keep messages billed through any of these API keys. The activity filter values list the keys. Empty means no subfilter for assistant messages.
     #[arg(long = "subfilters-assistant-message-api-key-ids", num_args = 0..)]
     pub subfilters_assistant_message_api_key_ids: Option<Vec<String>>,
-    /// Only include activity on or after this time.
+    /// Only include activity on or after this time, such as 2026-01-01T00:00:00Z.
     #[arg(long = "start")]
     pub start: Option<String>,
-    /// Only include activity on or before this time.
+    /// Only include activity on or before this time, such as 2026-02-01T00:00:00Z.
     #[arg(long = "end")]
     pub end: Option<String>,
-    /// Maximum number of entries to return. Only applies to get_activity; the grouped totals always return every entry.
+    /// Maximum number of entries to return. The grouped totals ignore it and always return every entry.
     #[arg(long = "limit")]
     pub limit: Option<i64>,
 }
@@ -236,10 +236,10 @@ pub struct OrganizationBillingGetActivityGroupTotalsArgs {
 pub struct OrganizationBillingGetMonthlySummaryArgs {
     /// NAME of the organization
     pub organization: Option<String>,
-    /// Start of the time range. Given without end, the summary runs until now.
+    /// Start of the time range, such as 2026-01-01T00:00:00Z. Given without end, the summary runs until now.
     #[arg(long = "start")]
     pub start: Option<String>,
-    /// End of the time range. Given without start, the summary starts at the organization's creation.
+    /// End of the time range, such as 2026-03-01T00:00:00Z. Given without start, the summary starts at the organization's creation.
     #[arg(long = "end")]
     pub end: Option<String>,
 }

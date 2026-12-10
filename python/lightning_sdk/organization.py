@@ -691,7 +691,7 @@ class Organization(Owner):
 
     @property
     def id(self) -> str:
-        """The id.
+        """The organization ID.
 
         Reads the local snapshot; never makes a request.
         """
@@ -711,7 +711,7 @@ class Organization(Owner):
 
     @property
     def name(self) -> str:
-        """Org name
+        """The organization's unique name, the one Organization(name) takes.
 
         Reads the local snapshot; never makes a request.
         """
@@ -980,7 +980,7 @@ class Organization(Owner):
             teamspace: Scope to a single teamspace. With none, covers the whole organization.
             search_query: Only return resources whose name matches this.
             page_size: Maximum number of resources to return. The server defaults to 20.
-            page_token: next_page_token from the previous page, to continue from it.
+            page_token: The next-page token the previous page returned, to continue from it.
         """
         names_transport = self._transport
         names_client = BillingServiceClient(names_transport)
@@ -1065,7 +1065,7 @@ class Organization(Owner):
         """Get billing cost split by UTC day and resource type, user or teamspace.
 
         Args:
-            group_by: Dimension to split cost by: resource type, user or teamspace.
+            group_by: Dimension to split cost by: RESOURCE_TYPE, USER, or TEAMSPACE.
             teamspace: A single teamspace to scope the query to.
             teamspaces: Several teamspaces to scope the query to. Give at most one of teamspace
                 and teamspaces; with neither, the query covers the whole organization.
@@ -1253,7 +1253,7 @@ class Organization(Owner):
         """Get billing cost split by resource type, user or teamspace.
 
         Args:
-            group_by: Dimension to split cost by: resource type, user or teamspace.
+            group_by: Dimension to split cost by: RESOURCE_TYPE, USER, or TEAMSPACE.
             teamspace: A single teamspace to scope the query to.
             teamspaces: Several teamspaces to scope the query to. Give at most one of teamspace
                 and teamspaces; with neither, the query covers the whole organization.
@@ -1436,12 +1436,13 @@ class Organization(Owner):
         start: datetime | None = None,
         end: datetime | None = None,
     ) -> list[MonthlySummary]:
-        """Return the monthly summary of credits purchased and remaining.
+        """Return the monthly summary of credits purchased and remaining. Give a start, an end, or both.
 
         Args:
-            start: Start of the time range. Given without end, the summary runs until now.
-            end: End of the time range. Given without start, the summary starts at the
-                organization's creation.
+            start: Start of the time range, such as 2026-01-01T00:00:00Z. Given without
+                end, the summary runs until now.
+            end: End of the time range, such as 2026-03-01T00:00:00Z. Given without
+                start, the summary starts at the organization's creation.
         """
         if start is None and end is None:
             raise InvalidArgumentError("Provide at least one of start or end.")

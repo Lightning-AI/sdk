@@ -103,7 +103,7 @@ class Command:
 
     @property
     def id(self) -> str:
-        """The id.
+        """The command ID.
 
         Reads the local snapshot; never makes a request.
         """
@@ -112,7 +112,7 @@ class Command:
 
     @property
     def command(self) -> str | None:
-        """The command.
+        """The command that was run.
 
         Reads the local snapshot; never makes a request.
         """
@@ -121,7 +121,7 @@ class Command:
 
     @property
     def updated_at(self) -> datetime | None:
-        """The updated_at.
+        """When the command's state last changed.
 
         Reads the local snapshot; never makes a request.
         """
@@ -183,7 +183,7 @@ class Command:
 
     @property
     def stderr(self) -> str:
-        """Alias of stdout because the API exposes one combined stream.
+        """The same combined stdout and stderr as `output`: the API doesn't separate them.
         Lifted from the wire message so callers need not reach through it. Reads the
         local snapshot; never makes a request.
         """
@@ -192,7 +192,7 @@ class Command:
 
     @property
     def stdout(self) -> str:
-        """Captured combined stdout and stderr.
+        """The same combined stdout and stderr as `output`: the API doesn't separate them.
         Lifted from the wire message so callers need not reach through it. Reads the
         local snapshot; never makes a request.
         """
@@ -246,7 +246,7 @@ class Command:
         query: str | None = None,
         severity: str | None = None,
     ) -> list[CommandLog]:
-        """Read this command's logs across every page.
+        """Read this command's logs.
 
         Args:
             query: Only lines containing every whitespace-separated term.
@@ -316,7 +316,7 @@ class Command:
     def get_status(
         self,
     ) -> "Command":
-        """Command.get_status."""
+        """Read whether the command is still running, and its exit code once it has exited."""
         query: builtins.dict[str, Any] = {}
         body: builtins.dict[str, Any] = {}
         client = SandboxesServiceClient(self._transport)
@@ -338,7 +338,7 @@ class Command:
     def kill(
         self,
     ) -> None:
-        """Command.kill."""
+        """Stop the command's process in the sandbox."""
         query: builtins.dict[str, Any] = {}
         body: builtins.dict[str, Any] = {}
         client = SandboxesServiceClient(self._transport)

@@ -91,7 +91,7 @@ function requiredPathValue<T>(value: T | null | undefined, name: string): T {
   }
   return value;
 }
-/** Short-lived credentials for the bucket behind a data connection. They expire, usually within the hour, so fetch them when needed rather than holding them. Pass region and endpoint on to the client that uses them: inside a Studio the default AWS profile can point at Lightning Storage, which rejects an AWS key. */
+/** Short-lived credentials for the bucket behind a data connection, from `Teamspace.bucket_credentials`. Get a new set once `expires_at` passes. Pass region and endpoint on to the client that uses them: inside a Studio the default AWS profile can point at Lightning Storage, which rejects an AWS key. */
 export interface BucketCredentials {
   readonly accessKeyId: string;
   readonly secretAccessKey: string;
@@ -519,8 +519,8 @@ export class Teamspace {
   }
 
   /**
-   * Create a folder in this Teamspace, available under /teamspace/folders/<name>.
-   * @param name The name of the folder; it is reachable at /teamspace/folders/<name>.
+   * Create a folder in this teamspace. In a Studio, a cloud-agnostic folder is at /teamspace/lightning_storage/<name>, an AWS one at /teamspace/s3_folders/<name> and a GCP one at /teamspace/gcs_folders/<name>.
+   * @param name The name of the folder.
    */
   async newFolder(
     name: string,
@@ -1221,7 +1221,7 @@ export class Teamspace {
   }
 
   /**
-   * Delete a generic Teamspace secret.
+   * Delete a generic teamspace secret by name. Delete a secret of any other type by its ID instead.
    * @param key Secret name. Must start with a letter or underscore and contain only alphanumeric characters and underscores.
    */
   async deleteSecret(key: string): globalThis.Promise<void> {
@@ -1274,7 +1274,7 @@ export class Teamspace {
   }
 
   /**
-   * Create or replace a Teamspace secret of the requested type.
+   * Create or replace a teamspace secret of the requested type.
    * @param key Secret name. Must start with a letter or underscore and contain only alphanumeric characters and underscores.
    */
   async setSecret(
@@ -1338,7 +1338,7 @@ export class Teamspace {
     return new ProjectsServiceClient(new Transport());
   }
 
-  /** The id. Reads the local snapshot. */
+  /** The teamspace ID. Reads the local snapshot. */
   get id(): string {
     return readString(this.data, "id");
   }
@@ -1348,7 +1348,7 @@ export class Teamspace {
     return readDate(this.data, "created_at");
   }
 
-  /** The name. Reads the local snapshot. */
+  /** The teamspace's name, unique within its owner. Reads the local snapshot. */
   get name(): string {
     return readString(this.data, "name");
   }
@@ -1679,7 +1679,8 @@ export class Teamspace {
   }
 
   /**
-   * Secret metadata belonging to this Teamspace.
+   * The teamspace's secrets, without their values. Python returns a dict that maps each
+   * generic secret's name to `***REDACTED***`, and the other SDKs return Secret objects.
    *
    * The same listing as `Secret.list()`, filtered to this Teamspace.
    * An async generator, so pages are fetched on demand; unlike a getter it makes requests.

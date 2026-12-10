@@ -251,12 +251,6 @@ impl<'a> OrganizationsServiceClient<'a> {
                     ("disable_coding_agents", "disableCodingAgents", "", false),
                     ("timezone", "timezone", "", false),
                     ("show_max_mmt_capacity", "showMaxMmtCapacity", "", false),
-                    (
-                        "allow_billing_activity_page_v2",
-                        "allowBillingActivityPageV2",
-                        "",
-                        false,
-                    ),
                     ("default_teamspace_ids", "defaultTeamspaceIds", "", false),
                     ("nairr", "nairr", "", false),
                     (
@@ -502,12 +496,6 @@ impl<'a> OrganizationsServiceClient<'a> {
                     ("disable_coding_agents", "disableCodingAgents", "", false),
                     ("timezone", "timezone", "", false),
                     ("show_max_mmt_capacity", "showMaxMmtCapacity", "", false),
-                    (
-                        "allow_billing_activity_page_v2",
-                        "allowBillingActivityPageV2",
-                        "",
-                        false,
-                    ),
                     ("default_teamspace_ids", "defaultTeamspaceIds", "", false),
                     ("nairr", "nairr", "", false),
                     (

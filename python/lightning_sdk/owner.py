@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
 
 class Owner(ABC):
-    """A user or organization that owns Teamspaces."""
+    """A user or organization that owns Teamspaces. Organization and User implement it."""
 
     @property
     @abstractmethod

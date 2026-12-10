@@ -1689,7 +1689,8 @@ pub struct JobArgs {
 
 #[derive(Subcommand, Debug)]
 pub enum JobCommand {
-    /// Delete a job
+    /// Delete this job
+    #[command(long_about = "Delete this job. You can't undo this.")]
     #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "total_cost", "command", "image", "machine", "status", "tags", "id", "num_machines", "interruptible", "cloud_account", "current_run_attempt", "deleted_at", "deployment_id", "endpoint", "is_healthy", "is_multi_machine", "keep_minutes", "max_run_attempts", "message", "multi_machine_job_id", "pipeline_id", "placement_group_id", "private_ip_address", "project_id", "public_ip", "public_ip_address", "rank", "ready_at", "resource_id", "restart_timings", "server_error", "spec", "started_at", "state", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "studio", "studio_id", "teamspace", "timings", "updated_at", "urls", "user_id", "user_logs_started_at", "visibility", "waiting_detail", "waiting_reason"], &["id", "cloud_account_name", "num_machines", "interruptible"], &[], &[]))]
     Delete(DeleteJobArgs),
     /// Show a job
@@ -1704,6 +1705,9 @@ pub enum JobCommand {
     #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "total_cost", "command", "image", "machine", "status", "tags", "id", "num_machines", "interruptible", "cloud_account", "current_run_attempt", "deleted_at", "deployment_id", "endpoint", "is_healthy", "is_multi_machine", "keep_minutes", "max_run_attempts", "message", "multi_machine_job_id", "pipeline_id", "placement_group_id", "private_ip_address", "project_id", "public_ip", "public_ip_address", "rank", "ready_at", "resource_id", "restart_timings", "server_error", "spec", "started_at", "state", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "studio", "studio_id", "teamspace", "timings", "updated_at", "urls", "user_id", "user_logs_started_at", "visibility", "waiting_detail", "waiting_reason"], &["id", "cloud_account_name", "num_machines", "interruptible"], &["name", "command", "image", "status", "machine", "total-cost", "tags", "creator", "created-at", "id", "cloud-account-name", "num-machines", "interruptible"], &["name", "command", "image", "status", "machine", "total-cost", "tags", "creator", "created-at", "id", "cloud-account-name", "num-machines", "interruptible"]))]
     List(ListJobArgs),
     /// Show this Job's logs
+    #[command(
+        long_about = "Show this Job's logs. Times for since and until are in RFC 3339, such as 2026-12-01T10:00:00Z. Logs aren't available while the Job is pending, starting or changing state, or once it's deleted."
+    )]
     #[command(subcommand_precedence_over_arg = true)]
     Logs(LogsJobArgs),
     /// The jobs this multi-machine job is running, one per machine
@@ -1711,10 +1715,13 @@ pub enum JobCommand {
     Machines(JobMachinesArgs),
     /// Read the current status of a job
     Status(StatusJobArgs),
-    /// Stop a job
+    /// Ask this job to stop
+    #[command(
+        long_about = "Ask this job to stop. Returns once the request is accepted, usually before the job has stopped; call `wait()` to block until it has."
+    )]
     #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "total_cost", "command", "image", "machine", "status", "tags", "id", "num_machines", "interruptible", "cloud_account", "current_run_attempt", "deleted_at", "deployment_id", "endpoint", "is_healthy", "is_multi_machine", "keep_minutes", "max_run_attempts", "message", "multi_machine_job_id", "pipeline_id", "placement_group_id", "private_ip_address", "project_id", "public_ip", "public_ip_address", "rank", "ready_at", "resource_id", "restart_timings", "server_error", "spec", "started_at", "state", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "studio", "studio_id", "teamspace", "timings", "updated_at", "urls", "user_id", "user_logs_started_at", "visibility", "waiting_detail", "waiting_reason"], &["id", "cloud_account_name", "num_machines", "interruptible"], &[], &[]))]
     Stop(StopJobArgs),
-    /// Run a Job or MMT from an image or a Studio
+    /// Run a Job from an image or a Studio on one or more machines
     Run(crate::commands::job_creation::JobCreationRunArgs),
     /// Rename this job
     #[command(
@@ -1839,7 +1846,7 @@ pub struct LogsJobArgs {
 
 #[derive(Subcommand, Debug)]
 pub enum LogsJobArgsCommand {
-    /// Download this Job's logs to a file and return its path
+    /// Download this Job's logs to job-<name>.log in the working directory
     Download(DownloadLogsJobArgs),
 }
 

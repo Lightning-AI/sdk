@@ -38,7 +38,7 @@ pub struct StudioSSHConnectArgs {
     /// Cloud provider or cloud account to create the Studio on if it doesn't exist.
     #[arg(long = "cloud")]
     pub cloud: Option<String>,
-    /// The base Studio template to create the Studio from if it doesn't exist.
+    /// The Studio type (base environment) to create the Studio from if it doesn't exist.
     #[arg(long = "studio-type")]
     pub studio_type: Option<String>,
 }

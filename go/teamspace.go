@@ -79,6 +79,7 @@ func firstTeamspaceOptions(opts []TeamspaceOptions) TeamspaceOptions {
 }
 
 // ID returns the id from the local snapshot.
+// The teamspace ID.
 func (r *Teamspace) ID() string {
 	if r == nil {
 		return ""
@@ -96,6 +97,7 @@ func (r *Teamspace) CreatedAt() time.Time {
 }
 
 // Name returns the name from the local snapshot.
+// The teamspace's name, unique within its owner.
 func (r *Teamspace) Name() string {
 	if r == nil {
 		return ""
@@ -202,16 +204,16 @@ func (r *Teamspace) NewDataConnection(ctx context.Context, name string, source s
 	return (&teamspaceDataConnections{resource: r}).NewDataConnection(ctx, name, source, connectionType, options...)
 }
 
-// NewFolder Create a folder in this Teamspace, available under /teamspace/folders/<name>.
+// NewFolder Create a folder in this teamspace. In a Studio, a cloud-agnostic folder is at /teamspace/lightning_storage/<name>, an AWS one at /teamspace/s3_folders/<name> and a GCP one at /teamspace/gcs_folders/<name>.
 //
 // Parameters:
 //
-//   - name: The name of the folder; it is reachable at /teamspace/folders/<name>.
+//   - name: The name of the folder.
 func (r *Teamspace) NewFolder(ctx context.Context, name string, options ...TeamspaceNewFolderOptions) error {
 	return (&teamspaceDataConnections{resource: r}).NewFolder(ctx, name, options...)
 }
 
-// DeleteSecret Delete a generic Teamspace secret.
+// DeleteSecret Delete a generic teamspace secret by name. Delete a secret of any other type by its ID instead.
 //
 // Parameters:
 //
@@ -220,7 +222,7 @@ func (r *Teamspace) DeleteSecret(ctx context.Context, key string) error {
 	return (&teamspaceSecrets{resource: r}).DeleteSecret(ctx, key)
 }
 
-// SetSecret Create or replace a Teamspace secret of the requested type.
+// SetSecret Create or replace a teamspace secret of the requested type.
 //
 // Parameters:
 //
@@ -526,7 +528,9 @@ func (r *Teamspace) Jobs(ctx context.Context) iter.Seq2[*Job, error] {
 
 // Secrets lists this Teamspace's secrets.
 //
-// Secret metadata belonging to this Teamspace.
+// The teamspace's secrets, without their values. Python returns a dict that maps
+// each generic secret's name to `***REDACTED***`, and the other SDKs return
+// Secret objects.
 //
 // The same listing as Secrets, filtered to this Teamspace. Unlike an
 // accessor it makes requests, which is why it takes a context.
