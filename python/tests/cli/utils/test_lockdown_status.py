@@ -7,7 +7,10 @@ import requests
 
 from lightning_sdk.cli.utils import lockdown_status
 from lightning_sdk.cli.utils.lockdown_status import (
+    JOB_LIFECYCLE,
+    JOBS,
     LOCKDOWN_FLAG,
+    MMT_LIFECYCLE,
     RW_FILESYSTEM,
     STUDIOS,
     capability_closed,
@@ -207,6 +210,12 @@ def test_a_refused_credential_reads_no_flags_instead_of_asking_without_it(monkey
         ({LOCKDOWN_FLAG: True, RW_FILESYSTEM: True}, True, False, True),
         # holding other capabilities doesn't open this one, or the multi-machine routes
         ({LOCKDOWN_FLAG: True, STUDIOS: True}, True, True, True),
+        # multi-machine routes require jobs, job-lifecycle, and mmt-lifecycle
+        ({LOCKDOWN_FLAG: True, JOBS: True, JOB_LIFECYCLE: True}, True, True, True),
+        ({LOCKDOWN_FLAG: True, MMT_LIFECYCLE: True}, True, True, True),
+        ({LOCKDOWN_FLAG: True, JOBS: True, MMT_LIFECYCLE: True}, True, True, True),
+        ({LOCKDOWN_FLAG: True, JOB_LIFECYCLE: True, MMT_LIFECYCLE: True}, True, True, True),
+        ({LOCKDOWN_FLAG: True, JOBS: True, JOB_LIFECYCLE: True, MMT_LIFECYCLE: True}, True, True, False),
         ({LOCKDOWN_FLAG: False}, False, False, False),
         # a control plane that doesn't send apiLockdown is read as locked down, as the CLI was before the flags
         ({}, True, True, True),

@@ -12,6 +12,7 @@ from lightning_sdk.cli.utils.lockdown_status import (
     JOB_LIFECYCLE,
     JOB_SSH,
     JOBS,
+    MMT_LIFECYCLE,
     RW_FILESYSTEM,
     STUDIO_DELETE,
     STUDIO_SIDECAR_AUTH,
@@ -58,13 +59,8 @@ UNAVAILABLE_COMMANDS: tuple[str, ...] = (
     "deployment secret set",
     "deployment update",
     "job logs download",
-    "mmt delete",
-    "mmt inspect",
-    "mmt list",
     "mmt logs download",
-    "mmt run",
     "mmt ssh",
-    "mmt stop",
     "model download",
     "model upload",
     "pipeline logs download",
@@ -104,6 +100,7 @@ UNAVAILABLE_COMMANDS: tuple[str, ...] = (
 # commands need jobs and job-lifecycle. Running one also looks up the cluster and its accelerators, which
 # studios opens. SSHing into a job looks it up by name, which needs jobs and job-lifecycle, registers the
 # local key, which needs studio-ssh, and then logs in to the SSH gateway as the job, which needs job-ssh.
+# Multi-machine job commands also need mmt-lifecycle (and studios when running one).
 GATED_COMMANDS: Mapping[str, tuple[str, ...]] = {
     "base-studio list": (ENVIRONMENT_TEMPLATES,),
     "edit": (RW_FILESYSTEM,),
@@ -118,6 +115,11 @@ GATED_COMMANDS: Mapping[str, tuple[str, ...]] = {
     "job stop": (JOBS, JOB_LIFECYCLE),
     "job tag": (JOBS, JOB_LIFECYCLE),
     "job untag": (JOBS, JOB_LIFECYCLE),
+    "mmt delete": (JOBS, JOB_LIFECYCLE, MMT_LIFECYCLE),
+    "mmt inspect": (JOBS, JOB_LIFECYCLE, MMT_LIFECYCLE),
+    "mmt list": (JOBS, JOB_LIFECYCLE, MMT_LIFECYCLE),
+    "mmt run": (JOBS, JOB_LIFECYCLE, MMT_LIFECYCLE, STUDIOS),
+    "mmt stop": (JOBS, JOB_LIFECYCLE, MMT_LIFECYCLE),
     "rm": (RW_FILESYSTEM,),
     "ssh configure": (STUDIO_SSH,),
     "studio create": (STUDIOS, STUDIO_SIDECAR_AUTH, ENVIRONMENT_TEMPLATES),

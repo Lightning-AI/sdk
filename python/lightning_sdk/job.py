@@ -1209,7 +1209,7 @@ class Job(metaclass=TrackCallsMeta):
             except ApiException as ex:
                 if ex.status != 404:
                     raise
-                # Multi-machine routes are refused while the lockdown is on, so a missing
+                # Multi-machine routes are refused while the caller lacks mmt-lifecycle, so a missing
                 # standalone job stays missing.
                 from lightning_sdk.cli.utils.lockdown_status import multi_machine_routes_closed
 

@@ -318,8 +318,8 @@ class Teamspace(metaclass=TrackCallsMeta):
             tags: Only return jobs carrying at least one of these tags. ``None`` returns every job.
 
         Returns:
-            tuple[Job, ...]: The matching Jobs, standalone ones first. While the API lockdown is on,
-            multi-machine jobs are left out: those routes are refused.
+            tuple[Job, ...]: The matching Jobs, standalone ones first. While the API lockdown keeps
+            multi-machine routes closed for the caller, multi-machine jobs are left out.
 
         Raises:
             PermissionError: If the authenticated user cannot access Jobs in this teamspace.
@@ -338,7 +338,7 @@ class Teamspace(metaclass=TrackCallsMeta):
             job = Job(name=j2.name, teamspace=self, _fetch_job=False)
             job._attach_job(j2)
             jobs.append(job)
-        # Multi-machine routes are refused while the lockdown is on.
+        # Skip multi-machine routes while the lockdown keeps them closed for the caller.
         if not multi_machine_routes_closed():
             for m2 in self._teamspace_api.list_mmts(teamspace_id=self.id, tag_ids=tag_ids):
                 job = Job(name=m2.name, teamspace=self, _fetch_job=False)
