@@ -14,6 +14,7 @@ from lightning_sdk.cli.utils.lockdown_status import (
     JOB_SSH,
     JOBS,
     LOCKDOWN_FLAG,
+    MMT_LIFECYCLE,
     RW_FILESYSTEM,
     STUDIO_DELETE,
     STUDIO_SIDECAR_AUTH,
@@ -496,6 +497,55 @@ def test_job_ssh_runs_once_its_capabilities_open(monkeypatch) -> None:
 
     assert isinstance(result.exception, _ReachedError)
     assert _NOTICE not in result.output
+
+
+_MMT_COMMANDS = (JOBS, JOB_LIFECYCLE, MMT_LIFECYCLE)
+
+
+def test_mmt_run_needs_studios_as_well_as_the_mmt_capabilities(monkeypatch) -> None:
+    _set_flags(monkeypatch, _held(*_MMT_COMMANDS))
+
+    assert is_temporarily_unavailable(_resolve("mmt run"))
+    assert not is_temporarily_unavailable(_resolve("mmt list"))
+    assert not is_temporarily_unavailable(_resolve("mmt inspect"))
+    assert not is_temporarily_unavailable(_resolve("mmt stop"))
+    assert not is_temporarily_unavailable(_resolve("mmt delete"))
+
+    _set_flags(monkeypatch, _held(*_MMT_COMMANDS, STUDIOS))
+    assert not is_temporarily_unavailable(_resolve("mmt run"))
+
+
+def test_mmt_run_runs_once_its_capabilities_open(monkeypatch) -> None:
+    _set_flags(monkeypatch, _held(*_MMT_COMMANDS, STUDIOS))
+
+    with patch("lightning_sdk.cli.mmt.run.resolve_teamspace", side_effect=_ReachedError):
+        result = CliRunner().invoke(main_cli, ["mmt", "run", *_RUN_OPTIONS])
+
+    assert isinstance(result.exception, _ReachedError)
+    assert _NOTICE not in result.output
+
+
+@pytest.mark.parametrize("missing", _MMT_COMMANDS)
+def test_mmt_commands_refuse_to_run_while_any_capability_is_closed(monkeypatch, missing: str) -> None:
+    _set_flags(monkeypatch, _held(*(capability for capability in (*_MMT_COMMANDS, STUDIOS) if capability != missing)))
+
+    with patch(_MMT_SDK) as sdk:
+        result = CliRunner().invoke(main_cli, ["mmt", "run", *_RUN_OPTIONS])
+
+    assert result.exit_code == 1
+    assert _NOTICE in result.output
+    assert sdk.call_count == 0
+    assert is_temporarily_unavailable(_resolve("mmt list"))
+    assert is_temporarily_unavailable(_resolve("mmt stop"))
+
+
+def test_mmt_ssh_and_log_download_stay_unavailable_when_mmt_lifecycle_opens(monkeypatch) -> None:
+    _set_flags(monkeypatch, _held(*_MMT_COMMANDS, *_JOB_SSH, STUDIOS))
+
+    assert is_temporarily_unavailable(_resolve("mmt ssh"))
+    assert is_temporarily_unavailable(_resolve("mmt logs download"))
+    assert not is_temporarily_unavailable(_resolve("mmt list"))
+    assert not is_temporarily_unavailable(_resolve("mmt run"))
 
 
 def test_rm_runs_once_uploads_open(monkeypatch) -> None:

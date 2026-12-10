@@ -39,6 +39,7 @@ TEAMSPACE_SECRETS_WRITE = "teamspace-secrets-write"
 JOBS = "jobs"
 JOB_LIFECYCLE = "job-lifecycle"
 JOB_SSH = "job-ssh"
+MMT_LIFECYCLE = "mmt-lifecycle"
 
 _FETCH_TIMEOUT_SECONDS = 2
 # short, so a capability the lockdown opens reaches the CLI within minutes
@@ -95,12 +96,11 @@ def capability_closed(capability: str) -> bool:
 
 
 def multi_machine_routes_closed() -> bool:
-    """Whether the lockdown is on, so multi-machine job routes are refused.
+    """Whether the lockdown keeps the caller from multi-machine job routes.
 
     ``False`` while the flags can't be read. The request still goes out, and a refusal shows the usual notice.
     """
-    flags = lockdown_flags()
-    return flags is not None and flags.get(LOCKDOWN_FLAG, True)
+    return any(capability_closed(capability) for capability in (JOBS, JOB_LIFECYCLE, MMT_LIFECYCLE))
 
 
 def _auth_header() -> Optional[str]:
