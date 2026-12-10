@@ -91,10 +91,10 @@ npx skills add Lightning-AI/skills
 
 # Contributing
 
-The code in `python/`, `go/`, `js/`, and `cli/` is generated, so pull requests
-that edit it directly can't be merged as they are. Please
+The SDKs and CLI are generated and updated upstream, so this repository doesn't
+accept pull requests. Please
 [open an issue](https://github.com/Lightning-AI/sdk/issues) for a bug or a
-feature request, and we'll make the change where the code is generated.
+feature request: [`CONTRIBUTING.md`](CONTRIBUTING.md) says what to include.
 
 # License
 
