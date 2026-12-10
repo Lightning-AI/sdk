@@ -125,3 +125,18 @@ jobs:
           ./target/debug/lightning --help
           ./target/debug/lightning completion bash > /dev/null
           ./target/debug/lightning machine list -o json | python3 -c "import json, sys; assert json.load(sys.stdin)"
+
+  # One check to require for the jobs above. It fails unless every one of them
+  # succeeded, so a cancelled or skipped job doesn't pass.
+  guardian-packages:
+    runs-on: ubuntu-24.04
+    needs: [python, go, typescript, cli]
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - name: Every package job succeeded
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          jq -e 'all(. == "success")' <<< "$RESULTS" > /dev/null
