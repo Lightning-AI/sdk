@@ -1,14 +1,17 @@
 name: Check vendored cloud files
 
+# python/, go/, js/ and cli/ are generated in grid and vendored here, so a change
+# to them is made in grid and arrives through the vendoring pull request.
 on:
   pull_request:
-    branches: [main]
+    branches: [main, release/generated]
     types: [opened, reopened, ready_for_review, synchronize, edited, labeled, unlabeled]
     paths:
       - ".github/workflows/check-vendored-cloud.yaml"
-      - "python/lightning_sdk/lightning_cloud/**"
-      - "js/src/lightning_cloud/openapi/**"
-      - "go/internal/lightningcloud/openapi/generated/**"
+      - "python/**"
+      - "go/**"
+      - "js/**"
+      - "cli/**"
 
 permissions: {}
 
@@ -17,16 +20,22 @@ jobs:
     name: Check vendored cloud files
     runs-on: ubuntu-24.04
     steps:
-      - name: Reject direct edits to vendored cloud files
-        if: >-
-          github.event.pull_request.title != 'Vendor cloud changes' &&
-          !contains(github.event.pull_request.labels.*.name, 'vendoring')
+      - name: Allow only vendoring pull requests to edit generated files
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          REPO: ${{ github.repository }}
+          LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'vendoring') }}
         run: |
-          echo "::error::This PR edits vendored Cloud files. Make the change in Grid and use the generated 'Vendor cloud changes' PR, or apply the 'vendoring' label for an intentional manual vendoring update."
-          exit 1
-
-      - name: Confirm vendoring pull request
-        if: >-
-          github.event.pull_request.title == 'Vendor cloud changes' ||
-          contains(github.event.pull_request.labels.*.name, 'vendoring')
-        run: echo "Vendored Cloud file changes are allowed for this PR."
+          if [[ "$AUTHOR" == "lightning-sdk-publisher[bot]" ]]; then
+            echo "Vendoring pull request from grid."
+          elif [[ "$HEAD_REPO" == "$REPO" && "$HEAD_REF" == "release/generated" && "$BASE_REF" == "main" ]]; then
+            echo "Promotion of vendored files from release/generated."
+          elif [[ "$LABELLED" == "true" ]]; then
+            echo "The 'vendoring' label allows a manual vendoring update."
+          else
+            echo "::error::This PR edits generated files. Make the change in grid and let the vendoring pull request bring it in, or apply the 'vendoring' label for an intentional manual vendoring update."
+            exit 1
+          fi
