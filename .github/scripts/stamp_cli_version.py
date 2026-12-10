@@ -1,0 +1,51 @@
+"""Write a release tag's version into the CLI crate in this checkout.
+
+Usage: stamp_cli_version.py <tag>, such as v2026.12.7-rc.3. release_commit.sh
+runs it for the release commit.
+
+The crate's version appears in cli/Cargo.toml and in cli/Cargo.lock's entry for
+the crate; the CLI reads it back from CARGO_PKG_VERSION. Each must hold the
+current version exactly once, or the stamp fails rather than release a binary
+whose lockfile disagrees with its manifest.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+SEMVER = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?")
+
+
+def main() -> int:
+    tag = sys.argv[1] if len(sys.argv) == 2 else ""
+    version = tag[1:]
+    if not tag.startswith("v") or not SEMVER.fullmatch(version):
+        print(f"::error::{tag} is not v followed by a semantic version, such as v2026.12.7-rc.1.")
+        return 1
+
+    cargo = Path("cli/Cargo.toml")
+    package = re.search(r'^\[package\]\n(?:[^\[].*\n)*?version = "([^"]+)"$', cargo.read_text(), re.M)
+    if package is None:
+        print("::error::cli/Cargo.toml has no [package] version.")
+        return 1
+    current = package.group(1)
+    if current == version:
+        print(f"The CLI is already at {version}.")
+        return 0
+
+    edits = {
+        cargo: (f'name = "lightning-cli"\nversion = "{current}"', f'name = "lightning-cli"\nversion = "{version}"'),
+        Path("cli/Cargo.lock"): (f'name = "lightning-cli"\nversion = "{current}"', f'name = "lightning-cli"\nversion = "{version}"'),
+    }
+    for path, (old, new) in edits.items():
+        text = path.read_text()
+        if text.count(old) != 1:
+            print(f"::error::{path} should hold {old!r} once, found {text.count(old)}.")
+            return 1
+        path.write_text(text.replace(old, new))
+    print(f"Stamped the CLI {current} -> {version}.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

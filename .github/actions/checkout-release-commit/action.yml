@@ -1,0 +1,29 @@
+name: Check out the release commit
+description: >-
+  Checks out the release commit the Release workflow's plan job made
+  (.github/scripts/release_commit.sh), which is on no branch until host pushes
+  its tag, from the release-commit artifact. Run it after actions/checkout of
+  the dispatched commit, its parent.
+
+inputs:
+  commit:
+    description: The release commit, the plan job's commit output.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: release-commit
+        path: ${{ runner.temp }}/release-commit
+    - name: Check out the release commit
+      shell: bash
+      env:
+        BUNDLE: ${{ runner.temp }}/release-commit/release-commit.bundle
+        COMMIT: ${{ inputs.commit }}
+      run: |
+        set -euo pipefail
+        git fetch --quiet --no-tags "$BUNDLE" HEAD
+        git checkout --quiet --detach "$COMMIT"
+        git log -1 --format='Checked out the release commit %H: %s'

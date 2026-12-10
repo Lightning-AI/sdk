@@ -6,10 +6,11 @@
 name: Go Release
 
 on:
+  # On release/generated, releasing is release.yml's job ("Run workflow" there,
+  # one approval for every package). Pushes still build here as a check; tags
+  # and releases publish nothing from this workflow.
   push:
     branches: [main, "release/*"]
-  release:
-    types: [published]
 
 permissions:
   contents: read
