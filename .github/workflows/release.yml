@@ -19,7 +19,7 @@ permissions:
   "contents": "write"
   "id-token": "write"
 
-# This task will run whenever you push a git tag that looks like a version
+# This task will run whenever you workflow_dispatch with a tag that looks like a version
 # like "1.0.0", "v0.1.0-prerelease.1", "my-app/0.1.0", "releases/v1.0.0", etc.
 # Various formats will be parsed into a VERSION and an optional PACKAGE_NAME, where
 # PACKAGE_NAME must be the name of a Cargo package in your workspace, and VERSION
@@ -41,9 +41,13 @@ permissions:
 # If there's a prerelease-style suffix to the version, then the release(s)
 # will be marked as a prerelease.
 on:
-  push:
-    tags:
-      - '**[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release Tag
+        required: true
+        default: dry-run
+        type: string
 
 jobs:
   # Run 'dist plan' (or host) to determine what tasks we need to do
@@ -51,17 +55,48 @@ jobs:
     runs-on: "ubuntu-24.04"
     outputs:
       val: ${{ steps.plan.outputs.manifest }}
-      tag: ${{ !github.event.pull_request && github.ref_name || '' }}
-      tag-flag: ${{ !github.event.pull_request && format('--tag={0}', github.ref_name) || '' }}
-      publishing: ${{ !github.event.pull_request }}
+      commit: ${{ steps.release-commit.outputs.commit }}
+      tag: ${{ (inputs.tag != 'dry-run' && inputs.tag) || '' }}
+      tag-flag: ${{ inputs.tag && inputs.tag != 'dry-run' && format('--tag={0}', inputs.tag) || '' }}
+      publishing: ${{ inputs.tag && inputs.tag != 'dry-run' }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      # Hand edit (allow-dirty = ["ci"]): dist reads the version from cli/Cargo.toml.
-      - uses: ./.github/actions/stamp-cli-version
+      # Hand edit (allow-dirty = ["ci"]): the release commit, with the tag's
+      # version written in (.github/scripts/release_commit.sh). Every job builds
+      # from it, and host and push-go-tag push its tags only after the release
+      # environment's approval, so a rejected release leaves no tag. A dry run
+      # makes it as v0.0.0-dev and pushes nothing.
+      - name: Make the release commit
+        id: release-commit
+        env:
+          TAG: ${{ (inputs.tag != 'dry-run' && inputs.tag) || 'v0.0.0-dev' }}
+          PUBLISHING: ${{ inputs.tag != 'dry-run' }}
+        run: |
+          set -euo pipefail
+          # Fail before the builds, not after the approval, if a tag is taken.
+          if [ "$PUBLISHING" = true ]; then
+            GO_TAG=$(python3 .github/scripts/go_release_tag.py "$TAG")
+            for t in "$TAG" $GO_TAG; do
+              if [ -n "$(git ls-remote --tags origin "refs/tags/${t}")" ]; then
+                echo "::error::The tag ${t} already exists."
+                exit 1
+              fi
+            done
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898119+github-actions[bot]@users.noreply.github.com"
+          .github/scripts/release_commit.sh "$TAG"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git bundle create "$RUNNER_TEMP/release-commit.bundle" HEAD^..HEAD
+      - name: Upload the release commit
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-commit
+          path: ${{ runner.temp }}/release-commit.bundle
       - name: Install dist
         # we specify bash to get pipefail; it guards against the `curl` command
         # failing. otherwise `sh` won't catch that `curl` returned non-0
@@ -79,7 +114,7 @@ jobs:
       # but also really annoying to build CI around when it needs secrets to work right.)
       - id: plan
         run: |
-          dist ${{ (!github.event.pull_request && format('host --steps=create --tag={0}', github.ref_name)) || 'plan' }} --output-format=json > plan-dist-manifest.json
+          dist ${{ (inputs.tag && inputs.tag != 'dry-run' && format('host --steps=create --tag={0}', inputs.tag)) || 'plan' }} --output-format=json > plan-dist-manifest.json
           echo "dist ran successfully"
           cat plan-dist-manifest.json
           echo "manifest=$(jq -c "." plan-dist-manifest.json)" >> "$GITHUB_OUTPUT"
@@ -95,7 +130,7 @@ jobs:
     # Let the initial task tell us to not run (currently very blunt)
     needs:
       - plan
-    if: ${{ fromJson(needs.plan.outputs.val).ci.github.artifacts_matrix.include != null && (needs.plan.outputs.publishing == 'true' || fromJson(needs.plan.outputs.val).ci.github.pr_run_mode == 'upload') }}
+    if: ${{ fromJson(needs.plan.outputs.val).ci.github.artifacts_matrix.include != null && (needs.plan.outputs.publishing == 'true' || fromJson(needs.plan.outputs.val).ci.github.pr_run_mode == 'upload') || inputs.tag == 'dry-run' }}
     strategy:
       fail-fast: false
       # Target platforms/runners are computed by dist in create-release.
@@ -121,8 +156,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      # Hand edit (allow-dirty = ["ci"]): dist reads the version from cli/Cargo.toml.
-      - uses: ./.github/actions/stamp-cli-version
+      # Hand edit (allow-dirty = ["ci"]): build from the release commit, which
+      # has the version written in.
+      - uses: ./.github/actions/checkout-release-commit
+        with:
+          commit: ${{ needs.plan.outputs.commit }}
       - name: Install Rust non-interactively if not already installed
         if: ${{ matrix.container }}
         run: |
@@ -185,8 +223,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      # Hand edit (allow-dirty = ["ci"]): dist reads the version from cli/Cargo.toml.
-      - uses: ./.github/actions/stamp-cli-version
+      # Hand edit (allow-dirty = ["ci"]): build from the release commit, which
+      # has the version written in.
+      - uses: ./.github/actions/checkout-release-commit
+        with:
+          commit: ${{ needs.plan.outputs.commit }}
       - name: Install cached dist
         uses: actions/download-artifact@v4
         with:
@@ -219,14 +260,29 @@ jobs:
           path: |
             ${{ steps.cargo-dist.outputs.paths }}
             ${{ env.BUILD_MANIFEST_NAME }}
+
+  custom-build-packages:
+    needs:
+      - plan
+      - build-local-artifacts
+    uses: ./.github/workflows/build-packages.yml
+    with:
+      plan: ${{ needs.plan.outputs.val }}
+      commit: ${{ needs.plan.outputs.commit }}
+    secrets: inherit
   # Determines if we should publish/announce
   host:
     needs:
       - plan
       - build-local-artifacts
       - build-global-artifacts
+      - custom-build-packages
     # Only run if we're "publishing", and only if local and global didn't fail (skipped is fine)
-    if: ${{ always() && needs.plan.outputs.publishing == 'true' && (needs.build-global-artifacts.result == 'skipped' || needs.build-global-artifacts.result == 'success') && (needs.build-local-artifacts.result == 'skipped' || needs.build-local-artifacts.result == 'success') }}
+    if: ${{ always() && needs.plan.outputs.publishing == 'true' && (needs.build-global-artifacts.result == 'skipped' || needs.build-global-artifacts.result == 'success') && (needs.custom-build-packages.result == 'skipped' || needs.custom-build-packages.result == 'success') && (needs.build-local-artifacts.result == 'skipped' || needs.build-local-artifacts.result == 'success') }}
+    # Hand edit: creating the GitHub Release publishes the CLI (lightning.ai/cli
+    # redirects to it), so it waits for the release environment's approval with
+    # PyPI, npm and Go below, and one approval releases all four.
+    environment: release
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     runs-on: "ubuntu-24.04"
@@ -236,8 +292,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      # Hand edit (allow-dirty = ["ci"]): dist reads the version from cli/Cargo.toml.
-      - uses: ./.github/actions/stamp-cli-version
+      # Hand edit (allow-dirty = ["ci"]): build from the release commit, which
+      # has the version written in.
+      - uses: ./.github/actions/checkout-release-commit
+        with:
+          commit: ${{ needs.plan.outputs.commit }}
       - name: Install cached dist
         uses: actions/download-artifact@v4
         with:
@@ -280,12 +339,18 @@ jobs:
           PRERELEASE_FLAG: "${{ fromJson(steps.host.outputs.manifest).announcement_is_prerelease && '--prerelease' || '' }}"
           ANNOUNCEMENT_TITLE: "${{ fromJson(steps.host.outputs.manifest).announcement_title }}"
           ANNOUNCEMENT_BODY: "${{ fromJson(steps.host.outputs.manifest).announcement_github_body }}"
-          RELEASE_COMMIT: "${{ github.sha }}"
+          RELEASE_COMMIT: "${{ needs.plan.outputs.commit }}"
+          TAG: "${{ needs.plan.outputs.tag }}"
         run: |
           # Write and read notes from a file to avoid quoting breaking things
           echo "$ANNOUNCEMENT_BODY" > $RUNNER_TEMP/notes.txt
 
-          gh release create "${{ needs.plan.outputs.tag }}" --target "$RELEASE_COMMIT" $PRERELEASE_FLAG --title "$ANNOUNCEMENT_TITLE" --notes-file "$RUNNER_TEMP/notes.txt" artifacts/*
+          # Hand edit: the tag goes up only now, after the approval. GitHub
+          # creates a release only on a commit it has, and pushing the tag
+          # uploads the release commit. The push fails if the tag exists at
+          # another commit, and does nothing on a re-run.
+          git push origin "${RELEASE_COMMIT}:refs/tags/${TAG}"
+          gh release create "$TAG" --verify-tag $PRERELEASE_FLAG --title "$ANNOUNCEMENT_TITLE" --notes-file "$RUNNER_TEMP/notes.txt" artifacts/*
 
   announce:
     needs:
@@ -302,5 +367,159 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      # Hand edit (allow-dirty = ["ci"]): dist reads the version from cli/Cargo.toml.
-      - uses: ./.github/actions/stamp-cli-version
+
+  # Hand edit (allow-dirty = ["ci"]): PyPI, npm and Go publish from this workflow,
+  # not from release.yaml, release-npm.yaml and release-go.yaml, so that they wait
+  # for the release environment together with host and one approval releases all
+  # four. They need the same jobs as host, so they reach the gate with it. PyPI
+  # and npm trust this workflow (release.yml, environment release) as publisher.
+  publish-pypi:
+    needs:
+      - plan
+      - build-local-artifacts
+      - build-global-artifacts
+      - custom-build-packages
+    if: ${{ always() && needs.plan.outputs.publishing == 'true' && (needs.build-global-artifacts.result == 'skipped' || needs.build-global-artifacts.result == 'success') && needs.custom-build-packages.result == 'success' && (needs.build-local-artifacts.result == 'skipped' || needs.build-local-artifacts.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: artifacts-build-packages-python
+          path: dist
+      - run: ls -lh dist/
+      - name: Publish the wheel to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          verbose: true
+          # Keep re-runs green instead of failing with "400 File already exists".
+          skip-existing: true
+
+  publish-npm:
+    needs:
+      - plan
+      - build-local-artifacts
+      - build-global-artifacts
+      - custom-build-packages
+    if: ${{ always() && needs.plan.outputs.publishing == 'true' && (needs.build-global-artifacts.result == 'skipped' || needs.build-global-artifacts.result == 'success') && needs.custom-build-packages.result == 'success' && (needs.build-local-artifacts.result == 'skipped' || needs.build-local-artifacts.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: artifacts-build-packages-npm
+          path: package
+      - run: ls -lh package/
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      # Publish the exact tarball built-packages produced. Skip a version that is
+      # already on the registry so re-runs stay green.
+      - name: Publish the tarball to npm
+        run: |
+          set -euo pipefail
+          TARBALL=$(realpath package/*.tgz)
+          read -r NAME VER < <(
+            tar -xOf "$TARBALL" package/package.json |
+              node -e 'let input = ""; process.stdin.on("data", chunk => input += chunk); process.stdin.on("end", () => { const pkg = JSON.parse(input); console.log(pkg.name, pkg.version); });'
+          )
+          if [ -n "$(npm view "${NAME}@${VER}" version 2>/dev/null || true)" ]; then
+            echo "${NAME}@${VER} already published; skipping."
+            exit 0
+          fi
+          # A release candidate (a version with a pre-release part) goes to the
+          # `next` dist-tag, so `npm install @lightningai/sdk` keeps the release.
+          DIST_TAG=latest
+          case "$VER" in *-*) DIST_TAG=next ;; esac
+          npm publish "$TARBALL" --access public --ignore-scripts --tag "$DIST_TAG"
+
+  push-go-tag:
+    needs:
+      - plan
+      - build-local-artifacts
+      - build-global-artifacts
+      - custom-build-packages
+    if: ${{ always() && needs.plan.outputs.publishing == 'true' && (needs.build-global-artifacts.result == 'skipped' || needs.build-global-artifacts.result == 'success') && needs.custom-build-packages.result == 'success' && (needs.build-local-artifacts.result == 'skipped' || needs.build-local-artifacts.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+      # The commit host tags the release at.
+      RELEASE_COMMIT: ${{ needs.plan.outputs.commit }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+      # The release commit is on GitHub only once a tag is pushed to it.
+      - uses: ./.github/actions/checkout-release-commit
+        with:
+          commit: ${{ needs.plan.outputs.commit }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      # The Go checksum database records the commit a version was first served at,
+      # so a Go tag that already exists is never moved.
+      - name: Create and push the Go tag
+        id: go-tag
+        run: |
+          set -euo pipefail
+          python .github/scripts/test_go_release_tag.py -v
+          GO_TAG=$(python .github/scripts/go_release_tag.py "$RELEASE_TAG")
+          if [ -z "$GO_TAG" ]; then
+            echo "::notice::No Go tag for ${RELEASE_TAG}."
+            exit 0
+          fi
+          echo "go_tag=${GO_TAG}" >> "$GITHUB_OUTPUT"
+          remote_commit() {
+            git ls-remote origin "refs/tags/${GO_TAG}" "refs/tags/${GO_TAG}^{}" |
+              awk -v ref="refs/tags/${GO_TAG}" '$2 == ref { plain = $1 } $2 == ref "^{}" { peeled = $1 } END { print (peeled != "" ? peeled : plain) }'
+          }
+          existing=$(remote_commit)
+          if [ -z "$existing" ]; then
+            git tag "$GO_TAG" "$RELEASE_COMMIT"
+            git push origin "refs/tags/${GO_TAG}" || true
+            existing=$(remote_commit)
+          fi
+          if [ "$existing" = "$RELEASE_COMMIT" ]; then
+            echo "${GO_TAG} is at ${RELEASE_COMMIT}, the commit of ${RELEASE_TAG}."
+          elif [ -z "$existing" ]; then
+            echo "::error::Could not push ${GO_TAG}."
+            exit 1
+          else
+            echo "::error::${GO_TAG} already exists at ${existing}, but ${RELEASE_TAG} is at ${RELEASE_COMMIT}. It will not be moved; resolve this by hand."
+            exit 1
+          fi
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        if: steps.go-tag.outputs.go_tag != ''
+        with:
+          go-version-file: go/go.mod
+          cache: false
+      # Ask the public module proxy for the new version so the first `go get` does not wait for it.
+      - name: Warm the Go module proxy
+        if: steps.go-tag.outputs.go_tag != ''
+        continue-on-error: true
+        env:
+          GOPROXY: https://proxy.golang.org
+          GO_TAG: ${{ steps.go-tag.outputs.go_tag }}
+        run: |
+          module="github.com/lightning-ai/sdk/go@${GO_TAG#go/}"
+          for attempt in 1 2 3 4 5; do
+            if go list -m "$module"; then
+              exit 0
+            fi
+            echo "proxy.golang.org does not serve ${module} yet (attempt ${attempt}/5)."
+            sleep 20
+          done
+          echo "::warning::proxy.golang.org did not serve ${module} yet. It fetches the tag on the first request, so this does not block installs."

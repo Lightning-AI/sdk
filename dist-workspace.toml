@@ -44,11 +44,16 @@ pr-run-mode = "skip"
 # test-cli.yaml runs on. The x86_64 macOS binary cross-compiles on Apple
 # silicon, and aarch64 Linux musl cross-compiles on x86_64 as dist does by default.
 github-custom-runners = { global = "ubuntu-24.04", aarch64-apple-darwin = "macos-15", x86_64-apple-darwin = "macos-15", x86_64-pc-windows-msvc = "windows-2022", x86_64-unknown-linux-musl = "ubuntu-24.04", aarch64-unknown-linux-musl = "ubuntu-24.04" }
-# Each release.yml job writes the tag's version into the CLI crate after its
-# checkout (.github/actions/stamp-cli-version), a hand edit dist would
-# otherwise reject as out of date.
+# release.yml makes a release commit with the tag's version written in, which
+# each job checks out (.github/actions/checkout-release-commit), and pushes its
+# tag only after approval: hand edits dist would otherwise reject as out of date.
 allow-dirty = ["ci"]
 # GitHub's "Source code" archives of the tag are the source: the tag's release
-# commit has the versions written in (.github/scripts/cut_release.sh), so a
+# commit has the versions written in (.github/scripts/release_commit.sh), so a
 # separate tarball would only repeat them.
 source-tarball = false
+# Releases start from "Run workflow" on the Release workflow, with the tag to
+# create; the tag and the GitHub Release appear once approved (RELEASE.md).
+dispatch-releases = true
+# The Python wheel and npm tarball, which dist attaches.
+global-artifacts-jobs = ["./build-packages"]

@@ -1,0 +1,77 @@
+# The Python wheel and the npm tarball, built for dist's Release workflow
+# (dist-workspace.toml: global-artifacts-jobs) from its release commit. dist
+# attaches every artifacts-* upload to the GitHub Release it creates. Each
+# package carries the release's version; a dry run builds them as 0.0.0-dev.
+
+name: Build packages
+
+on:
+  workflow_call:
+    inputs:
+      plan:
+        required: true
+        type: string
+      # The release commit (.github/scripts/release_commit.sh), which has the
+      # version written into js/package.json.
+      commit:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/checkout-release-commit
+        with:
+          commit: ${{ inputs.commit }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Build the wheel
+        working-directory: python
+        env:
+          TAG: ${{ fromJson(inputs.plan).announcement_tag }}
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade build
+          # setuptools-scm reads a tag, and the release's tag is pushed only
+          # after the approval, so name the version outright.
+          if [ -n "$TAG" ]; then export SETUPTOOLS_SCM_PRETEND_VERSION="${TAG#v}"; fi
+          python -m build --wheel
+          ls -lh dist/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: artifacts-build-packages-python
+          path: python/dist/*.whl
+
+  npm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: ./.github/actions/checkout-release-commit
+        with:
+          commit: ${{ inputs.commit }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Build the tarball
+        working-directory: js
+        # The release commit has the version in package.json.
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npm run build
+          mkdir -p package
+          npm pack --pack-destination package
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: artifacts-build-packages-npm
+          path: js/package/*.tgz
