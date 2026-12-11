@@ -206,7 +206,11 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+/execute/[^/]+/stream"),
         ("studio-commands",),
     ),
-    ("PUT", re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+/fork"), ()),
+    (
+        "PUT",
+        re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+/fork"),
+        ("studio-duplication",),
+    ),
     (
         "PUT",
         re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+/sleepconfig"),

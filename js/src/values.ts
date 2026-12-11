@@ -44,6 +44,7 @@ import {
   DeploymentTemplateParameterPlacement,
   DeploymentTemplateParameterType,
   EndpointType,
+  EndpointVisibilityLevel,
   FolderLocation,
   ImageState,
   JobState,
@@ -1070,6 +1071,8 @@ export interface Endpoint {
   proxy?: boolean;
   /** Sets lightning_subdomain. */
   lightningSubdomain?: string;
+  /** Sets visibility. */
+  visibility?: EndpointVisibility;
 }
 
 export function toEndpointWire(
@@ -1103,6 +1106,8 @@ export function toEndpointWire(
   if (value.proxy !== undefined) out["proxy"] = value.proxy;
   if (value.lightningSubdomain !== undefined)
     out["lightning_subdomain"] = value.lightningSubdomain;
+  if (value.visibility !== undefined)
+    out["visibility"] = toEndpointVisibilityWire(value.visibility);
   return out;
 }
 
@@ -1139,6 +1144,7 @@ export function fromEndpointWire(value: unknown): Endpoint | undefined {
       : [],
     proxy: record["proxy"] as boolean | undefined,
     lightningSubdomain: record["lightning_subdomain"] as string | undefined,
+    visibility: fromEndpointVisibilityWire(record["visibility"]),
   };
 }
 
@@ -1358,6 +1364,73 @@ export function fromEndpointPrewarmMapWire(
       .map(([key, item]) => [key, fromEndpointPrewarmWire(item)] as const)
       .filter(
         (entry): entry is readonly [string, EndpointPrewarm] =>
+          entry[1] !== undefined,
+      ),
+  );
+}
+
+/** Who may reach an endpoint's traffic through the router. Static credentials in EndpointAuth are a separate way in, on top of it. Only Studio port endpoints are checked against it. */
+export interface EndpointVisibility {
+  /** Sets level. */
+  level?: EndpointVisibilityLevel;
+}
+
+export function toEndpointVisibilityWire(
+  value: EndpointVisibility | undefined,
+): Record<string, unknown> | undefined {
+  if (value === undefined) return undefined;
+  const out: Record<string, unknown> = {};
+  if (value.level !== undefined) out["level"] = value.level;
+  return out;
+}
+
+export function fromEndpointVisibilityWire(
+  value: unknown,
+): EndpointVisibility | undefined {
+  const record = asRecord(value);
+  if (!record) return undefined;
+  return {
+    level: record["level"] as EndpointVisibilityLevel | undefined,
+  };
+}
+
+export function toEndpointVisibilityListWire(
+  value: EndpointVisibility[] | undefined,
+): unknown[] | undefined {
+  return value?.map((item) => toEndpointVisibilityWire(item));
+}
+
+export function fromEndpointVisibilityListWire(
+  value: unknown,
+): EndpointVisibility[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map(fromEndpointVisibilityWire)
+    .filter((item): item is EndpointVisibility => item !== undefined);
+}
+
+export function toEndpointVisibilityMapWire(
+  value: Record<string, EndpointVisibility> | undefined,
+): Record<string, unknown> | undefined {
+  if (value === undefined) return undefined;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [
+      key,
+      toEndpointVisibilityWire(item),
+    ]),
+  );
+}
+
+export function fromEndpointVisibilityMapWire(
+  value: unknown,
+): Record<string, EndpointVisibility> {
+  const record = asRecord(value);
+  if (!record) return {};
+  return Object.fromEntries(
+    Object.entries(record)
+      .map(([key, item]) => [key, fromEndpointVisibilityWire(item)] as const)
+      .filter(
+        (entry): entry is readonly [string, EndpointVisibility] =>
           entry[1] !== undefined,
       ),
   );

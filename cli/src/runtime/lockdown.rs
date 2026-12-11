@@ -304,7 +304,7 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
     (
         "PUT",
         "^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/fork)$",
-        &[],
+        &["studio-duplication"],
     ),
     (
         "PUT",

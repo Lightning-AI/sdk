@@ -188,15 +188,7 @@ impl<'a> DataConnectionServiceClient<'a> {
             ),
             (
                 "grid.v1.GcpDataConnection",
-                &[
-                    ("source", "source", "", false),
-                    (
-                        "available_in_non_gcp_providers",
-                        "availableInNonGcpProviders",
-                        "",
-                        false,
-                    ),
-                ],
+                &[("source", "source", "", false)],
             ),
             (
                 "grid.v1.Index",
@@ -487,15 +479,7 @@ impl<'a> DataConnectionServiceClient<'a> {
             ),
             (
                 "grid.v1.GcpDataConnection",
-                &[
-                    ("source", "source", "", false),
-                    (
-                        "available_in_non_gcp_providers",
-                        "availableInNonGcpProviders",
-                        "",
-                        false,
-                    ),
-                ],
+                &[("source", "source", "", false)],
             ),
             (
                 "grid.v1.Index",

@@ -126,9 +126,6 @@ func (c *studioMutations) DeleteEnv(ctx context.Context, key string) error {
 		if value := runtime.AtPath(current.data, []string{"license_url"}); value != nil {
 			runtime.SetPath(requestBody, []string{"license_url"}, runtime.CloneJSONValue(value))
 		}
-		if value := runtime.AtPath(current.data, []string{"multi_user_edit"}); value != nil {
-			runtime.SetPath(requestBody, []string{"multi_user_edit"}, runtime.CloneJSONValue(value))
-		}
 		if value := runtime.AtPath(current.data, []string{"operating_cost"}); value != nil {
 			runtime.SetPath(requestBody, []string{"operating_cost"}, runtime.CloneJSONValue(value))
 		}
@@ -232,9 +229,6 @@ func (c *studioMutations) Rename(ctx context.Context, newName string) error {
 		}
 		if value := runtime.AtPath(current.data, []string{"license_url"}); value != nil {
 			runtime.SetPath(requestBody, []string{"license_url"}, runtime.CloneJSONValue(value))
-		}
-		if value := runtime.AtPath(current.data, []string{"multi_user_edit"}); value != nil {
-			runtime.SetPath(requestBody, []string{"multi_user_edit"}, runtime.CloneJSONValue(value))
 		}
 		if value := runtime.AtPath(current.data, []string{"operating_cost"}); value != nil {
 			runtime.SetPath(requestBody, []string{"operating_cost"}, runtime.CloneJSONValue(value))
@@ -562,9 +556,6 @@ func (c *studioMutations) SetEnv(ctx context.Context, newEnv map[string]string, 
 		}
 		if value := runtime.AtPath(current.data, []string{"license_url"}); value != nil {
 			runtime.SetPath(requestBody, []string{"license_url"}, runtime.CloneJSONValue(value))
-		}
-		if value := runtime.AtPath(current.data, []string{"multi_user_edit"}); value != nil {
-			runtime.SetPath(requestBody, []string{"multi_user_edit"}, runtime.CloneJSONValue(value))
 		}
 		if value := runtime.AtPath(current.data, []string{"operating_cost"}); value != nil {
 			runtime.SetPath(requestBody, []string{"operating_cost"}, runtime.CloneJSONValue(value))

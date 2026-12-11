@@ -195,7 +195,6 @@ impl<'a> AuthServiceClient<'a> {
                     ("domain", "domain", "", false),
                     ("twitter_username", "twitterUsername", "", false),
                     ("email", "email", "", false),
-                    ("allow_guest", "allowGuest", "", false),
                     ("featured_gallery", "featuredGallery", "", false),
                     ("auto_join_domains", "autoJoinDomains", "", false),
                     (
@@ -404,7 +403,6 @@ impl<'a> AuthServiceClient<'a> {
                     ("landing_studios", "landingStudios", "", false),
                     ("show_dev_admin", "showDevAdmin", "", false),
                     ("restartable_jobs", "restartableJobs", "", false),
-                    ("collab_screen_sharing", "collabScreenSharing", "", false),
                     ("plugin_sweeps", "pluginSweeps", "", false),
                     ("mmt_strategy_selector", "mmtStrategySelector", "", false),
                     ("cap_add", "capAdd", "", false),

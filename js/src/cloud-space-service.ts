@@ -156,12 +156,6 @@ const createCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     { name: "featured", jsonName: "featured", message: "", map: false },
     { name: "is_favorite", jsonName: "isFavorite", message: "", map: false },
     { name: "hide_files", jsonName: "hideFiles", message: "", map: false },
-    {
-      name: "multi_user_edit",
-      jsonName: "multiUserEdit",
-      message: "",
-      map: false,
-    },
     { name: "license_url", jsonName: "licenseUrl", message: "", map: false },
     {
       name: "publications",
@@ -213,12 +207,6 @@ const createCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       map: false,
     },
     {
-      name: "visibility",
-      jsonName: "visibility",
-      message: "external.v1.ResourceVisibility",
-      map: false,
-    },
-    {
       name: "disable_secrets",
       jsonName: "disableSecrets",
       message: "",
@@ -235,6 +223,12 @@ const createCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     { name: "stop_phase", jsonName: "stopPhase", message: "", map: false },
     { name: "stop_detail", jsonName: "stopDetail", message: "", map: false },
     { name: "stopped_at", jsonName: "stoppedAt", message: "", map: false },
+    {
+      name: "env_snapshots_size_bytes",
+      jsonName: "envSnapshotsSizeBytes",
+      message: "",
+      map: false,
+    },
   ],
   "external.v1.CloudSpaceEnvironmentConfig": [
     {
@@ -539,18 +533,6 @@ const createCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     },
     { name: "featured", jsonName: "featured", message: "", map: false },
   ],
-  "external.v1.CollabSession": [
-    { name: "id", jsonName: "id", message: "", map: false },
-    {
-      name: "cloudspace_id",
-      jsonName: "cloudspaceId",
-      message: "",
-      map: false,
-    },
-    { name: "owner_id", jsonName: "ownerId", message: "", map: false },
-    { name: "user_ids", jsonName: "userIds", message: "", map: false },
-    { name: "project_id", jsonName: "projectId", message: "", map: false },
-  ],
   "external.v1.GetCloudSpaceInstanceStatusResponse": [
     {
       name: "requested",
@@ -564,29 +546,11 @@ const createCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "external.v1.CloudSpaceInstanceStatus",
       map: false,
     },
-    {
-      name: "collab_status",
-      jsonName: "collabStatus",
-      message: "grid.v1.CloudSpaceInstanceCollabStatus",
-      map: false,
-    },
-    {
-      name: "collab_session",
-      jsonName: "collabSession",
-      message: "external.v1.CollabSession",
-      map: false,
-    },
   ],
   "external.v1.ResourceTag": [
     { name: "id", jsonName: "id", message: "", map: false },
     { name: "name", jsonName: "name", message: "", map: false },
     { name: "internal", jsonName: "internal", message: "", map: false },
-  ],
-  "external.v1.ResourceVisibility": [
-    { name: "all_users", jsonName: "allUsers", message: "", map: false },
-    { name: "user_ids", jsonName: "userIds", message: "", map: false },
-    { name: "all_org_users", jsonName: "allOrgUsers", message: "", map: false },
-    { name: "org_ids", jsonName: "orgIds", message: "", map: false },
   ],
   "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
     { name: "project_id", jsonName: "projectId", message: "", map: false },
@@ -601,27 +565,6 @@ const createCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     {
       name: "port_plugin_port",
       jsonName: "portPluginPort",
-      message: "",
-      map: false,
-    },
-  ],
-  "grid.v1.CloudSpaceInstanceCollabStatus": [
-    { name: "is_live", jsonName: "isLive", message: "", map: false },
-    {
-      name: "editor_user_id",
-      jsonName: "editorUserId",
-      message: "",
-      map: false,
-    },
-    {
-      name: "viewer_user_ids",
-      jsonName: "viewerUserIds",
-      message: "",
-      map: false,
-    },
-    {
-      name: "edit_request_queue_user_ids",
-      jsonName: "editRequestQueueUserIds",
       message: "",
       map: false,
     },
@@ -1183,12 +1126,6 @@ const createLightningRunJSONFields: Record<string, readonly JSONField[]> = {
   ],
   "grid.v1.GcpDataConnection": [
     { name: "source", jsonName: "source", message: "", map: false },
-    {
-      name: "available_in_non_gcp_providers",
-      jsonName: "availableInNonGcpProviders",
-      message: "",
-      map: false,
-    },
   ],
   "grid.v1.ImageSpec": [
     { name: "image", jsonName: "image", message: "", map: false },
@@ -1696,12 +1633,6 @@ const forkCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     { name: "featured", jsonName: "featured", message: "", map: false },
     { name: "is_favorite", jsonName: "isFavorite", message: "", map: false },
     { name: "hide_files", jsonName: "hideFiles", message: "", map: false },
-    {
-      name: "multi_user_edit",
-      jsonName: "multiUserEdit",
-      message: "",
-      map: false,
-    },
     { name: "license_url", jsonName: "licenseUrl", message: "", map: false },
     {
       name: "publications",
@@ -1753,12 +1684,6 @@ const forkCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       map: false,
     },
     {
-      name: "visibility",
-      jsonName: "visibility",
-      message: "external.v1.ResourceVisibility",
-      map: false,
-    },
-    {
       name: "disable_secrets",
       jsonName: "disableSecrets",
       message: "",
@@ -1775,6 +1700,12 @@ const forkCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     { name: "stop_phase", jsonName: "stopPhase", message: "", map: false },
     { name: "stop_detail", jsonName: "stopDetail", message: "", map: false },
     { name: "stopped_at", jsonName: "stoppedAt", message: "", map: false },
+    {
+      name: "env_snapshots_size_bytes",
+      jsonName: "envSnapshotsSizeBytes",
+      message: "",
+      map: false,
+    },
   ],
   "external.v1.CloudSpaceEnvironmentConfig": [
     {
@@ -2079,18 +2010,6 @@ const forkCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     },
     { name: "featured", jsonName: "featured", message: "", map: false },
   ],
-  "external.v1.CollabSession": [
-    { name: "id", jsonName: "id", message: "", map: false },
-    {
-      name: "cloudspace_id",
-      jsonName: "cloudspaceId",
-      message: "",
-      map: false,
-    },
-    { name: "owner_id", jsonName: "ownerId", message: "", map: false },
-    { name: "user_ids", jsonName: "userIds", message: "", map: false },
-    { name: "project_id", jsonName: "projectId", message: "", map: false },
-  ],
   "external.v1.GetCloudSpaceInstanceStatusResponse": [
     {
       name: "requested",
@@ -2104,29 +2023,11 @@ const forkCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "external.v1.CloudSpaceInstanceStatus",
       map: false,
     },
-    {
-      name: "collab_status",
-      jsonName: "collabStatus",
-      message: "grid.v1.CloudSpaceInstanceCollabStatus",
-      map: false,
-    },
-    {
-      name: "collab_session",
-      jsonName: "collabSession",
-      message: "external.v1.CollabSession",
-      map: false,
-    },
   ],
   "external.v1.ResourceTag": [
     { name: "id", jsonName: "id", message: "", map: false },
     { name: "name", jsonName: "name", message: "", map: false },
     { name: "internal", jsonName: "internal", message: "", map: false },
-  ],
-  "external.v1.ResourceVisibility": [
-    { name: "all_users", jsonName: "allUsers", message: "", map: false },
-    { name: "user_ids", jsonName: "userIds", message: "", map: false },
-    { name: "all_org_users", jsonName: "allOrgUsers", message: "", map: false },
-    { name: "org_ids", jsonName: "orgIds", message: "", map: false },
   ],
   "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
     { name: "project_id", jsonName: "projectId", message: "", map: false },
@@ -2141,27 +2042,6 @@ const forkCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     {
       name: "port_plugin_port",
       jsonName: "portPluginPort",
-      message: "",
-      map: false,
-    },
-  ],
-  "grid.v1.CloudSpaceInstanceCollabStatus": [
-    { name: "is_live", jsonName: "isLive", message: "", map: false },
-    {
-      name: "editor_user_id",
-      jsonName: "editorUserId",
-      message: "",
-      map: false,
-    },
-    {
-      name: "viewer_user_ids",
-      jsonName: "viewerUserIds",
-      message: "",
-      map: false,
-    },
-    {
-      name: "edit_request_queue_user_ids",
-      jsonName: "editRequestQueueUserIds",
       message: "",
       map: false,
     },
@@ -2426,12 +2306,6 @@ const getCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     { name: "featured", jsonName: "featured", message: "", map: false },
     { name: "is_favorite", jsonName: "isFavorite", message: "", map: false },
     { name: "hide_files", jsonName: "hideFiles", message: "", map: false },
-    {
-      name: "multi_user_edit",
-      jsonName: "multiUserEdit",
-      message: "",
-      map: false,
-    },
     { name: "license_url", jsonName: "licenseUrl", message: "", map: false },
     {
       name: "publications",
@@ -2483,12 +2357,6 @@ const getCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       map: false,
     },
     {
-      name: "visibility",
-      jsonName: "visibility",
-      message: "external.v1.ResourceVisibility",
-      map: false,
-    },
-    {
       name: "disable_secrets",
       jsonName: "disableSecrets",
       message: "",
@@ -2505,6 +2373,12 @@ const getCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     { name: "stop_phase", jsonName: "stopPhase", message: "", map: false },
     { name: "stop_detail", jsonName: "stopDetail", message: "", map: false },
     { name: "stopped_at", jsonName: "stoppedAt", message: "", map: false },
+    {
+      name: "env_snapshots_size_bytes",
+      jsonName: "envSnapshotsSizeBytes",
+      message: "",
+      map: false,
+    },
   ],
   "external.v1.CloudSpaceEnvironmentConfig": [
     {
@@ -2809,18 +2683,6 @@ const getCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     },
     { name: "featured", jsonName: "featured", message: "", map: false },
   ],
-  "external.v1.CollabSession": [
-    { name: "id", jsonName: "id", message: "", map: false },
-    {
-      name: "cloudspace_id",
-      jsonName: "cloudspaceId",
-      message: "",
-      map: false,
-    },
-    { name: "owner_id", jsonName: "ownerId", message: "", map: false },
-    { name: "user_ids", jsonName: "userIds", message: "", map: false },
-    { name: "project_id", jsonName: "projectId", message: "", map: false },
-  ],
   "external.v1.GetCloudSpaceInstanceStatusResponse": [
     {
       name: "requested",
@@ -2834,29 +2696,11 @@ const getCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "external.v1.CloudSpaceInstanceStatus",
       map: false,
     },
-    {
-      name: "collab_status",
-      jsonName: "collabStatus",
-      message: "grid.v1.CloudSpaceInstanceCollabStatus",
-      map: false,
-    },
-    {
-      name: "collab_session",
-      jsonName: "collabSession",
-      message: "external.v1.CollabSession",
-      map: false,
-    },
   ],
   "external.v1.ResourceTag": [
     { name: "id", jsonName: "id", message: "", map: false },
     { name: "name", jsonName: "name", message: "", map: false },
     { name: "internal", jsonName: "internal", message: "", map: false },
-  ],
-  "external.v1.ResourceVisibility": [
-    { name: "all_users", jsonName: "allUsers", message: "", map: false },
-    { name: "user_ids", jsonName: "userIds", message: "", map: false },
-    { name: "all_org_users", jsonName: "allOrgUsers", message: "", map: false },
-    { name: "org_ids", jsonName: "orgIds", message: "", map: false },
   ],
   "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
     { name: "project_id", jsonName: "projectId", message: "", map: false },
@@ -2871,27 +2715,6 @@ const getCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     {
       name: "port_plugin_port",
       jsonName: "portPluginPort",
-      message: "",
-      map: false,
-    },
-  ],
-  "grid.v1.CloudSpaceInstanceCollabStatus": [
-    { name: "is_live", jsonName: "isLive", message: "", map: false },
-    {
-      name: "editor_user_id",
-      jsonName: "editorUserId",
-      message: "",
-      map: false,
-    },
-    {
-      name: "viewer_user_ids",
-      jsonName: "viewerUserIds",
-      message: "",
-      map: false,
-    },
-    {
-      name: "edit_request_queue_user_ids",
-      jsonName: "editRequestQueueUserIds",
       message: "",
       map: false,
     },
@@ -3267,18 +3090,6 @@ const getCloudSpaceInstanceStatusJSONFields: Record<
       map: false,
     },
   ],
-  "external.v1.CollabSession": [
-    { name: "id", jsonName: "id", message: "", map: false },
-    {
-      name: "cloudspace_id",
-      jsonName: "cloudspaceId",
-      message: "",
-      map: false,
-    },
-    { name: "owner_id", jsonName: "ownerId", message: "", map: false },
-    { name: "user_ids", jsonName: "userIds", message: "", map: false },
-    { name: "project_id", jsonName: "projectId", message: "", map: false },
-  ],
   "external.v1.GetCloudSpaceInstanceStatusResponse": [
     {
       name: "requested",
@@ -3290,18 +3101,6 @@ const getCloudSpaceInstanceStatusJSONFields: Record<
       name: "in_use",
       jsonName: "inUse",
       message: "external.v1.CloudSpaceInstanceStatus",
-      map: false,
-    },
-    {
-      name: "collab_status",
-      jsonName: "collabStatus",
-      message: "grid.v1.CloudSpaceInstanceCollabStatus",
-      map: false,
-    },
-    {
-      name: "collab_session",
-      jsonName: "collabSession",
-      message: "external.v1.CollabSession",
       map: false,
     },
   ],
@@ -3318,27 +3117,6 @@ const getCloudSpaceInstanceStatusJSONFields: Record<
     {
       name: "port_plugin_port",
       jsonName: "portPluginPort",
-      message: "",
-      map: false,
-    },
-  ],
-  "grid.v1.CloudSpaceInstanceCollabStatus": [
-    { name: "is_live", jsonName: "isLive", message: "", map: false },
-    {
-      name: "editor_user_id",
-      jsonName: "editorUserId",
-      message: "",
-      map: false,
-    },
-    {
-      name: "viewer_user_ids",
-      jsonName: "viewerUserIds",
-      message: "",
-      map: false,
-    },
-    {
-      name: "edit_request_queue_user_ids",
-      jsonName: "editRequestQueueUserIds",
       message: "",
       map: false,
     },
@@ -3608,12 +3386,6 @@ const listCloudSpacesJSONFields: Record<string, readonly JSONField[]> = {
     { name: "featured", jsonName: "featured", message: "", map: false },
     { name: "is_favorite", jsonName: "isFavorite", message: "", map: false },
     { name: "hide_files", jsonName: "hideFiles", message: "", map: false },
-    {
-      name: "multi_user_edit",
-      jsonName: "multiUserEdit",
-      message: "",
-      map: false,
-    },
     { name: "license_url", jsonName: "licenseUrl", message: "", map: false },
     {
       name: "publications",
@@ -3665,12 +3437,6 @@ const listCloudSpacesJSONFields: Record<string, readonly JSONField[]> = {
       map: false,
     },
     {
-      name: "visibility",
-      jsonName: "visibility",
-      message: "external.v1.ResourceVisibility",
-      map: false,
-    },
-    {
       name: "disable_secrets",
       jsonName: "disableSecrets",
       message: "",
@@ -3687,6 +3453,12 @@ const listCloudSpacesJSONFields: Record<string, readonly JSONField[]> = {
     { name: "stop_phase", jsonName: "stopPhase", message: "", map: false },
     { name: "stop_detail", jsonName: "stopDetail", message: "", map: false },
     { name: "stopped_at", jsonName: "stoppedAt", message: "", map: false },
+    {
+      name: "env_snapshots_size_bytes",
+      jsonName: "envSnapshotsSizeBytes",
+      message: "",
+      map: false,
+    },
   ],
   "external.v1.CloudSpaceEnvironmentConfig": [
     {
@@ -3991,18 +3763,6 @@ const listCloudSpacesJSONFields: Record<string, readonly JSONField[]> = {
     },
     { name: "featured", jsonName: "featured", message: "", map: false },
   ],
-  "external.v1.CollabSession": [
-    { name: "id", jsonName: "id", message: "", map: false },
-    {
-      name: "cloudspace_id",
-      jsonName: "cloudspaceId",
-      message: "",
-      map: false,
-    },
-    { name: "owner_id", jsonName: "ownerId", message: "", map: false },
-    { name: "user_ids", jsonName: "userIds", message: "", map: false },
-    { name: "project_id", jsonName: "projectId", message: "", map: false },
-  ],
   "external.v1.GetCloudSpaceInstanceStatusResponse": [
     {
       name: "requested",
@@ -4014,18 +3774,6 @@ const listCloudSpacesJSONFields: Record<string, readonly JSONField[]> = {
       name: "in_use",
       jsonName: "inUse",
       message: "external.v1.CloudSpaceInstanceStatus",
-      map: false,
-    },
-    {
-      name: "collab_status",
-      jsonName: "collabStatus",
-      message: "grid.v1.CloudSpaceInstanceCollabStatus",
-      map: false,
-    },
-    {
-      name: "collab_session",
-      jsonName: "collabSession",
-      message: "external.v1.CollabSession",
       map: false,
     },
   ],
@@ -4054,12 +3802,6 @@ const listCloudSpacesJSONFields: Record<string, readonly JSONField[]> = {
     { name: "name", jsonName: "name", message: "", map: false },
     { name: "internal", jsonName: "internal", message: "", map: false },
   ],
-  "external.v1.ResourceVisibility": [
-    { name: "all_users", jsonName: "allUsers", message: "", map: false },
-    { name: "user_ids", jsonName: "userIds", message: "", map: false },
-    { name: "all_org_users", jsonName: "allOrgUsers", message: "", map: false },
-    { name: "org_ids", jsonName: "orgIds", message: "", map: false },
-  ],
   "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
     { name: "project_id", jsonName: "projectId", message: "", map: false },
     { name: "id", jsonName: "id", message: "", map: false },
@@ -4073,27 +3815,6 @@ const listCloudSpacesJSONFields: Record<string, readonly JSONField[]> = {
     {
       name: "port_plugin_port",
       jsonName: "portPluginPort",
-      message: "",
-      map: false,
-    },
-  ],
-  "grid.v1.CloudSpaceInstanceCollabStatus": [
-    { name: "is_live", jsonName: "isLive", message: "", map: false },
-    {
-      name: "editor_user_id",
-      jsonName: "editorUserId",
-      message: "",
-      map: false,
-    },
-    {
-      name: "viewer_user_ids",
-      jsonName: "viewerUserIds",
-      message: "",
-      map: false,
-    },
-    {
-      name: "edit_request_queue_user_ids",
-      jsonName: "editRequestQueueUserIds",
       message: "",
       map: false,
     },
@@ -4385,12 +4106,6 @@ const updateCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     { name: "featured", jsonName: "featured", message: "", map: false },
     { name: "is_favorite", jsonName: "isFavorite", message: "", map: false },
     { name: "hide_files", jsonName: "hideFiles", message: "", map: false },
-    {
-      name: "multi_user_edit",
-      jsonName: "multiUserEdit",
-      message: "",
-      map: false,
-    },
     { name: "license_url", jsonName: "licenseUrl", message: "", map: false },
     {
       name: "publications",
@@ -4442,12 +4157,6 @@ const updateCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       map: false,
     },
     {
-      name: "visibility",
-      jsonName: "visibility",
-      message: "external.v1.ResourceVisibility",
-      map: false,
-    },
-    {
       name: "disable_secrets",
       jsonName: "disableSecrets",
       message: "",
@@ -4464,6 +4173,12 @@ const updateCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     { name: "stop_phase", jsonName: "stopPhase", message: "", map: false },
     { name: "stop_detail", jsonName: "stopDetail", message: "", map: false },
     { name: "stopped_at", jsonName: "stoppedAt", message: "", map: false },
+    {
+      name: "env_snapshots_size_bytes",
+      jsonName: "envSnapshotsSizeBytes",
+      message: "",
+      map: false,
+    },
   ],
   "external.v1.CloudSpaceEnvironmentConfig": [
     {
@@ -4768,18 +4483,6 @@ const updateCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     },
     { name: "featured", jsonName: "featured", message: "", map: false },
   ],
-  "external.v1.CollabSession": [
-    { name: "id", jsonName: "id", message: "", map: false },
-    {
-      name: "cloudspace_id",
-      jsonName: "cloudspaceId",
-      message: "",
-      map: false,
-    },
-    { name: "owner_id", jsonName: "ownerId", message: "", map: false },
-    { name: "user_ids", jsonName: "userIds", message: "", map: false },
-    { name: "project_id", jsonName: "projectId", message: "", map: false },
-  ],
   "external.v1.GetCloudSpaceInstanceStatusResponse": [
     {
       name: "requested",
@@ -4793,29 +4496,11 @@ const updateCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "external.v1.CloudSpaceInstanceStatus",
       map: false,
     },
-    {
-      name: "collab_status",
-      jsonName: "collabStatus",
-      message: "grid.v1.CloudSpaceInstanceCollabStatus",
-      map: false,
-    },
-    {
-      name: "collab_session",
-      jsonName: "collabSession",
-      message: "external.v1.CollabSession",
-      map: false,
-    },
   ],
   "external.v1.ResourceTag": [
     { name: "id", jsonName: "id", message: "", map: false },
     { name: "name", jsonName: "name", message: "", map: false },
     { name: "internal", jsonName: "internal", message: "", map: false },
-  ],
-  "external.v1.ResourceVisibility": [
-    { name: "all_users", jsonName: "allUsers", message: "", map: false },
-    { name: "user_ids", jsonName: "userIds", message: "", map: false },
-    { name: "all_org_users", jsonName: "allOrgUsers", message: "", map: false },
-    { name: "org_ids", jsonName: "orgIds", message: "", map: false },
   ],
   "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
     { name: "project_id", jsonName: "projectId", message: "", map: false },
@@ -4830,27 +4515,6 @@ const updateCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
     {
       name: "port_plugin_port",
       jsonName: "portPluginPort",
-      message: "",
-      map: false,
-    },
-  ],
-  "grid.v1.CloudSpaceInstanceCollabStatus": [
-    { name: "is_live", jsonName: "isLive", message: "", map: false },
-    {
-      name: "editor_user_id",
-      jsonName: "editorUserId",
-      message: "",
-      map: false,
-    },
-    {
-      name: "viewer_user_ids",
-      jsonName: "viewerUserIds",
-      message: "",
-      map: false,
-    },
-    {
-      name: "edit_request_queue_user_ids",
-      jsonName: "editRequestQueueUserIds",
       message: "",
       map: false,
     },

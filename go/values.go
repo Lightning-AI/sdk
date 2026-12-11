@@ -507,6 +507,8 @@ type Endpoint struct {
 	Proxy bool `json:"proxy,omitempty"`
 	// lightning_subdomain.
 	LightningSubdomain string `json:"lightning_subdomain,omitempty"`
+	// visibility.
+	Visibility *EndpointVisibility `json:"visibility,omitempty"`
 }
 
 // MarshalJSON translates typed values to the protobuf JSON vocabulary.
@@ -620,6 +622,15 @@ func (v *EndpointPrewarm) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	return nil
+}
+
+// EndpointVisibility is a typed nested API value.
+// Who may reach an endpoint's traffic through the router. Static credentials in
+// EndpointAuth are a separate way in, on top of it. Only Studio port endpoints
+// are checked against it.
+type EndpointVisibility struct {
+	// level.
+	Level EndpointVisibilityLevel `json:"level,omitempty"`
 }
 
 // EnvVar is a typed nested API value.

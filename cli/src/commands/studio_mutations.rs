@@ -189,11 +189,6 @@ pub async fn run_delete_env(a: StudioMutationsDeleteEnvArgs, format: OutputForma
             set_path(&mut updated_body, &["license_url"], value.clone());
         }
     }
-    if let Some(value) = crate::runtime::output::value_at_path(&current, "multi_user_edit") {
-        if !value.is_null() {
-            set_path(&mut updated_body, &["multi_user_edit"], value.clone());
-        }
-    }
     if let Some(value) = crate::runtime::output::value_at_path(&current, "operating_cost") {
         if !value.is_null() {
             set_path(&mut updated_body, &["operating_cost"], value.clone());
@@ -414,11 +409,6 @@ pub async fn run_rename(a: StudioMutationsRenameArgs, format: OutputFormat) -> R
     if let Some(value) = crate::runtime::output::value_at_path(&current, "license_url") {
         if !value.is_null() {
             set_path(&mut updated_body, &["license_url"], value.clone());
-        }
-    }
-    if let Some(value) = crate::runtime::output::value_at_path(&current, "multi_user_edit") {
-        if !value.is_null() {
-            set_path(&mut updated_body, &["multi_user_edit"], value.clone());
         }
     }
     if let Some(value) = crate::runtime::output::value_at_path(&current, "operating_cost") {
@@ -809,11 +799,6 @@ pub async fn run_set_env(a: StudioMutationsSetEnvArgs, format: OutputFormat) -> 
     if let Some(value) = crate::runtime::output::value_at_path(&current, "license_url") {
         if !value.is_null() {
             set_path(&mut updated_body, &["license_url"], value.clone());
-        }
-    }
-    if let Some(value) = crate::runtime::output::value_at_path(&current, "multi_user_edit") {
-        if !value.is_null() {
-            set_path(&mut updated_body, &["multi_user_edit"], value.clone());
         }
     }
     if let Some(value) = crate::runtime::output::value_at_path(&current, "operating_cost") {

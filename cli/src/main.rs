@@ -708,7 +708,7 @@ const LOCKDOWN_COMMANDS: &[(&str, &[&[&str]])] = &[
         "studio duplicate",
         &[
             &["teamspace-lookup"],
-            &[],
+            &["studio-duplication"],
             &["studios"],
             &["studios"],
             &["studios"],

@@ -127,7 +127,7 @@ var lockdownRoutes = []lockdownRoute{
 	{"GET", regexp.MustCompile(`^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/codestatus)$`), []string{"studios"}},
 	{"POST", regexp.MustCompile(`^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/execute)$`), []string{"studio-commands"}},
 	{"GET", regexp.MustCompile(`^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/execute/[^/]+/stream)$`), []string{"studio-commands"}},
-	{"PUT", regexp.MustCompile(`^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/fork)$`), []string{}},
+	{"PUT", regexp.MustCompile(`^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/fork)$`), []string{"studio-duplication"}},
 	{"PUT", regexp.MustCompile(`^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/sleepconfig)$`), []string{"studio-sleep-config"}},
 	{"POST", regexp.MustCompile(`^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/start)$`), []string{"studios"}},
 	{"POST", regexp.MustCompile(`^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/stop)$`), []string{"studios"}},
