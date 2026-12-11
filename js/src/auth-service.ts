@@ -268,7 +268,6 @@ const getUserJSONFields: Record<string, readonly JSONField[]> = {
       map: false,
     },
     { name: "email", jsonName: "email", message: "", map: false },
-    { name: "allow_guest", jsonName: "allowGuest", message: "", map: false },
     {
       name: "featured_gallery",
       jsonName: "featuredGallery",
@@ -653,12 +652,6 @@ const getUserJSONFields: Record<string, readonly JSONField[]> = {
     {
       name: "restartable_jobs",
       jsonName: "restartableJobs",
-      message: "",
-      map: false,
-    },
-    {
-      name: "collab_screen_sharing",
-      jsonName: "collabScreenSharing",
       message: "",
       map: false,
     },

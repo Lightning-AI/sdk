@@ -2262,7 +2262,7 @@ export class Studio {
       }
     ).svc.transport.checkLockdown("Studio.duplicate", [
       ["teamspace-lookup"],
-      [],
+      ["studio-duplication"],
       ["studios"],
       ["studios"],
       ["studios"],
@@ -4328,113 +4328,103 @@ export class Studio {
       );
     const updatedRecipeBodyValue12 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["multi_user_edit"],
+      ["operating_cost"],
     );
     if (updatedRecipeBodyValue12 != null)
       setPath(
         updatedRecipeBody,
-        ["multi_user_edit"],
+        ["operating_cost"],
         cloneValue(updatedRecipeBodyValue12),
       );
     const updatedRecipeBodyValue13 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["operating_cost"],
+      ["paper_authors"],
     );
     if (updatedRecipeBodyValue13 != null)
       setPath(
         updatedRecipeBody,
-        ["operating_cost"],
+        ["paper_authors"],
         cloneValue(updatedRecipeBodyValue13),
       );
     const updatedRecipeBodyValue14 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["paper_authors"],
+      ["paper_org"],
     );
     if (updatedRecipeBodyValue14 != null)
       setPath(
         updatedRecipeBody,
-        ["paper_authors"],
+        ["paper_org"],
         cloneValue(updatedRecipeBodyValue14),
       );
     const updatedRecipeBodyValue15 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["paper_org"],
+      ["paper_org_avatar_url"],
     );
     if (updatedRecipeBodyValue15 != null)
       setPath(
         updatedRecipeBody,
-        ["paper_org"],
+        ["paper_org_avatar_url"],
         cloneValue(updatedRecipeBodyValue15),
       );
     const updatedRecipeBodyValue16 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["paper_org_avatar_url"],
+      ["paper_url"],
     );
     if (updatedRecipeBodyValue16 != null)
       setPath(
         updatedRecipeBody,
-        ["paper_org_avatar_url"],
+        ["paper_url"],
         cloneValue(updatedRecipeBodyValue16),
       );
     const updatedRecipeBodyValue17 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["paper_url"],
+      ["switch_to_default_machine_on_idle"],
     );
     if (updatedRecipeBodyValue17 != null)
       setPath(
         updatedRecipeBody,
-        ["paper_url"],
+        ["switch_to_default_machine_on_idle"],
         cloneValue(updatedRecipeBodyValue17),
       );
     const updatedRecipeBodyValue18 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["switch_to_default_machine_on_idle"],
+      ["tags"],
     );
     if (updatedRecipeBodyValue18 != null)
       setPath(
         updatedRecipeBody,
-        ["switch_to_default_machine_on_idle"],
+        ["tags"],
         cloneValue(updatedRecipeBodyValue18),
       );
     const updatedRecipeBodyValue19 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["tags"],
+      ["thumbnail_file_type"],
     );
     if (updatedRecipeBodyValue19 != null)
       setPath(
         updatedRecipeBody,
-        ["tags"],
+        ["thumbnail_file_type"],
         cloneValue(updatedRecipeBodyValue19),
       );
     const updatedRecipeBodyValue20 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["thumbnail_file_type"],
+      ["user_metadata"],
     );
     if (updatedRecipeBodyValue20 != null)
       setPath(
         updatedRecipeBody,
-        ["thumbnail_file_type"],
+        ["user_metadata"],
         cloneValue(updatedRecipeBodyValue20),
       );
     const updatedRecipeBodyValue21 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["user_metadata"],
+      ["code_config", "publish_with_compute_name"],
     );
     if (updatedRecipeBodyValue21 != null)
       setPath(
         updatedRecipeBody,
-        ["user_metadata"],
-        cloneValue(updatedRecipeBodyValue21),
-      );
-    const updatedRecipeBodyValue22 = readPath(
-      (current as unknown as { data: Record<string, unknown> }).data,
-      ["code_config", "publish_with_compute_name"],
-    );
-    if (updatedRecipeBodyValue22 != null)
-      setPath(
-        updatedRecipeBody,
         ["publish_with_compute_name"],
-        cloneValue(updatedRecipeBodyValue22),
+        cloneValue(updatedRecipeBodyValue21),
       );
     setPath(
       updatedRecipeBody,
@@ -4651,113 +4641,103 @@ export class Studio {
       );
     const updatedRecipeBodyValue12 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["multi_user_edit"],
+      ["operating_cost"],
     );
     if (updatedRecipeBodyValue12 != null)
       setPath(
         updatedRecipeBody,
-        ["multi_user_edit"],
+        ["operating_cost"],
         cloneValue(updatedRecipeBodyValue12),
       );
     const updatedRecipeBodyValue13 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["operating_cost"],
+      ["paper_authors"],
     );
     if (updatedRecipeBodyValue13 != null)
       setPath(
         updatedRecipeBody,
-        ["operating_cost"],
+        ["paper_authors"],
         cloneValue(updatedRecipeBodyValue13),
       );
     const updatedRecipeBodyValue14 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["paper_authors"],
+      ["paper_org"],
     );
     if (updatedRecipeBodyValue14 != null)
       setPath(
         updatedRecipeBody,
-        ["paper_authors"],
+        ["paper_org"],
         cloneValue(updatedRecipeBodyValue14),
       );
     const updatedRecipeBodyValue15 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["paper_org"],
+      ["paper_org_avatar_url"],
     );
     if (updatedRecipeBodyValue15 != null)
       setPath(
         updatedRecipeBody,
-        ["paper_org"],
+        ["paper_org_avatar_url"],
         cloneValue(updatedRecipeBodyValue15),
       );
     const updatedRecipeBodyValue16 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["paper_org_avatar_url"],
+      ["paper_url"],
     );
     if (updatedRecipeBodyValue16 != null)
       setPath(
         updatedRecipeBody,
-        ["paper_org_avatar_url"],
+        ["paper_url"],
         cloneValue(updatedRecipeBodyValue16),
       );
     const updatedRecipeBodyValue17 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["paper_url"],
+      ["switch_to_default_machine_on_idle"],
     );
     if (updatedRecipeBodyValue17 != null)
       setPath(
         updatedRecipeBody,
-        ["paper_url"],
+        ["switch_to_default_machine_on_idle"],
         cloneValue(updatedRecipeBodyValue17),
       );
     const updatedRecipeBodyValue18 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["switch_to_default_machine_on_idle"],
+      ["tags"],
     );
     if (updatedRecipeBodyValue18 != null)
       setPath(
         updatedRecipeBody,
-        ["switch_to_default_machine_on_idle"],
+        ["tags"],
         cloneValue(updatedRecipeBodyValue18),
       );
     const updatedRecipeBodyValue19 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["tags"],
+      ["thumbnail_file_type"],
     );
     if (updatedRecipeBodyValue19 != null)
       setPath(
         updatedRecipeBody,
-        ["tags"],
+        ["thumbnail_file_type"],
         cloneValue(updatedRecipeBodyValue19),
       );
     const updatedRecipeBodyValue20 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["thumbnail_file_type"],
+      ["user_metadata"],
     );
     if (updatedRecipeBodyValue20 != null)
       setPath(
         updatedRecipeBody,
-        ["thumbnail_file_type"],
+        ["user_metadata"],
         cloneValue(updatedRecipeBodyValue20),
       );
     const updatedRecipeBodyValue21 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["user_metadata"],
+      ["code_config", "publish_with_compute_name"],
     );
     if (updatedRecipeBodyValue21 != null)
       setPath(
         updatedRecipeBody,
-        ["user_metadata"],
-        cloneValue(updatedRecipeBodyValue21),
-      );
-    const updatedRecipeBodyValue22 = readPath(
-      (current as unknown as { data: Record<string, unknown> }).data,
-      ["code_config", "publish_with_compute_name"],
-    );
-    if (updatedRecipeBodyValue22 != null)
-      setPath(
-        updatedRecipeBody,
         ["publish_with_compute_name"],
-        cloneValue(updatedRecipeBodyValue22),
+        cloneValue(updatedRecipeBodyValue21),
       );
     setPath(updatedRecipeBody, ["display_name"], newName);
     const updatedRecipeData = await updatedRecipeClient.updateCloudSpace(
@@ -5232,113 +5212,103 @@ export class Studio {
       );
     const updatedRecipeBodyValue12 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["multi_user_edit"],
+      ["operating_cost"],
     );
     if (updatedRecipeBodyValue12 != null)
       setPath(
         updatedRecipeBody,
-        ["multi_user_edit"],
+        ["operating_cost"],
         cloneValue(updatedRecipeBodyValue12),
       );
     const updatedRecipeBodyValue13 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["operating_cost"],
+      ["paper_authors"],
     );
     if (updatedRecipeBodyValue13 != null)
       setPath(
         updatedRecipeBody,
-        ["operating_cost"],
+        ["paper_authors"],
         cloneValue(updatedRecipeBodyValue13),
       );
     const updatedRecipeBodyValue14 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["paper_authors"],
+      ["paper_org"],
     );
     if (updatedRecipeBodyValue14 != null)
       setPath(
         updatedRecipeBody,
-        ["paper_authors"],
+        ["paper_org"],
         cloneValue(updatedRecipeBodyValue14),
       );
     const updatedRecipeBodyValue15 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["paper_org"],
+      ["paper_org_avatar_url"],
     );
     if (updatedRecipeBodyValue15 != null)
       setPath(
         updatedRecipeBody,
-        ["paper_org"],
+        ["paper_org_avatar_url"],
         cloneValue(updatedRecipeBodyValue15),
       );
     const updatedRecipeBodyValue16 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["paper_org_avatar_url"],
+      ["paper_url"],
     );
     if (updatedRecipeBodyValue16 != null)
       setPath(
         updatedRecipeBody,
-        ["paper_org_avatar_url"],
+        ["paper_url"],
         cloneValue(updatedRecipeBodyValue16),
       );
     const updatedRecipeBodyValue17 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["paper_url"],
+      ["switch_to_default_machine_on_idle"],
     );
     if (updatedRecipeBodyValue17 != null)
       setPath(
         updatedRecipeBody,
-        ["paper_url"],
+        ["switch_to_default_machine_on_idle"],
         cloneValue(updatedRecipeBodyValue17),
       );
     const updatedRecipeBodyValue18 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["switch_to_default_machine_on_idle"],
+      ["tags"],
     );
     if (updatedRecipeBodyValue18 != null)
       setPath(
         updatedRecipeBody,
-        ["switch_to_default_machine_on_idle"],
+        ["tags"],
         cloneValue(updatedRecipeBodyValue18),
       );
     const updatedRecipeBodyValue19 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["tags"],
+      ["thumbnail_file_type"],
     );
     if (updatedRecipeBodyValue19 != null)
       setPath(
         updatedRecipeBody,
-        ["tags"],
+        ["thumbnail_file_type"],
         cloneValue(updatedRecipeBodyValue19),
       );
     const updatedRecipeBodyValue20 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["thumbnail_file_type"],
+      ["user_metadata"],
     );
     if (updatedRecipeBodyValue20 != null)
       setPath(
         updatedRecipeBody,
-        ["thumbnail_file_type"],
+        ["user_metadata"],
         cloneValue(updatedRecipeBodyValue20),
       );
     const updatedRecipeBodyValue21 = readPath(
       (current as unknown as { data: Record<string, unknown> }).data,
-      ["user_metadata"],
+      ["code_config", "publish_with_compute_name"],
     );
     if (updatedRecipeBodyValue21 != null)
       setPath(
         updatedRecipeBody,
-        ["user_metadata"],
-        cloneValue(updatedRecipeBodyValue21),
-      );
-    const updatedRecipeBodyValue22 = readPath(
-      (current as unknown as { data: Record<string, unknown> }).data,
-      ["code_config", "publish_with_compute_name"],
-    );
-    if (updatedRecipeBodyValue22 != null)
-      setPath(
-        updatedRecipeBody,
         ["publish_with_compute_name"],
-        cloneValue(updatedRecipeBodyValue22),
+        cloneValue(updatedRecipeBodyValue21),
       );
     setPath(
       updatedRecipeBody,

@@ -57,6 +57,7 @@ export type {
   Endpoint,
   EndpointAuth,
   EndpointPrewarm,
+  EndpointVisibility,
   EnvVar,
   FloatValue,
   GCSFolderDataConnection,
@@ -140,6 +141,7 @@ export { DeploymentState } from "./enums.js";
 export { DeploymentTemplateParameterPlacement } from "./enums.js";
 export { DeploymentTemplateParameterType } from "./enums.js";
 export { EndpointType } from "./enums.js";
+export { EndpointVisibilityLevel } from "./enums.js";
 export { FolderLocation, parseFolderLocation } from "./enums.js";
 export { ImageState } from "./enums.js";
 export { JobState, JobStateTerminal, isJobStateTerminal } from "./enums.js";
