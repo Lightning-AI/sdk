@@ -793,6 +793,8 @@ type JobSpec struct {
 	KeepMachineAfterStop bool `json:"keep_machine_after_stop,omitempty"`
 	// The timeout in minutes to reserve machines for the job
 	ReserveMachinesTimeoutMinutes uint32 `json:"reserve_machines_timeout_minutes,omitempty"`
+	// Read only. The names of the secrets the job was created with, from CreateJobRequest.secrets. Their values are never returned.
+	SecretNames []string `json:"secret_names,omitempty"`
 }
 
 // MarshalJSON translates typed values to the protobuf JSON vocabulary.

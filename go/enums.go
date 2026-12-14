@@ -88,11 +88,10 @@ type CloudProvider string
 
 // Accepted CloudProvider values.
 const (
-	CloudProviderAws        CloudProvider = "AWS"
-	CloudProviderGcp        CloudProvider = "GCP"
-	CloudProviderLambdaLabs CloudProvider = "LAMBDA_LABS"
-	CloudProviderNebius     CloudProvider = "NEBIUS"
-	CloudProviderLightning  CloudProvider = "LIGHTNING"
+	CloudProviderAws       CloudProvider = "AWS"
+	CloudProviderGcp       CloudProvider = "GCP"
+	CloudProviderNebius    CloudProvider = "NEBIUS"
+	CloudProviderLightning CloudProvider = "LIGHTNING"
 )
 
 // ParseCloudProvider looks a CloudProvider up by constant name, value or alias, ignoring case.
@@ -105,11 +104,10 @@ func ParseCloudProvider(value string) (CloudProvider, error) {
 }
 
 var cloudProviderByName = map[string]CloudProvider{
-	"aws":         CloudProviderAws,
-	"gcp":         CloudProviderGcp,
-	"lambda_labs": CloudProviderLambdaLabs,
-	"nebius":      CloudProviderNebius,
-	"lightning":   CloudProviderLightning,
+	"aws":       CloudProviderAws,
+	"gcp":       CloudProviderGcp,
+	"nebius":    CloudProviderNebius,
+	"lightning": CloudProviderLightning,
 }
 
 // CloudSpaceEnvironmentType enumerates the accepted values.
@@ -893,6 +891,7 @@ const (
 	RuleActionViewLogs          RuleAction = "viewLogs"
 	RuleActionGetNotified       RuleAction = "getNotified"
 	RuleActionInvoke            RuleAction = "invoke"
+	RuleActionStop              RuleAction = "stop"
 )
 
 // RuleEffect enumerates the accepted values.

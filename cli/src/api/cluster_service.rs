@@ -121,12 +121,6 @@ impl<'a> ClusterServiceClient<'a> {
                         false,
                     ),
                     (
-                        "lambda_labs_v1",
-                        "lambdaLabsV1",
-                        "grid.v1.LambdaLabsDirectV1",
-                        false,
-                    ),
-                    (
                         "cloudflare_v1",
                         "cloudflareV1",
                         "grid.v1.CloudflareV1",
@@ -707,15 +701,6 @@ impl<'a> ClusterServiceClient<'a> {
                     ("reason", "reason", "", false),
                 ],
             ),
-            (
-                "grid.v1.LambdaLabsDirectV1",
-                &[
-                    ("primary_region", "primaryRegion", "", false),
-                    ("regions", "regions", "", false),
-                    ("credentials_secret_id", "credentialsSecretId", "", false),
-                    ("subnet_cidr_ranges", "subnetCidrRanges", "", false),
-                ],
-            ),
             ("grid.v1.LightningElasticClusterV1", &[]),
             (
                 "grid.v1.MachineDirectV1",
@@ -1074,12 +1059,6 @@ impl<'a> ClusterServiceClient<'a> {
                         "google_cloud_v1",
                         "googleCloudV1",
                         "grid.v1.GoogleCloudDirectV1",
-                        false,
-                    ),
-                    (
-                        "lambda_labs_v1",
-                        "lambdaLabsV1",
-                        "grid.v1.LambdaLabsDirectV1",
                         false,
                     ),
                     (
@@ -1658,15 +1637,6 @@ impl<'a> ClusterServiceClient<'a> {
                 &[
                     ("state", "state", "", false),
                     ("reason", "reason", "", false),
-                ],
-            ),
-            (
-                "grid.v1.LambdaLabsDirectV1",
-                &[
-                    ("primary_region", "primaryRegion", "", false),
-                    ("regions", "regions", "", false),
-                    ("credentials_secret_id", "credentialsSecretId", "", false),
-                    ("subnet_cidr_ranges", "subnetCidrRanges", "", false),
                 ],
             ),
             ("grid.v1.LightningElasticClusterV1", &[]),

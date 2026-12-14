@@ -431,12 +431,6 @@ const getUserJSONFields: Record<string, readonly JSONField[]> = {
       map: false,
     },
     {
-      name: "disallow_lambda_saas",
-      jsonName: "disallowLambdaSaas",
-      message: "",
-      map: false,
-    },
-    {
       name: "disallow_lightning_saas",
       jsonName: "disallowLightningSaas",
       message: "",

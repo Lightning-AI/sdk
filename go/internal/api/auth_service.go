@@ -156,7 +156,6 @@ var AuthServiceClientGetUserJSONFields = map[string][]runtime.JSONField{
 		{Name: "auto_replenish_threshold", JSONName: "autoReplenishThreshold", Message: "", Map: false},
 		{Name: "disallow_aws_saas", JSONName: "disallowAwsSaas", Message: "", Map: false},
 		{Name: "disallow_gcp_saas", JSONName: "disallowGcpSaas", Message: "", Map: false},
-		{Name: "disallow_lambda_saas", JSONName: "disallowLambdaSaas", Message: "", Map: false},
 		{Name: "disallow_lightning_saas", JSONName: "disallowLightningSaas", Message: "", Map: false},
 		{Name: "disallow_nebius_saas", JSONName: "disallowNebiusSaas", Message: "", Map: false},
 		{Name: "last_storage_overuse_notification_sent_at", JSONName: "lastStorageOveruseNotificationSentAt", Message: "", Map: false},

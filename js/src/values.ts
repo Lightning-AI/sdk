@@ -2020,6 +2020,8 @@ export interface JobSpec {
   keepMachineAfterStop?: boolean;
   /** The timeout in minutes to reserve machines for the job */
   reserveMachinesTimeoutMinutes?: number;
+  /** Read only. The names of the secrets the job was created with, from CreateJobRequest.secrets. Their values are never returned. */
+  secretNames?: string[];
 }
 
 export function toJobSpecWire(
@@ -2096,6 +2098,8 @@ export function toJobSpecWire(
   if (value.reserveMachinesTimeoutMinutes !== undefined)
     out["reserve_machines_timeout_minutes"] =
       value.reserveMachinesTimeoutMinutes;
+  if (value.secretNames !== undefined)
+    out["secret_names"] = value.secretNames?.map((item) => item);
   return out;
 }
 
@@ -2155,6 +2159,13 @@ export function fromJobSpecWire(value: unknown): JobSpec | undefined {
     reserveMachinesTimeoutMinutes: integerFromWire(
       record["reserve_machines_timeout_minutes"],
     ),
+    secretNames: Array.isArray(record["secret_names"])
+      ? (record["secret_names"] as unknown[])
+          .map((item: unknown) => item as string | undefined)
+          .filter(
+            (item: string | undefined): item is string => item !== undefined,
+          )
+      : [],
   };
 }
 

@@ -192,7 +192,6 @@ impl<'a> OrganizationsServiceClient<'a> {
                     ),
                     ("disallow_aws_saas", "disallowAwsSaas", "", false),
                     ("disallow_gcp_saas", "disallowGcpSaas", "", false),
-                    ("disallow_lambda_saas", "disallowLambdaSaas", "", false),
                     (
                         "disallow_lightning_saas",
                         "disallowLightningSaas",
@@ -436,7 +435,6 @@ impl<'a> OrganizationsServiceClient<'a> {
                     ),
                     ("disallow_aws_saas", "disallowAwsSaas", "", false),
                     ("disallow_gcp_saas", "disallowGcpSaas", "", false),
-                    ("disallow_lambda_saas", "disallowLambdaSaas", "", false),
                     (
                         "disallow_lightning_saas",
                         "disallowLightningSaas",

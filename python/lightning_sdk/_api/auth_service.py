@@ -142,7 +142,6 @@ _get_user_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("auto_replenish_threshold", "autoReplenishThreshold", "", False),
         ("disallow_aws_saas", "disallowAwsSaas", "", False),
         ("disallow_gcp_saas", "disallowGcpSaas", "", False),
-        ("disallow_lambda_saas", "disallowLambdaSaas", "", False),
         ("disallow_lightning_saas", "disallowLightningSaas", "", False),
         ("disallow_nebius_saas", "disallowNebiusSaas", "", False),
         (

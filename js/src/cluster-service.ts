@@ -141,12 +141,6 @@ const listClustersJSONFields: Record<string, readonly JSONField[]> = {
       map: false,
     },
     {
-      name: "lambda_labs_v1",
-      jsonName: "lambdaLabsV1",
-      message: "grid.v1.LambdaLabsDirectV1",
-      map: false,
-    },
-    {
       name: "cloudflare_v1",
       jsonName: "cloudflareV1",
       message: "grid.v1.CloudflareV1",
@@ -1070,27 +1064,6 @@ const listClustersJSONFields: Record<string, readonly JSONField[]> = {
     { name: "state", jsonName: "state", message: "", map: false },
     { name: "reason", jsonName: "reason", message: "", map: false },
   ],
-  "grid.v1.LambdaLabsDirectV1": [
-    {
-      name: "primary_region",
-      jsonName: "primaryRegion",
-      message: "",
-      map: false,
-    },
-    { name: "regions", jsonName: "regions", message: "", map: false },
-    {
-      name: "credentials_secret_id",
-      jsonName: "credentialsSecretId",
-      message: "",
-      map: false,
-    },
-    {
-      name: "subnet_cidr_ranges",
-      jsonName: "subnetCidrRanges",
-      message: "",
-      map: false,
-    },
-  ],
   "grid.v1.LightningElasticClusterV1": [],
   "grid.v1.MachineDirectV1": [
     {
@@ -1540,12 +1513,6 @@ const listProjectClustersJSONFields: Record<string, readonly JSONField[]> = {
       name: "google_cloud_v1",
       jsonName: "googleCloudV1",
       message: "grid.v1.GoogleCloudDirectV1",
-      map: false,
-    },
-    {
-      name: "lambda_labs_v1",
-      jsonName: "lambdaLabsV1",
-      message: "grid.v1.LambdaLabsDirectV1",
       map: false,
     },
     {
@@ -2465,27 +2432,6 @@ const listProjectClustersJSONFields: Record<string, readonly JSONField[]> = {
   "grid.v1.KubernetesDirectV1Status": [
     { name: "state", jsonName: "state", message: "", map: false },
     { name: "reason", jsonName: "reason", message: "", map: false },
-  ],
-  "grid.v1.LambdaLabsDirectV1": [
-    {
-      name: "primary_region",
-      jsonName: "primaryRegion",
-      message: "",
-      map: false,
-    },
-    { name: "regions", jsonName: "regions", message: "", map: false },
-    {
-      name: "credentials_secret_id",
-      jsonName: "credentialsSecretId",
-      message: "",
-      map: false,
-    },
-    {
-      name: "subnet_cidr_ranges",
-      jsonName: "subnetCidrRanges",
-      message: "",
-      map: false,
-    },
   ],
   "grid.v1.LightningElasticClusterV1": [],
   "grid.v1.MachineDirectV1": [

@@ -115,7 +115,6 @@ impl<'a> ProjectsServiceClient<'a> {
                     ),
                     ("allow_aws_saas", "allowAwsSaas", "", false),
                     ("allow_gcp_saas", "allowGcpSaas", "", false),
-                    ("allow_lambda_saas", "allowLambdaSaas", "", false),
                     ("allow_lightning_saas", "allowLightningSaas", "", false),
                     ("allow_nebius_saas", "allowNebiusSaas", "", false),
                     (
@@ -267,7 +266,6 @@ impl<'a> ProjectsServiceClient<'a> {
                     ),
                     ("allow_aws_saas", "allowAwsSaas", "", false),
                     ("allow_gcp_saas", "allowGcpSaas", "", false),
-                    ("allow_lambda_saas", "allowLambdaSaas", "", false),
                     ("allow_lightning_saas", "allowLightningSaas", "", false),
                     ("allow_nebius_saas", "allowNebiusSaas", "", false),
                     (
