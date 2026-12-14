@@ -36,10 +36,10 @@ type StudioCreateOptions struct {
 	Name       *string        // The name of the Studio to create. A name is generated when omitted.
 	Teamspace  *Teamspace     // The teamspace to create the Studio in, by name or as owner/name; the configured teamspace when omitted.
 	Cloud      *CloudProvider // Cloud provider or cloud account to create the Studio on; when omitted, the configured cloud account or provider, else the current Studio's cloud account, else the teamspace's preferred one.
-	StudioType *string        // The base Studio template to create from, by ID or name; when omitted, the current Studio's template, else the default one.
+	StudioType *string        // The Studio type (base environment) to create from, by ID or name; when omitted, the current Studio's type, else the default one.
 }
 
-// CreateStudio Create a Studio and initialize its local-source run.
+// CreateStudio Create a Studio.
 func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio, error) {
 	o := StudioCreateOptions{}
 	if len(options) > 0 {

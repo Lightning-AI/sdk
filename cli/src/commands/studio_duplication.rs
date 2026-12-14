@@ -37,7 +37,7 @@ pub struct StudioDuplicationDuplicateArgs {
     /// The teamspace to duplicate the Studio to. Must have the same owner as the source teamspace; the source Studio's teamspace when omitted.
     #[arg(long = "target-teamspace")]
     pub target_teamspace: Option<String>,
-    /// The machine to start the duplicate on. Defaults to CPU.
+    /// The machine to start the duplicate on. Defaults to cpu-4 (`Machine.CPU`).
     #[arg(long = "machine", default_value = "cpu-4")]
     pub machine: String,
     /// The name of the duplicate; generated from the source's name when omitted.

@@ -1148,7 +1148,7 @@ export class Organization implements Owner {
 
   /**
    * Get billing cost split by UTC day and resource type, user or teamspace.
-   * @param groupBy Dimension to split cost by: resource type, user or teamspace.
+   * @param groupBy Dimension to split cost by: RESOURCE_TYPE, USER, or TEAMSPACE.
    */
   async getActivityGroupDailyTotals(
     groupBy: BillingActivityGroupBy | string,
@@ -1305,7 +1305,7 @@ export class Organization implements Owner {
 
   /**
    * Get billing cost split by resource type, user or teamspace.
-   * @param groupBy Dimension to split cost by: resource type, user or teamspace.
+   * @param groupBy Dimension to split cost by: RESOURCE_TYPE, USER, or TEAMSPACE.
    */
   async getActivityGroupTotals(
     groupBy: BillingActivityGroupBy | string,
@@ -1461,7 +1461,7 @@ export class Organization implements Owner {
   }
 
   /**
-   * Return the monthly summary of credits purchased and remaining.
+   * Return the monthly summary of credits purchased and remaining. Give a start, an end, or both.
    */
   async getMonthlySummary(
     options: OrganizationGetMonthlySummaryOptions = {},
@@ -1543,7 +1543,7 @@ export class Organization implements Owner {
     return new OrganizationsServiceClient(new Transport());
   }
 
-  /** The id. Reads the local snapshot. */
+  /** The organization ID. Reads the local snapshot. */
   get id(): string {
     return readString(this.data, "id");
   }
@@ -1553,7 +1553,7 @@ export class Organization implements Owner {
     return readDate(this.data, "created_at");
   }
 
-  /** Org name Reads the local snapshot. */
+  /** The organization's unique name, the one Organization(name) takes. Reads the local snapshot. */
   get name(): string {
     return readString(this.data, "name");
   }

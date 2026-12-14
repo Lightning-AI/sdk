@@ -26,7 +26,7 @@ use clap::Args;
 pub struct UserSecretsDeleteSecretArgs {
     /// NAME of the user
     pub user: String,
-    /// Secret name. Must contain only alphanumeric characters and underscores, and must not start with a digit.
+    /// Secret name. Must start with a letter or underscore and contain only alphanumeric characters and underscores.
     pub key: String,
 }
 
@@ -34,9 +34,9 @@ pub struct UserSecretsDeleteSecretArgs {
 pub struct UserSecretsSetSecretArgs {
     /// NAME of the user
     pub user: String,
-    /// Secret name. Must contain only alphanumeric characters and underscores, and must not start with a digit.
+    /// Secret name. Must start with a letter or underscore and contain only alphanumeric characters and underscores.
     pub key: String,
-    /// Read the value from stdin instead of a hidden prompt
+    /// Read the The secret's value. It's stored encrypted and never returned. from stdin instead of a hidden prompt
     #[arg(long = "value-stdin")]
     pub value_stdin: bool,
     #[arg(skip)]

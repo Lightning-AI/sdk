@@ -915,7 +915,7 @@ pub enum StudioCommand {
         long_about = "Run commands in sequence on the Studio and return their output with the exit code."
     )]
     RunWithExitCode(crate::commands::studio_commands::StudioCommandsRunWithExitCodeArgs),
-    /// Create a Studio and initialize its local-source run
+    /// Create a Studio
     Create(crate::commands::studio_creation::StudioCreationCreateArgs),
     /// Duplicate this Studio, wait for the copy to become ready, start it, and...
     #[command(
@@ -931,7 +931,7 @@ pub enum StudioCommand {
     Start(crate::commands::studio_lifecycle::StudioLifecycleStartArgs),
     /// Stop the Studio and return after no running instance remains
     Stop(crate::commands::studio_lifecycle::StudioLifecycleStopArgs),
-    /// Provision, confirm, and wait for a replacement Studio machine
+    /// Move a running Studio to another machine and wait until it runs there
     SwitchMachine(crate::commands::studio_lifecycle::StudioLifecycleSwitchMachineArgs),
     /// Delete one directly configured Studio environment variable
     DeleteEnv(crate::commands::studio_mutations::StudioMutationsDeleteEnvArgs),

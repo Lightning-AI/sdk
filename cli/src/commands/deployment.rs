@@ -1197,7 +1197,10 @@ pub enum DeploymentCommand {
     RunningReplicas(RunningReplicasDeploymentArgs),
     /// Send HTTP requests to a running Deployment
     Request(crate::commands::deployment_endpoint::DeploymentEndpointArgs),
-    /// Run create
+    /// Create a deployment that serves a container image or a Studio on one or...
+    #[command(
+        long_about = "Create a deployment that serves a container image or a Studio on one or more ports."
+    )]
     Create(crate::commands::deployment_mutations::DeploymentMutationsCreateArgs),
     /// Delete one environment variable
     DeleteEnv(crate::commands::deployment_mutations::DeploymentMutationsDeleteEnvArgs),
@@ -1207,7 +1210,7 @@ pub enum DeploymentCommand {
     SetEnv(crate::commands::deployment_mutations::DeploymentMutationsSetEnvArgs),
     /// Start a stopped deployment, with one replica that can autoscale between...
     #[command(
-        long_about = "Start a stopped deployment, with one replica that can autoscale between 0 and 1 unless told otherwise. Create a new deployment with Deployment.create."
+        long_about = "Start a stopped deployment, with one replica that can autoscale between 0 and 1 unless told otherwise. To make a new deployment, use create."
     )]
     Start(crate::commands::deployment_mutations::DeploymentMutationsStartArgs),
     /// Stop every replica and block the deployment's traffic, waiting until no...

@@ -356,10 +356,13 @@ pub enum CloudAccountCommand {
     #[command(hide = true)]
     #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "healthy", "id", "name", "region", "cluster_id", "cluster_name", "cluster_region", "is_cluster_healthy", "project_id", "updated_at"], &[], &[], &[]))]
     FromId(FromIdCloudAccountArgs),
-    /// Show a cloud-account
+    /// Look up a cloud account the teamspace can run on, by name
     #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "healthy", "id", "name", "region", "cluster_id", "cluster_name", "cluster_region", "is_cluster_healthy", "project_id", "updated_at"], &[], &[], &[]))]
     Get(GetCloudAccountArgs),
-    /// List cloud-accounts
+    /// List each cloud account the teamspace can run on with its region and...
+    #[command(
+        long_about = "List each cloud account the teamspace can run on with its region and health."
+    )]
     #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "healthy", "id", "name", "region", "cluster_id", "cluster_name", "cluster_region", "is_cluster_healthy", "project_id", "updated_at"], &[], &["id", "name", "region", "healthy", "created-at"], &["id", "name", "region", "healthy", "created-at"]))]
     List(ListCloudAccountArgs),
 }

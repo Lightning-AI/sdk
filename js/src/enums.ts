@@ -87,7 +87,9 @@ export function parseBillingActivityGroupBy(
   throw new InvalidArgumentError(`Unknown BillingActivityGroupBy: ${value}`);
 }
 
-/** Accepted CloudProvider values. */
+/**
+ * A cloud provider to create a Studio on.
+ */
 export const CloudProvider = {
   AWS: "AWS",
   GCP: "GCP",
@@ -280,7 +282,9 @@ export const DataConnectionTier = {
 export type DataConnectionTier =
   (typeof DataConnectionTier)[keyof typeof DataConnectionTier];
 
-/** Accepted DataConnectionType values. */
+/**
+ * The kind of storage behind a data connection.
+ */
 export const DataConnectionType = {
   EFS: "EFS",
   S3: "S3",
@@ -363,7 +367,9 @@ export const EndpointType = {
 
 export type EndpointType = (typeof EndpointType)[keyof typeof EndpointType];
 
-/** Accepted FolderLocation values. */
+/**
+ * Where a teamspace folder is stored.
+ */
 export const FolderLocation = {
   AWS: "AWS",
   GCP: "GCP",
@@ -453,7 +459,9 @@ export const K8sIncidentType = {
 export type K8sIncidentType =
   (typeof K8sIncidentType)[keyof typeof K8sIncidentType];
 
-/** Accepted Machine values. */
+/**
+ * A machine type to run a Studio, Job, or deployment on.
+ */
 export const Machine = {
   CPU_SMALL: "cpu-2",
   CPU: "cpu-4",
@@ -1045,7 +1053,9 @@ export const SandboxWarmState = {
 export type SandboxWarmState =
   (typeof SandboxWarmState)[keyof typeof SandboxWarmState];
 
-/** Accepted SecretType values. */
+/**
+ * The kind of a teamspace secret.
+ */
 export const SecretType = {
   GENERIC: "generic",
   DOCKER_REGISTRY: "docker_registry",
@@ -1166,7 +1176,9 @@ export function isSnapshotStatusTerminal(value: string): boolean {
   return (SnapshotStatusTerminal as readonly string[]).includes(value);
 }
 
-/** Accepted Status values. */
+/**
+ * The status of a Studio or a Job.
+ */
 export const Status = {
   NotCreated: "not_created",
   Pending: "pending",

@@ -836,7 +836,7 @@ export class ProjectsServiceClient {
     return data;
   }
 
-  /** ListMemberships returns all projects for the current user. Used to discover to what projects the current user has access to. */
+  /** List the teamspaces you're a member of. */
   async listMemberships(
     query?: Record<string, string | undefined>,
   ): Promise<Record<string, unknown>> {
@@ -849,7 +849,7 @@ export class ProjectsServiceClient {
     return data;
   }
 
-  /** ListClusters returns the clusters that have been added to the project */
+  /** List each cloud account the teamspace can run on with its region and health. */
   async listProjectClusterBindings(
     projectId: string,
     query?: Record<string, string | undefined>,

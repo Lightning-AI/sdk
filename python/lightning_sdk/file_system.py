@@ -42,7 +42,7 @@ class FileStat:
 
 
 class FileSystem:
-    """File operations inside a Sandbox, run as shell commands."""
+    """File operations inside a Sandbox, run as shell commands. Each Sandbox has one as its `fs`."""
 
     def __init__(self, resource: "Sandbox") -> None:
         self._resource = resource
@@ -130,7 +130,7 @@ class FileSystem:
         self,
         path: str,
     ) -> list[str]:
-        """List all direct entries, including hidden entries.
+        """List the names of a directory's entries, including hidden ones. Raises OperationFailedError when the directory doesn't exist.
 
         Args:
             path: Directory whose entries to list.
@@ -177,7 +177,7 @@ class FileSystem:
         *,
         recursive: bool = False,
     ) -> None:
-        """Remove a file or directory.
+        """Remove a file or directory. Without recursive, raises OperationFailedError when the path doesn't exist or is a directory.
 
         Args:
             path: Path of the file or directory to remove.
@@ -198,7 +198,7 @@ class FileSystem:
         self,
         path: str,
     ) -> FileStat:
-        """Read file metadata.
+        """Read file metadata. Raises OperationFailedError when the path doesn't exist.
 
         Args:
             path: Path of the file or directory to describe.

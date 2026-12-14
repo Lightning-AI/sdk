@@ -110,7 +110,7 @@ class User(Owner):
 
     @property
     def id(self) -> str:
-        """user id
+        """The user ID.
 
         Reads the local snapshot; never makes a request.
         """
@@ -153,7 +153,7 @@ class User(Owner):
         self,
         name: str,
     ) -> Teamspace:
-        """Create a Teamspace in the authenticated user's personal organization.
+        """Create a teamspace in your personal organization. Works only for the user you're signed in as.
 
         Args:
             name: The name for the new teamspace.
@@ -201,11 +201,11 @@ class User(Owner):
         self,
         key: str,
     ) -> None:
-        """Delete a generic user secret.
+        """Delete one of your generic personal secrets. Works only for the user you're signed in as.
 
         Args:
-            key: Secret name. Must contain only alphanumeric characters and underscores,
-                and must not start with a digit.
+            key: Secret name. Must start with a letter or underscore and contain only
+                alphanumeric characters and underscores.
         """
         if re.fullmatch("^[A-Za-z_][A-Za-z0-9_]*$", key) is None:
             raise InvalidArgumentError(
@@ -252,11 +252,12 @@ class User(Owner):
         key: str,
         value: str,
     ) -> None:
-        """Create or replace a generic user secret.
+        """Create or replace one of your generic personal secrets. Works only for the user you're signed in as.
 
         Args:
-            key: Secret name. Must contain only alphanumeric characters and underscores,
-                and must not start with a digit.
+            key: Secret name. Must start with a letter or underscore and contain only
+                alphanumeric characters and underscores.
+            value: The secret's value. It's stored encrypted and never returned.
         """
         if re.fullmatch("^[A-Za-z_][A-Za-z0-9_]*$", key) is None:
             raise InvalidArgumentError(
@@ -335,14 +336,14 @@ class User(Owner):
 
     @property
     def organizations(self) -> list["Organization"]:
-        """Organizations this user belongs to.
+        """Your organizations; works only for the user you're signed in as.
 
         Read in full on each access.
         """
         return [item for item in self._organizations_items()]
 
     def _organizations_items(self) -> Iterator["Organization"]:
-        """Organizations this user belongs to.
+        """Your organizations; works only for the user you're signed in as.
 
         The same listing as ``Organization.list()``, filtered to this
         User. Yields lazily, and unlike a property it makes requests.
@@ -374,7 +375,7 @@ class User(Owner):
 
     @property
     def secrets(self) -> builtins.dict[str, str]:
-        """Secret metadata belonging to this user.
+        """Your personal secrets, without their values; works only for the user you're signed in as. Python returns a dict that maps each generic secret's name to `***REDACTED***`, and the other SDKs return Secret objects.
 
         Read in full on each access.
         """
@@ -385,7 +386,9 @@ class User(Owner):
         }
 
     def _secrets_items(self) -> Iterator["Secret"]:
-        """Secret metadata belonging to this user.
+        """Your personal secrets, without their values; works only for the user you're signed in
+        as. Python returns a dict that maps each generic secret's name to `***REDACTED***`, and
+        the other SDKs return Secret objects.
 
         The same listing as ``Secret.list()``, filtered to this
         User. Yields lazily, and unlike a property it makes requests.
@@ -419,14 +422,14 @@ class User(Owner):
 
     @property
     def teamspaces(self) -> list["Teamspace"]:
-        """Teamspaces owned by this user.
+        """Teamspaces this user owns directly, rather than through an organization.
 
         Read in full on each access.
         """
         return [item for item in self._teamspaces_items()]
 
     def _teamspaces_items(self) -> Iterator["Teamspace"]:
-        """Teamspaces owned by this user.
+        """Teamspaces this user owns directly, rather than through an organization.
 
         The same listing as ``Teamspace.list()``, filtered to this
         User. Yields lazily, and unlike a property it makes requests.

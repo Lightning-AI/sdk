@@ -35,26 +35,26 @@ type jobCreation struct {
 
 // JobRunOptions configures Run.
 type JobRunOptions struct {
-	Machine        *Machine   // The machine type to run the job on.
-	Studio         *Studio    // The Studio whose environment the job runs in. Mutually exclusive with image.
-	Image          *string    // The Docker image to run the job with. Mutually exclusive with studio.
-	NumMachines    *uint32    // The number of machines to run on; more than one runs a multi-machine job.
-	CloudAccount   *string    // Cloud provider or cloud account to run the job on. When omitted, a Studio job runs on the configured cloud account, else the Studio's; an image job on the current Studio's cloud account, else the teamspace's preferred one.
-	Teamspace      *Teamspace // The teamspace the job belongs to, by name or as owner/name; the current teamspace when omitted.
-	Owner          *string    // The user or organization that owns the teamspace, by name; looked up as an organization first, then as a user.
-	OwnerRef       Owner      // Owner as an object; it must agree with Owner when both are set.
-	ReuseSnapshot  *bool      // Whether to reuse a Studio snapshot when several jobs for the same Studio are submitted.
-	Env            *map[string]string
-	MaxRunAttempts *uint32   // Most attempts to run the job; unset or 0 leaves the backend's default, and 1 means no retries.
-	Interruptible  *bool     // Whether the job runs on interruptible instances, which are cheaper but can be preempted.
-	Entrypoint     *string   // The entrypoint of the Docker container. Image jobs with a command default to sh -c; an empty string keeps the image's own entrypoint.
-	Regions        *[]string // Cloud regions the machines may be placed in; none considers all of the cloud account's regions.
-	PathMappings   *map[string]string
-	Tags           *[]string // Teamspace tag names to apply to the job. Tags that don't exist in the teamspace yet are created.
-	KeepMinutes    *uint32   // Minutes to keep the machine after the job stops; unset or 0 releases it immediately.
+	Machine        *Machine           // The machine type to run the job on.
+	Studio         *Studio            // The Studio whose environment the job runs in. Mutually exclusive with image.
+	Image          *string            // The Docker image to run the job with. Mutually exclusive with studio.
+	NumMachines    *uint32            // The number of machines to run on; more than one runs a multi-machine job.
+	CloudAccount   *string            // Cloud provider or cloud account to run the job on. When omitted, a Studio job runs on the configured cloud account, else the Studio's; an image job on the current Studio's cloud account, else the teamspace's preferred one.
+	Teamspace      *Teamspace         // The teamspace the job belongs to, by name or as owner/name; the current teamspace when omitted.
+	Owner          *string            // The user or organization that owns the teamspace, by name; looked up as an organization first, then as a user.
+	OwnerRef       Owner              // Owner as an object; it must agree with Owner when both are set.
+	ReuseSnapshot  *bool              // Whether to reuse a Studio snapshot when several jobs for the same Studio are submitted.
+	Env            *map[string]string // Environment variables to set in the job
+	MaxRunAttempts *uint32            // Most attempts to run the job; unset or 0 leaves the backend's default, and 1 means no retries.
+	Interruptible  *bool              // Whether the job runs on interruptible instances, which are cheaper but can be preempted.
+	Entrypoint     *string            // The entrypoint of the Docker container. Image jobs with a command default to sh -c; an empty string keeps the image's own entrypoint.
+	Regions        *[]string          // Cloud regions the machines may be placed in; none considers all of the cloud account's regions.
+	PathMappings   *map[string]string // Data connections to mount, from each container path to a connection, or to CONNECTION:PATH for a folder in it
+	Tags           *[]string          // Teamspace tag names to apply to the job. Tags that don't exist in the teamspace yet are created.
+	KeepMinutes    *uint32            // Minutes to keep the machine after the job stops; unset or 0 releases it immediately.
 }
 
-// RunJob Run a Job or MMT from an image or a Studio.
+// RunJob Run a Job from an image or a Studio on one or more machines.
 //
 // Parameters:
 //
@@ -116,7 +116,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		return nil, &Error{Class: "InvalidArgumentError", Message: "command is required when using a studio"}
 	}
 	_ = teamspace
-	if teamspace != nil && !(teamspace != nil) && teamspace != nil && func(value *Teamspace) string {
+	if teamspace != nil && !(teamspace != nil && teamspace.data["name"] != nil) && func(value *Teamspace) string {
 		if value == nil {
 			return ""
 		}
@@ -125,7 +125,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		return nil, &Error{Class: "InvalidArgumentError", Message: "The teamspace passed has no name. Pass its name, or a Teamspace from Teamspace.from_id."}
 	}
 	_ = studio
-	if studio != nil && !(studio != nil) {
+	if studio != nil && !(studio != nil && studio.data["name"] != nil) {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "The Studio passed has no name. Pass its name, or a Studio from Studio.from_id."}
 	}
 	var namedTeamspace *Teamspace
@@ -133,7 +133,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	var recipeValue4 string
 	var recipeValue4Present bool
 	if !recipeValue4Present {
-		if teamspace != nil {
+		if teamspace != nil && teamspace.data["name"] != nil {
 			recipeValue4 = func(value *Teamspace) string {
 				if value == nil {
 					return ""
@@ -147,12 +147,12 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		recipeValue4 = string("")
 		recipeValue4Present = true
 	}
-	if teamspace != nil && teamspace != nil && recipeValue4 == func(value *Teamspace) string {
+	if teamspace != nil && recipeValue4 == func(value *Teamspace) string {
 		if value == nil {
 			return ""
 		}
 		return value.ID()
-	}(teamspace) && teamspace != nil && func(value *Teamspace) string {
+	}(teamspace) && func(value *Teamspace) string {
 		if value == nil {
 			return ""
 		}
@@ -162,7 +162,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		var recipeValue3 string
 		var recipeValue3Present bool
 		if !recipeValue3Present {
-			if teamspace != nil {
+			if teamspace != nil && teamspace.data["name"] != nil {
 				recipeValue3 = func(value *Teamspace) string {
 					if value == nil {
 						return ""
@@ -208,7 +208,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		var recipeValue7 string
 		var recipeValue7Present bool
 		if !recipeValue7Present {
-			if teamspace != nil {
+			if teamspace != nil && teamspace.data["name"] != nil {
 				recipeValue7 = func(value *Teamspace) string {
 					if value == nil {
 						return ""
@@ -252,7 +252,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	var recipeValue11 string
 	var recipeValue11Present bool
 	if !recipeValue11Present {
-		if studio != nil {
+		if studio != nil && studio.data["name"] != nil {
 			recipeValue11 = func(value *Studio) string {
 				if value == nil {
 					return ""
@@ -266,7 +266,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		recipeValue11 = string("")
 		recipeValue11Present = true
 	}
-	if !(teamspace != nil) && studio != nil && studio != nil && recipeValue11 == func(value *Studio) string {
+	if !(teamspace != nil) && studio != nil && recipeValue11 == func(value *Studio) string {
 		if value == nil {
 			return ""
 		}
@@ -276,7 +276,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		var recipeValue10 string
 		var recipeValue10Present bool
 		if !recipeValue10Present {
-			if teamspace != nil {
+			if teamspace != nil && teamspace.data["name"] != nil {
 				recipeValue10 = func(value *Teamspace) string {
 					if value == nil {
 						return ""
@@ -320,7 +320,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	var recipeValue15 string
 	var recipeValue15Present bool
 	if !recipeValue15Present {
-		if studio != nil {
+		if studio != nil && studio.data["name"] != nil {
 			recipeValue15 = func(value *Studio) string {
 				if value == nil {
 					return ""
@@ -334,12 +334,12 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		recipeValue15 = string("")
 		recipeValue15Present = true
 	}
-	if !(teamspace != nil) && studio != nil && studio != nil && func(value *Studio) string {
+	if !(teamspace != nil) && studio != nil && func(value *Studio) string {
 		if value == nil {
 			return ""
 		}
 		return value.ID()
-	}(studio) == string("") && studio != nil && recipeValue15 != func(value *Studio) string {
+	}(studio) == string("") && recipeValue15 != func(value *Studio) string {
 		if value == nil {
 			return ""
 		}
@@ -349,7 +349,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		var recipeValue14 string
 		var recipeValue14Present bool
 		if !recipeValue14Present {
-			if teamspace != nil {
+			if teamspace != nil && teamspace.data["name"] != nil {
 				recipeValue14 = func(value *Teamspace) string {
 					if value == nil {
 						return ""
@@ -393,7 +393,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	var recipeValue19 string
 	var recipeValue19Present bool
 	if !recipeValue19Present {
-		if studio != nil {
+		if studio != nil && studio.data["name"] != nil {
 			recipeValue19 = func(value *Studio) string {
 				if value == nil {
 					return ""
@@ -408,12 +408,12 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		recipeValue19Present = true
 	}
 	_, recipeEnvironment20Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
-	if !(teamspace != nil) && studio != nil && studio != nil && recipeValue19 != func(value *Studio) string {
+	if !(teamspace != nil) && studio != nil && recipeValue19 != func(value *Studio) string {
 		if value == nil {
 			return ""
 		}
 		return value.ID()
-	}(studio) && studio != nil && func(value *Studio) string {
+	}(studio) && func(value *Studio) string {
 		if value == nil {
 			return ""
 		}
@@ -423,7 +423,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		var recipeValue18 string
 		var recipeValue18Present bool
 		if !recipeValue18Present {
-			if teamspace != nil {
+			if teamspace != nil && teamspace.data["name"] != nil {
 				recipeValue18 = func(value *Teamspace) string {
 					if value == nil {
 						return ""
@@ -467,7 +467,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	var recipeValue24 string
 	var recipeValue24Present bool
 	if !recipeValue24Present {
-		if studio != nil {
+		if studio != nil && studio.data["name"] != nil {
 			recipeValue24 = func(value *Studio) string {
 				if value == nil {
 					return ""
@@ -483,12 +483,12 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	}
 	_, recipeEnvironment25Present := os.LookupEnv("LIGHTNING_TEAMSPACE")
 	_, recipeConfig26Present := runtime.ConfigValue("teamspace.name")
-	if !(teamspace != nil) && studio != nil && studio != nil && recipeValue24 != func(value *Studio) string {
+	if !(teamspace != nil) && studio != nil && recipeValue24 != func(value *Studio) string {
 		if value == nil {
 			return ""
 		}
 		return value.ID()
-	}(studio) && studio != nil && func(value *Studio) string {
+	}(studio) && func(value *Studio) string {
 		if value == nil {
 			return ""
 		}
@@ -498,7 +498,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		var recipeValue23 string
 		var recipeValue23Present bool
 		if !recipeValue23Present {
-			if teamspace != nil {
+			if teamspace != nil && teamspace.data["name"] != nil {
 				recipeValue23 = func(value *Teamspace) string {
 					if value == nil {
 						return ""
@@ -538,7 +538,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	}
 	var emptyTeamspace *Teamspace
 	_ = teamspace
-	if teamspace != nil && teamspace != nil && func(value *Teamspace) string {
+	if teamspace != nil && func(value *Teamspace) string {
 		if value == nil {
 			return ""
 		}
@@ -548,7 +548,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		var recipeValue29 string
 		var recipeValue29Present bool
 		if !recipeValue29Present {
-			if teamspace != nil {
+			if teamspace != nil && teamspace.data["name"] != nil {
 				recipeValue29 = func(value *Teamspace) string {
 					if value == nil {
 						return ""
@@ -590,7 +590,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	var recipeValue47 string
 	var recipeValue47Present bool
 	if !recipeValue47Present {
-		if teamspace != nil {
+		if teamspace != nil && teamspace.data["name"] != nil {
 			recipeValue47 = func(value *Teamspace) string {
 				if value == nil {
 					return ""
@@ -605,12 +605,12 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		recipeValue47Present = true
 	}
 	var recipeValue48 string
-	if teamspace != nil && teamspace != nil && recipeValue47 != func(value *Teamspace) string {
+	if teamspace != nil && recipeValue47 != func(value *Teamspace) string {
 		if value == nil {
 			return ""
 		}
 		return value.ID()
-	}(teamspace) && teamspace != nil && func(value *Teamspace) string {
+	}(teamspace) && func(value *Teamspace) string {
 		if value == nil {
 			return ""
 		}
@@ -641,12 +641,12 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		}
 		recipeValue48 = recipeValue31
 	}
-	if !(teamspace != nil && teamspace != nil && recipeValue47 != func(value *Teamspace) string {
+	if !(teamspace != nil && recipeValue47 != func(value *Teamspace) string {
 		if value == nil {
 			return ""
 		}
 		return value.ID()
-	}(teamspace) && teamspace != nil && func(value *Teamspace) string {
+	}(teamspace) && func(value *Teamspace) string {
 		if value == nil {
 			return ""
 		}
@@ -770,7 +770,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	var recipeValue49 string
 	var recipeValue49Present bool
 	if !recipeValue49Present {
-		if teamspace != nil {
+		if teamspace != nil && teamspace.data["name"] != nil {
 			recipeValue49 = func(value *Teamspace) string {
 				if value == nil {
 					return ""
@@ -787,7 +787,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	var recipeValue50 string
 	var recipeValue50Present bool
 	if !recipeValue50Present {
-		if teamspace != nil {
+		if teamspace != nil && teamspace.data["name"] != nil {
 			recipeValue50 = func(value *Teamspace) string {
 				if value == nil {
 					return ""
@@ -804,7 +804,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	var recipeValue51 string
 	var recipeValue51Present bool
 	if !recipeValue51Present {
-		if teamspace != nil {
+		if teamspace != nil && teamspace.data["name"] != nil {
 			recipeValue51 = func(value *Teamspace) string {
 				if value == nil {
 					return ""
@@ -820,12 +820,12 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	}
 	recipeStepField52Raw := runtime.AtPath(resolvedTeamspace.data, []string{"name"})
 	recipeStepField52, _ := recipeStepField52Raw.(string)
-	if teamspace != nil && recipeValue49 != string("") && teamspace != nil && recipeValue50 != func(value *Teamspace) string {
+	if teamspace != nil && recipeValue49 != string("") && recipeValue50 != func(value *Teamspace) string {
 		if value == nil {
 			return ""
 		}
 		return value.ID()
-	}(teamspace) && teamspace != nil && func(value *Teamspace) string {
+	}(teamspace) && func(value *Teamspace) string {
 		if value == nil {
 			return ""
 		}
@@ -834,14 +834,14 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		return nil, &Error{Class: "InvalidArgumentError", Message: "The teamspace passed has a different name from the teamspace its id loads."}
 	}
 	var namedStudio *Studio
-	if !(image != nil) && studio != nil && studio != nil && func(value *Studio) string {
+	if !(image != nil) && studio != nil && studio.data["name"] != nil && func(value *Studio) string {
 		if value == nil {
 			return ""
 		}
 		return value.Name()
 	}(studio) != string("") {
 		var err error
-		_ = studio != nil
+		_ = studio != nil && studio.data["name"] != nil
 		namedStudio, err = GetStudio(ctx, func(value *Studio) string {
 			if value == nil {
 				return ""
@@ -918,7 +918,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	recipeStepField68Raw := runtime.AtPath(recipeStepData67, []string{"id"})
 	recipeStepField68, recipeStepField68Present := recipeStepField68Raw.(string)
 	recipeStepField68Present = recipeStepField68Present && recipeStepField68 != ""
-	if studio != nil && studio != nil && studio != nil && func(value *Studio) string {
+	if studio != nil && studio.data["name"] != nil && func(value *Studio) string {
 		if value == nil {
 			return ""
 		}
@@ -928,12 +928,12 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 			return ""
 		}
 		return value.ID()
-	}(studio) && studio != nil && func(value *Studio) string {
+	}(studio) && func(value *Studio) string {
 		if value == nil {
 			return ""
 		}
 		return value.ID()
-	}(studio) != string("") && studio != nil && recipeStepField68Present && func(value *Studio) string {
+	}(studio) != string("") && recipeStepField68Present && func(value *Studio) string {
 		if value == nil {
 			return ""
 		}

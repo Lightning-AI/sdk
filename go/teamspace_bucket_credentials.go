@@ -30,7 +30,7 @@ type teamspaceBucketCredentials struct {
 	resource *Teamspace
 }
 
-// BucketCredentials is short-lived credentials for the bucket behind a data connection. They expire, usually within the hour, so fetch them when needed rather than holding them. Pass region and endpoint on to the client that uses them: inside a Studio the default AWS profile can point at Lightning Storage, which rejects an AWS key.
+// BucketCredentials is short-lived credentials for the bucket behind a data connection, from `Teamspace.bucket_credentials`. Get a new set once `expires_at` passes. Pass region and endpoint on to the client that uses them: inside a Studio the default AWS profile can point at Lightning Storage, which rejects an AWS key.
 type BucketCredentials struct {
 	AccessKeyID     string     `json:"access_key_id"`     // The access key ID.
 	SecretAccessKey string     `json:"secret_access_key"` // The secret access key.

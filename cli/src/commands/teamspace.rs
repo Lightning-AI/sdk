@@ -266,12 +266,12 @@ pub enum TeamspaceCommand {
     /// Jobs belonging to this Teamspace
     #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "total_cost", "command", "image", "machine", "status", "tags", "id", "num_machines", "interruptible", "cloud_account", "current_run_attempt", "deleted_at", "deployment_id", "endpoint", "is_healthy", "is_multi_machine", "keep_minutes", "max_run_attempts", "message", "multi_machine_job_id", "pipeline_id", "placement_group_id", "private_ip_address", "project_id", "public_ip", "public_ip_address", "rank", "ready_at", "resource_id", "restart_timings", "server_error", "spec", "started_at", "state", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "studio", "studio_id", "teamspace", "timings", "updated_at", "urls", "user_id", "user_logs_started_at", "visibility", "waiting_detail", "waiting_reason"], &["id", "cloud_account_name", "num_machines", "interruptible"], &[], &[]))]
     Jobs(TeamspaceJobsArgs),
-    /// List teamspaces
+    /// List the teamspaces you're a member of
     #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "avatar_version", "default_cloud_account", "id", "owner", "start_studios_on_interruptible"], &[], &["name", "created-at"], &["name", "created-at"]))]
     List(ListTeamspaceArgs),
     /// Read the current owner of a teamspace
     Owner(OwnerTeamspaceArgs),
-    /// Secret metadata belonging to this Teamspace
+    /// The teamspace's secrets, without their values
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     Secrets(TeamspaceSecretsArgs),
     /// Studios belonging to this Teamspace
@@ -281,16 +281,19 @@ pub enum TeamspaceCommand {
     NewDataConnection(
         crate::commands::teamspace_data_connections::TeamspaceDataConnectionsNewDataConnectionArgs,
     ),
-    /// Create a folder in this Teamspace, available under...
+    /// Create a folder in this teamspace
     #[command(
-        long_about = "Create a folder in this Teamspace, available under /teamspace/folders/<name>."
+        long_about = "Create a folder in this teamspace. In a Studio, a cloud-agnostic folder is at /teamspace/lightning_storage/<name>, an AWS one at /teamspace/s3_folders/<name> and a GCP one at /teamspace/gcs_folders/<name>."
     )]
     NewFolder(crate::commands::teamspace_data_connections::TeamspaceDataConnectionsNewFolderArgs),
     /// Transfer and manage files in a teamspace drive
     Files(crate::commands::teamspace_filesystem::TeamspaceFilesystemArgs),
-    /// Delete a generic Teamspace secret
+    /// Delete a generic teamspace secret by name
+    #[command(
+        long_about = "Delete a generic teamspace secret by name. Delete a secret of any other type by its ID instead."
+    )]
     DeleteSecret(crate::commands::teamspace_secrets::TeamspaceSecretsDeleteSecretArgs),
-    /// Create or replace a Teamspace secret of the requested type
+    /// Create or replace a teamspace secret of the requested type
     SetSecret(crate::commands::teamspace_secrets::TeamspaceSecretsSetSecretArgs),
 }
 

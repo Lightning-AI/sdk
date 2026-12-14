@@ -103,7 +103,7 @@ func deploymentParentID(ctx context.Context, ctxv *runtime.Context, o Deployment
 }
 
 // ID returns the id from the local snapshot.
-// Read only
+// The deployment ID.
 func (r *Deployment) ID() string {
 	if r == nil {
 		return ""
@@ -112,7 +112,7 @@ func (r *Deployment) ID() string {
 }
 
 // CreatedAt returns the created_at from the local snapshot.
-// Read only
+// When the deployment was created.
 func (r *Deployment) CreatedAt() time.Time {
 	if r == nil {
 		return (time.Time{})
@@ -121,7 +121,7 @@ func (r *Deployment) CreatedAt() time.Time {
 }
 
 // UpdatedAt returns the updated_at from the local snapshot.
-// Read only
+// When the deployment last changed.
 func (r *Deployment) UpdatedAt() time.Time {
 	if r == nil {
 		return (time.Time{})
@@ -130,7 +130,7 @@ func (r *Deployment) UpdatedAt() time.Time {
 }
 
 // Name returns the name from the local snapshot.
-// Required
+// The deployment name.
 func (r *Deployment) Name() string {
 	if r == nil {
 		return ""
@@ -139,7 +139,7 @@ func (r *Deployment) Name() string {
 }
 
 // ProjectID returns the project_id from the local snapshot.
-// Required
+// The ID of the teamspace the deployment belongs to.
 func (r *Deployment) ProjectID() string {
 	if r == nil {
 		return ""
@@ -148,7 +148,7 @@ func (r *Deployment) ProjectID() string {
 }
 
 // UserID returns the user_id from the local snapshot.
-// Read only
+// The ID of the user who created the deployment.
 func (r *Deployment) UserID() string {
 	if r == nil {
 		return ""
@@ -165,6 +165,7 @@ func (r *Deployment) DesiredState() DeploymentState {
 }
 
 // CurrentState returns the current_state from the local snapshot.
+// The state the deployment is in now.
 func (r *Deployment) CurrentState() DeploymentState {
 	if r == nil {
 		return ""
@@ -192,6 +193,8 @@ func (r *Deployment) ReleaseID() string {
 }
 
 // Strategy returns the strategy from the local snapshot.
+// How a new release replaces the running replicas, the same as
+// `release_strategy`.
 func (r *Deployment) Strategy() *DeploymentStrategy {
 	if r == nil {
 		return nil
@@ -209,7 +212,7 @@ func (r *Deployment) Spec() *JobSpec {
 }
 
 // Autoscaling returns the autoscaling from the local snapshot.
-// Autoscaling
+// The autoscaling configuration, the same as `autoscale`.
 func (r *Deployment) Autoscaling() *AutoscalingSpec {
 	if r == nil {
 		return nil
@@ -227,6 +230,7 @@ func (r *Deployment) Endpoint() *Endpoint {
 }
 
 // Status returns the status from the local snapshot.
+// The deployment's live status: its replica counts and URLs.
 func (r *Deployment) Status() *DeploymentStatus {
 	if r == nil {
 		return nil
@@ -235,7 +239,7 @@ func (r *Deployment) Status() *DeploymentStatus {
 }
 
 // CloudspaceID returns the cloudspace_id from the local snapshot.
-// The id of the Studio if the deployment was created from the Studio Plugin
+// The ID of the Studio the deployment was created from, if any.
 func (r *Deployment) CloudspaceID() string {
 	if r == nil {
 		return ""
@@ -545,7 +549,7 @@ func (r *Deployment) SetEnv(ctx context.Context, newEnv map[string]string) error
 	return (&deploymentMutations{resource: r}).SetEnv(ctx, newEnv)
 }
 
-// Start Start a stopped deployment, with one replica that can autoscale between 0 and 1 unless told otherwise. Create a new deployment with Deployment.create.
+// Start Start a stopped deployment, with one replica that can autoscale between 0 and 1 unless told otherwise. To make a new deployment, use create.
 func (r *Deployment) Start(ctx context.Context, options ...DeploymentStartOptions) error {
 	return (&deploymentMutations{resource: r}).Start(ctx, options...)
 }

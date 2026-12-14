@@ -387,7 +387,7 @@ export class Job {
   }
 
   /**
-   * Run a Job or MMT from an image or a Studio.
+   * Run a Job from an image or a Studio on one or more machines.
    * @param name The name of the job. Needs to be unique within the teamspace.
    * @param command The command to run inside the job. Required with a Studio; with an image, an empty command runs the image's own entrypoint and command.
    */
@@ -1762,67 +1762,67 @@ export class Job {
     return id;
   }
 
-  /** Read only Reads the local snapshot. */
+  /** The job's ID. Reads the local snapshot. */
   get id(): string {
     return readString(this.data, "id");
   }
 
-  /** Read only Reads the local snapshot. */
+  /** When the job was created. Reads the local snapshot. */
   get createdAt(): Date | undefined {
     return readDate(this.data, "created_at");
   }
 
-  /** Read only Reads the local snapshot. */
+  /** When the job's command started writing logs. Reads the local snapshot. */
   get userLogsStartedAt(): Date | undefined {
     return readDate(this.data, "user_logs_started_at");
   }
 
-  /** Read only Reads the local snapshot. */
+  /** When the job became ready. Reads the local snapshot. */
   get readyAt(): Date | undefined {
     return readDate(this.data, "ready_at");
   }
 
-  /** Read only Reads the local snapshot. */
+  /** When the job was last updated. Reads the local snapshot. */
   get updatedAt(): Date | undefined {
     return readDate(this.data, "updated_at");
   }
 
-  /** Read only Reads the local snapshot. */
+  /** When the job was deleted, if it has been. Reads the local snapshot. */
   get deletedAt(): Date | undefined {
     return readDate(this.data, "deleted_at");
   }
 
-  /** Required Reads the local snapshot. */
+  /** The job's name, unique within its teamspace. Reads the local snapshot. */
   get name(): string {
     return readString(this.data, "name");
   }
 
-  /** Required Reads the local snapshot. */
+  /** The ID of the teamspace the job runs in. Reads the local snapshot. */
   get projectId(): string {
     return readString(this.data, "project_id");
   }
 
-  /** Read only Reads the local snapshot. */
+  /** The ID of the user who started the job. Reads the local snapshot. */
   get userId(): string {
     return readString(this.data, "user_id");
   }
 
-  /** Read only Reads the local snapshot. */
+  /** The ID of the Deployment this job runs a replica of, if any. Reads the local snapshot. */
   get deploymentId(): string {
     return readString(this.data, "deployment_id");
   }
 
-  /** The spec. Reads the local snapshot. */
+  /** The configuration the job was started with. Reads the local snapshot. */
   get spec(): JobSpec | undefined {
     return fromJobSpecWire(this.data["spec"]);
   }
 
-  /** Status Reads the local snapshot. */
+  /** The job's state as the server reports it. `status` gives the same state in the Status values every resource shares. Reads the local snapshot. */
   get state(): JobState {
     return readString(this.data, "state") as JobState;
   }
 
-  /** The message. Reads the local snapshot. */
+  /** The server's latest message about the job, if any. Reads the local snapshot. */
   get message(): string {
     return readString(this.data, "message");
   }
@@ -1837,7 +1837,7 @@ export class Job {
     return readDate(this.data, "stopped_at");
   }
 
-  /** Networking Reads the local snapshot. */
+  /** How the job is exposed to the internet, if it is. Reads the local snapshot. */
   get endpoint(): Endpoint | undefined {
     return fromEndpointWire(this.data["endpoint"]);
   }
@@ -1852,7 +1852,7 @@ export class Job {
     return readBoolean(this.data, "is_healthy");
   }
 
-  /** Server error Reads the local snapshot. */
+  /** The server's error message, if the job failed. Reads the local snapshot. */
   get serverError(): string {
     return readString(this.data, "server_error");
   }
@@ -1867,12 +1867,12 @@ export class Job {
     return fromJobTimingMapWire(this.data["timings"]);
   }
 
-  /** id to link to mmt_v2 jobs Reads the local snapshot. */
+  /** The ID of the multi-machine job this job is one machine of, if any. Reads the local snapshot. */
   get multiMachineJobId(): string {
     return readString(this.data, "multi_machine_job_id");
   }
 
-  /** The timings tracking the the job restarts Reads the local snapshot. */
+  /** When each restart of the job happened. Reads the local snapshot. */
   get restartTimings(): RestartTiming[] {
     return fromRestartTimingListWire(this.data["restart_timings"]);
   }
@@ -1907,7 +1907,7 @@ export class Job {
     return this.data["stop_reason"] as UserStopWorkloadReason;
   }
 
-  /** Read only Reads the local snapshot. */
+  /** How far the job got before it stopped: still starting, or running. Reads the local snapshot. */
   get stopPhase(): StudioStopPhase {
     return this.data["stop_phase"] as StudioStopPhase;
   }
@@ -1923,7 +1923,7 @@ export class Job {
   }
 
   /**
-   * Read only (inherits from cloudspace)
+   * The ID of the cloud account the job runs on, if one was chosen when it was started.
    *
    * Lifted from the wire message so callers need not reach through it. Reads the local
    * snapshot.
@@ -1941,7 +1941,7 @@ export class Job {
   }
 
   /**
-   * Run configuration
+   * The command the job runs.
    *
    * Lifted from the wire message so callers need not reach through it. Reads the local
    * snapshot.
@@ -1976,7 +1976,7 @@ export class Job {
   }
 
   /**
-   * The interruptible.
+   * Whether the job runs on interruptible instances, which are cheaper but can be preempted.
    *
    * Lifted from the wire message so callers need not reach through it. Reads the local
    * snapshot.
@@ -2000,7 +2000,7 @@ export class Job {
   }
 
   /**
-   * Compute
+   * The machine type the job runs on.
    *
    * Lifted from the wire message so callers need not reach through it. Reads the local
    * snapshot.
@@ -2038,7 +2038,7 @@ export class Job {
   }
 
   /**
-   * The placementGroupId.
+   * The ID of the placement group the job's machines run in, if any.
    *
    * Lifted from the wire message so callers need not reach through it. Reads the local
    * snapshot.
@@ -2063,7 +2063,7 @@ export class Job {
   }
 
   /**
-   * The rank of the job in the deployment
+   * This machine's rank in its multi-machine job. Absent on the multi-machine job itself and on single-machine jobs.
    *
    * Lifted from the wire message so callers need not reach through it. Reads the local
    * snapshot.
@@ -2074,7 +2074,7 @@ export class Job {
   }
 
   /**
-   * Read only
+   * The job's ID, the same value as `id`.
    *
    * Lifted from the wire message so callers need not reach through it. Reads the local
    * snapshot.
@@ -2118,7 +2118,7 @@ export class Job {
   }
 
   /**
-   * The studioId.
+   * The Studio this job was started from, if any.
    *
    * Lifted from the wire message so callers need not reach through it. Reads the local
    * snapshot.
@@ -2676,7 +2676,7 @@ export class Job {
   }
 
   /**
-   * Perform the delete operation.
+   * Delete this job. You can't undo this.
    *
    * Idempotent: succeeds even when the Job no longer exists.
    */
@@ -2947,7 +2947,7 @@ export class Job {
   }
 
   /**
-   * Show this Job's logs.
+   * Show this Job's logs. Times for since and until are in RFC 3339, such as 2026-12-01T10:00:00Z. Logs aren't available while the Job is pending, starting or changing state, or once it's deleted.
    *
    * Returns the history as newline-joined text.
    */
@@ -3044,12 +3044,12 @@ export class Job {
   }
 
   /**
-   * Perform the stop operation.
+   * Ask this job to stop. Returns once the request is accepted, usually before the job has stopped; call `wait()` to block until it has.
    *
    * Rejected by the server when the current state is one of: completed, stopped, failed, deleted.
    * Idempotent: requesting the state it is already in succeeds without a write.
    *
-   * Note: jobs belonging to a managed deployment cannot be stopped via the API
+   * Note: Stopping a job that already completed or failed raises an error, as does stopping a single-machine job that is already stopped or deleted. Stopping a job that is already stopping returns it unchanged. A job that belongs to a managed Deployment can't be stopped through the API.
    *
    * Resolves as soon as the request is accepted. Call `wait()` to block until the
    * Job reaches a terminal state.

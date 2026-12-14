@@ -476,7 +476,7 @@ class Deployment:
 
     @property
     def id(self) -> str:
-        """Read only
+        """The deployment ID.
 
         Reads the local snapshot; never makes a request.
         """
@@ -485,7 +485,7 @@ class Deployment:
 
     @property
     def created_at(self) -> datetime | None:
-        """Read only
+        """When the deployment was created.
 
         Reads the local snapshot; never makes a request.
         """
@@ -496,7 +496,7 @@ class Deployment:
 
     @property
     def updated_at(self) -> datetime | None:
-        """Read only
+        """When the deployment last changed.
 
         Reads the local snapshot; never makes a request.
         """
@@ -507,7 +507,7 @@ class Deployment:
 
     @property
     def name(self) -> str:
-        """Required
+        """The deployment name.
 
         Reads the local snapshot; never makes a request.
         """
@@ -516,7 +516,7 @@ class Deployment:
 
     @property
     def project_id(self) -> str:
-        """Required
+        """The ID of the teamspace the deployment belongs to.
 
         Reads the local snapshot; never makes a request.
         """
@@ -525,7 +525,7 @@ class Deployment:
 
     @property
     def user_id(self) -> str | None:
-        """Read only
+        """The ID of the user who created the deployment.
 
         Reads the local snapshot; never makes a request.
         """
@@ -543,7 +543,7 @@ class Deployment:
 
     @property
     def current_state(self) -> DeploymentState | None:
-        """The current_state.
+        """The state the deployment is in now.
 
         Reads the local snapshot; never makes a request.
         """
@@ -570,7 +570,7 @@ class Deployment:
 
     @property
     def strategy(self) -> DeploymentStrategy | None:
-        """The strategy.
+        """How a new release replaces the running replicas, the same as `release_strategy`.
 
         Reads the local snapshot; never makes a request.
         """
@@ -596,7 +596,7 @@ class Deployment:
 
     @property
     def autoscaling(self) -> AutoscalingSpec | None:
-        """Autoscaling
+        """The autoscaling configuration, the same as `autoscale`.
 
         Reads the local snapshot; never makes a request.
         """
@@ -622,7 +622,7 @@ class Deployment:
 
     @property
     def status(self) -> DeploymentStatus | None:
-        """The status.
+        """The deployment's live status: its replica counts and URLs.
 
         Reads the local snapshot; never makes a request.
         """
@@ -635,7 +635,7 @@ class Deployment:
 
     @property
     def cloudspace_id(self) -> str | None:
-        """The id of the Studio if the deployment was created from the Studio Plugin
+        """The ID of the Studio the deployment was created from, if any.
 
         Reads the local snapshot; never makes a request.
         """
@@ -1034,19 +1034,20 @@ class Deployment:
         org: str | None = None,
         user: str | None = None,
     ) -> "Deployment":
-        """Run the composed create operation.
+        """Create a deployment that serves a container image or a Studio on one or more ports.
 
         Args:
             name: The name of the deployment.
-            ports: The ports to reach your replica services.
-            machine: The machine used by the deployment replicas. Defaults to CPU.
+            ports: The ports to reach your replica services. At least one is required.
+            machine: The machine used by the deployment replicas. Defaults to cpu-4.
             image: The docker image the replicas run.
             studio: Connect the deployment to a Studio, and run in its cloud account.
             cloud_account: The cloud account to run replicas on.
             entrypoint: The docker container entrypoint.
             command: The docker container command.
             env: The environment variables and secrets the replicas get, as a map of
-                names to values. The SDKs also take a list of Env and Secret.
+                names to values. The SDKs also take a list of Env and Secret, and the
+                CLI takes a JSON object, such as '{"KEY": "value"}'.
             spot: Whether to use spot instances for the replicas.
             replicas: The number of replicas to deploy with.
             autoscale: How to autoscale the replicas. Defaults to between 0 and 1 replicas on
@@ -1058,7 +1059,8 @@ class Deployment:
             quantity: The number of machines per replica.
             include_credentials: Whether to give replicas the environment variables the SDK authenticates
                 with.
-            max_runtime: The duration in seconds for which to allocate the machine.
+            max_runtime: How long, in seconds, to request each replica's machine for. GCP uses it
+                to get some GPU machines through its Dynamic Workload Scheduler.
             teamspace: The teamspace to create the deployment in, by name or as owner/name; the
                 current teamspace when omitted.
             owner: The user or organization that owns the teamspace, by name; looked up as
@@ -2093,7 +2095,7 @@ class Deployment:
         replicas: int = 1,
         autoscale: AutoScaleConfig | None = None,
     ) -> None:
-        """Start a stopped deployment, with one replica that can autoscale between 0 and 1 unless told otherwise. Create a new deployment with Deployment.create.
+        """Start a stopped deployment, with one replica that can autoscale between 0 and 1 unless told otherwise. To make a new deployment, use create.
 
         Args:
             replicas: The number of replicas to start.
@@ -2485,7 +2487,8 @@ class Deployment:
             entrypoint: The docker container entrypoint.
             command: The docker container command.
             env: Replaces every environment variable and secret reference, as a map of
-                names to values. The SDKs also take a list of Env and Secret.
+                names to values. The SDKs also take a list of Env and Secret, and the
+                CLI takes a JSON object, such as '{"KEY": "value"}'.
             spot: Whether to use spot instances.
             health_check: The check that tells whether a replica is ready to receive traffic.
             min_replicas: The fewest replicas the autoscaler keeps.
@@ -2496,7 +2499,8 @@ class Deployment:
             quantity: The number of machines per replica.
             include_credentials: Whether to give replicas the environment variables the SDK authenticates
                 with.
-            max_runtime: The duration in seconds for which to allocate the machine.
+            max_runtime: How long, in seconds, to request each replica's machine for. GCP uses it
+                to get some GPU machines through its Dynamic Workload Scheduler.
             release_strategy: How a new release replaces the running replicas.
             auth: How callers authenticate to reach the deployment.
         """

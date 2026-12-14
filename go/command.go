@@ -93,6 +93,7 @@ func (r *Command) SandboxID() string {
 }
 
 // ID returns the id from the local snapshot.
+// The command ID.
 func (r *Command) ID() string {
 	if r == nil {
 		return ""
@@ -101,6 +102,7 @@ func (r *Command) ID() string {
 }
 
 // Command returns the command from the local snapshot.
+// The command that was run.
 func (r *Command) Command() string {
 	if r == nil {
 		return ""
@@ -109,6 +111,7 @@ func (r *Command) Command() string {
 }
 
 // UpdatedAt returns the updated_at from the local snapshot.
+// When the command's state last changed.
 func (r *Command) UpdatedAt() time.Time {
 	if r == nil {
 		return (time.Time{})
@@ -182,7 +185,8 @@ func (r *Command) StartedAt() *time.Time {
 // Stderr returns the Stderr from the local snapshot.
 //
 // Lifted from the wire message so callers need not reach through it.
-// Alias of stdout because the API exposes one combined stream.
+// The same combined stdout and stderr as `output`: the API doesn't separate
+// them.
 func (r *Command) Stderr() string {
 	if r == nil {
 		return ""
@@ -193,7 +197,8 @@ func (r *Command) Stderr() string {
 // Stdout returns the Stdout from the local snapshot.
 //
 // Lifted from the wire message so callers need not reach through it.
-// Captured combined stdout and stderr.
+// The same combined stdout and stderr as `output`: the API doesn't separate
+// them.
 func (r *Command) Stdout() string {
 	if r == nil {
 		return ""
@@ -201,7 +206,7 @@ func (r *Command) Stdout() string {
 	return runtime.String(r.data, "output")
 }
 
-// Logs Read this command's logs across every page.
+// Logs Read this command's logs.
 func (r *Command) Logs(ctx context.Context, options ...CommandLogsOptions) ([]CommandLog, error) {
 	return (&commandLogs{resource: r}).Logs(ctx, options...)
 }
@@ -271,6 +276,8 @@ func GetCommand(ctx context.Context, id string, opts ...CommandOptions) (*Comman
 }
 
 // GetStatus performs the get_status operation.
+// Read whether the command is still running, and its exit code once it has
+// exited.
 //
 // Returns as soon as the request is accepted. Call Wait to block until the
 // Command reaches a terminal state.
@@ -297,6 +304,7 @@ func (r *Command) GetStatus(ctx context.Context) error {
 }
 
 // Kill performs the kill operation.
+// Stop the command's process in the sandbox.
 func (r *Command) Kill(ctx context.Context) error {
 	tr := r.svc.Transport()
 	svc := api.NewSandboxesServiceClient(tr)

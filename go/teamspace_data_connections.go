@@ -239,15 +239,15 @@ func (c *teamspaceDataConnections) NewDataConnection(ctx context.Context, name s
 
 // TeamspaceNewFolderOptions configures NewFolder.
 type TeamspaceNewFolderOptions struct {
-	Location     *FolderLocation // Where the folder is stored. A global cloud account defaults to cloud agnostic.
+	Location     *FolderLocation // Where the folder is stored: AWS, GCP, or CLOUD_AGNOSTIC. A global cloud account defaults to CLOUD_AGNOSTIC.
 	CloudAccount *string         // The cloud account to create the folder in. Defaults to the Teamspace's default cloud account.
 }
 
-// NewFolder Create a folder in this Teamspace, available under /teamspace/folders/<name>.
+// NewFolder Create a folder in this teamspace. In a Studio, a cloud-agnostic folder is at /teamspace/lightning_storage/<name>, an AWS one at /teamspace/s3_folders/<name> and a GCP one at /teamspace/gcs_folders/<name>.
 //
 // Parameters:
 //
-//   - name: The name of the folder; it is reachable at /teamspace/folders/<name>.
+//   - name: The name of the folder.
 func (c *teamspaceDataConnections) NewFolder(ctx context.Context, name string, options ...TeamspaceNewFolderOptions) error {
 	o := TeamspaceNewFolderOptions{}
 	if len(options) > 0 {

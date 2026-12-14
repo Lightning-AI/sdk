@@ -170,7 +170,7 @@ class Secret:
 
     @property
     def id(self) -> str:
-        """The id.
+        """The secret ID.
 
         Reads the local snapshot; never makes a request.
         """
@@ -179,7 +179,7 @@ class Secret:
 
     @property
     def project_id(self) -> str | None:
-        """The project_id.
+        """The ID of the teamspace the secret belongs to, for a teamspace secret.
 
         Reads the local snapshot; never makes a request.
         """
@@ -188,7 +188,7 @@ class Secret:
 
     @property
     def org_id(self) -> str | None:
-        """The org_id.
+        """Always empty: a secret can't belong to an organization yet.
 
         Reads the local snapshot; never makes a request.
         """
@@ -197,7 +197,7 @@ class Secret:
 
     @property
     def user_id(self) -> str | None:
-        """The user_id.
+        """The ID of the user the secret belongs to, for a personal secret.
 
         Reads the local snapshot; never makes a request.
         """
@@ -206,7 +206,7 @@ class Secret:
 
     @property
     def cluster_id(self) -> str | None:
-        """The cluster_id.
+        """The ID of the cloud account the secret belongs to, for a cloud account's own secret.
 
         Reads the local snapshot; never makes a request.
         """
@@ -215,7 +215,7 @@ class Secret:
 
     @property
     def name(self) -> str:
-        """The name.
+        """The secret's name.
 
         Reads the local snapshot; never makes a request.
         """
@@ -224,7 +224,7 @@ class Secret:
 
     @property
     def created_at(self) -> datetime | None:
-        """The created_at.
+        """When the secret was created.
 
         Reads the local snapshot; never makes a request.
         """
@@ -235,7 +235,7 @@ class Secret:
 
     @property
     def updated_at(self) -> datetime | None:
-        """The updated_at.
+        """When the secret's value last changed.
 
         Reads the local snapshot; never makes a request.
         """
@@ -246,7 +246,7 @@ class Secret:
 
     @property
     def platform_managed(self) -> bool | None:
-        """NOTE: We do not return the `value` field to any external clients.
+        """Whether Lightning created the secret and manages it, in which case you can't change it.
 
         Reads the local snapshot; never makes a request.
         """
@@ -255,7 +255,7 @@ class Secret:
 
     @property
     def type(self) -> SecretType:
-        """The type.
+        """The secret's type (such as generic or docker_registry).
         Lifted from the wire message so callers need not reach through it. Reads the
         local snapshot; never makes a request.
         """
@@ -340,7 +340,7 @@ class Secret:
         type: SecretType | str = SecretType.GENERIC,
         teamspace: str | "Teamspace" | None = None,
     ) -> "Secret":
-        """Create a new Secret."""
+        """Create a secret in a teamspace."""
         cfg = Config.load()
         transport = Transport(cfg)
         context = Context(cfg)
@@ -388,7 +388,7 @@ class Secret:
         name: str,
         value: str,
     ) -> "Secret":
-        """Create a new Secret."""
+        """Create a personal secret, which belongs to you rather than a teamspace."""
         cfg = Config.load()
         transport = Transport(cfg)
         client = SecretServiceClient(transport)
@@ -411,7 +411,7 @@ class Secret:
         teamspace: str | "Teamspace" | None = None,
         type: SecretType | str | None = None,
     ) -> Iterator["Secret"]:
-        """List Secrets.
+        """List a teamspace's secrets.
 
         Yields lazily: callers commonly want only the first few results, so pages
         are fetched on demand rather than drained up front.
@@ -460,7 +460,7 @@ class Secret:
 
     @classmethod
     def list_user(cls) -> Iterator["Secret"]:
-        """List Secrets.
+        """List your personal secrets.
 
         Yields lazily: callers commonly want only the first few results, so pages
         are fetched on demand rather than drained up front.
@@ -487,7 +487,7 @@ class Secret:
     def delete(
         self,
     ) -> None:
-        """Secret.delete."""
+        """Delete one of a teamspace's secrets."""
         query: builtins.dict[str, Any] = {}
         body: builtins.dict[str, Any] = {}
         client = SecretServiceClient(self._transport)
@@ -501,7 +501,7 @@ class Secret:
     def delete_user(
         self,
     ) -> None:
-        """Secret.delete_user."""
+        """Delete one of your personal secrets."""
         query: builtins.dict[str, Any] = {}
         body: builtins.dict[str, Any] = {}
         client = SecretServiceClient(self._transport)
@@ -515,7 +515,11 @@ class Secret:
         self,
         value: str,
     ) -> "Secret":
-        """Secret.update."""
+        """Replace the value of one of a teamspace's secrets.
+
+        Args:
+            value: The secret's value. It's never returned once it's set.
+        """
         query: builtins.dict[str, Any] = {}
         body: builtins.dict[str, Any] = {}
         body["value"] = _to_wire(value)
@@ -535,7 +539,11 @@ class Secret:
         self,
         value: str,
     ) -> "Secret":
-        """Secret.update_user."""
+        """Replace the value of one of your personal secrets.
+
+        Args:
+            value: The secret's value. It's never returned once it's set.
+        """
         query: builtins.dict[str, Any] = {}
         body: builtins.dict[str, Any] = {}
         body["value"] = _to_wire(value)

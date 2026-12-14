@@ -750,6 +750,7 @@ const createCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    { name: "regions", jsonName: "regions", message: "", map: false },
   ],
 };
 
@@ -1541,6 +1542,7 @@ const createLightningRunJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    { name: "regions", jsonName: "regions", message: "", map: false },
   ],
   "grid.v1.UserRequestedFlowComputeConfig": [
     { name: "name", jsonName: "name", message: "", map: false },
@@ -2288,6 +2290,7 @@ const forkCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    { name: "regions", jsonName: "regions", message: "", map: false },
   ],
 };
 
@@ -3017,6 +3020,7 @@ const getCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    { name: "regions", jsonName: "regions", message: "", map: false },
   ],
 };
 
@@ -3458,6 +3462,7 @@ const getCloudSpaceInstanceStatusJSONFields: Record<
       message: "",
       map: false,
     },
+    { name: "regions", jsonName: "regions", message: "", map: false },
   ],
 };
 
@@ -4217,6 +4222,7 @@ const listCloudSpacesJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    { name: "regions", jsonName: "regions", message: "", map: false },
   ],
 };
 
@@ -4973,6 +4979,7 @@ const updateCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    { name: "regions", jsonName: "regions", message: "", map: false },
   ],
 };
 
@@ -5073,6 +5080,7 @@ const updateCloudSpaceInstanceConfigJSONFields: Record<
       message: "",
       map: false,
     },
+    { name: "regions", jsonName: "regions", message: "", map: false },
   ],
 };
 
@@ -5173,6 +5181,7 @@ const updateCloudSpaceSleepConfigJSONFields: Record<
       message: "",
       map: false,
     },
+    { name: "regions", jsonName: "regions", message: "", map: false },
   ],
 };
 

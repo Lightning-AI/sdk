@@ -207,7 +207,7 @@ export interface GetSandboxParams {
 
 /** Inputs to Sandbox.list. */
 export interface ListSandboxParams {
-  /** Optional teamspace/project scoping. When set, only sandboxes belonging to this project are returned. Mirrors `ListSandboxSnapshotsRequest`. Sandboxes created before this field landed have no `project_id` persisted server-side, so filtering will return an empty set until sandboxes are recreated with a project context. */
+  /** Only this teamspace's sandboxes, by teamspace ID. */
   projectId?: string;
 }
 
@@ -1009,7 +1009,7 @@ export class Sandbox {
   }
 
   /**
-   * Perform the create_snapshot operation.
+   * Snapshot the sandbox's filesystem and wait until the snapshot is ready.
    */
   async createSnapshot(
     expiration?: number,
@@ -1093,7 +1093,7 @@ export class Sandbox {
   }
 
   /**
-   * ExtendSandboxTimeout adds `timeout` more milliseconds to the sandbox's termination deadline. FailedPrecondition when the sandbox was created with an idle_timeout: its deadline belongs to KeepSandboxAlive and `timeout` is the cap that deadline is clamped to, so extending it here would push the sandbox past the cap it was created with. Also FailedPrecondition when a stop is already in progress.
+   * Add time to the sandbox's maximum lifetime. Fails when the sandbox is already stopping.
    */
   async extendTimeout(timeout: number): Promise<void> {
     const svc = new SandboxesServiceClient(this.svc.transport);
@@ -1113,7 +1113,7 @@ export class Sandbox {
   }
 
   /**
-   * Perform the get_command operation.
+   * Show one command's status and output.
    */
   async getCommand(cmdId: string): Promise<Command> {
     const svc = new SandboxesServiceClient(this.svc.transport);
@@ -1134,7 +1134,7 @@ export class Sandbox {
   }
 
   /**
-   * Perform the kill_command operation.
+   * Stop a running command.
    */
   async killCommand(cmdId: string): Promise<void> {
     const svc = new SandboxesServiceClient(this.svc.transport);
@@ -1148,7 +1148,7 @@ export class Sandbox {
   }
 
   /**
-   * Perform the mkdir operation.
+   * Create a directory in the sandbox.
    */
   async mkdir(path: string): Promise<void> {
     const svc = new SandboxesServiceClient(this.svc.transport);
@@ -1168,7 +1168,7 @@ export class Sandbox {
   }
 
   /**
-   * Perform the read_file operation.
+   * Read a file in the sandbox and return its contents.
    */
   async readFile(path: string): Promise<string> {
     const svc = new SandboxesServiceClient(this.svc.transport);
@@ -1225,7 +1225,7 @@ export class Sandbox {
   }
 
   /**
-   * StopSandbox stops a running sandbox. For sandboxes created with `persistent = true`, the controlplane first captures an auto-snapshot keyed to the sandbox id (returned in `auto_snapshot_id`) so the sandbox can later be brought back via UpdateSandbox(resume=true) without losing filesystem state. For non-persistent sandboxes the server is simply stopped and no snapshot is taken.
+   * Stop the sandbox. A persistent sandbox is snapshotted first and the snapshot's ID is returned, so resuming it brings its files back. Any other sandbox is deleted, with its files, and can't be resumed.
    */
   async stop(): Promise<string> {
     const svc = new SandboxesServiceClient(this.svc.transport);
@@ -1247,7 +1247,7 @@ export class Sandbox {
   }
 
   /**
-   * Perform the wait_for_command operation.
+   * Wait until a command finishes, then return its status and output.
    */
   async waitForCommand(
     cmdId: string,
@@ -1301,7 +1301,7 @@ export class Sandbox {
   }
 
   /**
-   * Perform the write_file operation.
+   * Write text to a file in the sandbox, replacing what it holds.
    */
   async writeFile(path: string, content: string): Promise<void> {
     const svc = new SandboxesServiceClient(this.svc.transport);

@@ -331,14 +331,14 @@ func (t TokenAuth) toWire() map[string]any {
 
 // DeploymentCreateOptions configures Create.
 type DeploymentCreateOptions struct {
-	Ports              *[]string          // The ports to reach your replica services.
-	Machine            *Machine           // The machine used by the deployment replicas. Defaults to CPU.
+	Ports              *[]string          // The ports to reach your replica services. At least one is required.
+	Machine            *Machine           // The machine used by the deployment replicas. Defaults to cpu-4.
 	Image              *string            // The docker image the replicas run.
 	Studio             *Studio            // Connect the deployment to a Studio, and run in its cloud account.
 	CloudAccount       *string            // The cloud account to run replicas on.
 	Entrypoint         *string            // The docker container entrypoint.
 	Command            *string            // The docker container command.
-	Env                *map[string]string // The environment variables and secrets the replicas get, as a map of names to values. The SDKs also take a list of Env and Secret.
+	Env                *map[string]string // The environment variables and secrets the replicas get, as a map of names to values. The SDKs also take a list of Env and Secret, and the CLI takes a JSON object, such as '{"KEY": "value"}'.
 	EnvRecords         []InputRecord      // Env as records, sent after Env's entries.
 	Spot               *bool              // Whether to use spot instances for the replicas.
 	Replicas           *uint32            // The number of replicas to deploy with.
@@ -349,13 +349,13 @@ type DeploymentCreateOptions struct {
 	CustomDomain       *string            // A custom domain to serve the deployment under.
 	Quantity           *uint32            // The number of machines per replica.
 	IncludeCredentials *bool              // Whether to give replicas the environment variables the SDK authenticates with.
-	MaxRuntime         *uint64            // The duration in seconds for which to allocate the machine.
+	MaxRuntime         *uint64            // How long, in seconds, to request each replica's machine for. GCP uses it to get some GPU machines through its Dynamic Workload Scheduler.
 	Teamspace          *Teamspace         // The teamspace to create the deployment in, by name or as owner/name; the current teamspace when omitted.
 	Owner              *string            // The user or organization that owns the teamspace, by name; looked up as an organization first, then as a user.
 	OwnerRef           Owner              // Owner as an object; it must agree with Owner when both are set.
 }
 
-// CreateDeployment runs the composed Create operation.
+// CreateDeployment Create a deployment that serves a container image or a Studio on one or more ports.
 //
 // Parameters:
 //
@@ -439,13 +439,13 @@ func CreateDeployment(ctx context.Context, name string, options ...DeploymentCre
 		return nil, &Error{Class: "InvalidArgumentError", Message: "Basic auth needs both auth_username and auth_password."}
 	}
 	_ = teamspace
-	if teamspace != nil && !(teamspace != nil) {
+	if teamspace != nil && !(teamspace != nil && teamspace.data["name"] != nil) {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "The teamspace passed has no name. Pass its name, or a Teamspace from Teamspace.from_id."}
 	}
 	var recipeValue3 string
 	var recipeValue3Present bool
 	if !recipeValue3Present {
-		if teamspace != nil {
+		if teamspace != nil && teamspace.data["name"] != nil {
 			recipeValue3 = func(value *Teamspace) string {
 				if value == nil {
 					return ""
@@ -483,9 +483,9 @@ func CreateDeployment(ctx context.Context, name string, options ...DeploymentCre
 		return nil, err
 	}
 	var namedStudio *Studio
-	if studio != nil {
+	if studio != nil && studio.data["name"] != nil {
 		var err error
-		_ = studio != nil
+		_ = studio != nil && studio.data["name"] != nil
 		namedStudio, err = GetStudio(ctx, func(value *Studio) string {
 			if value == nil {
 				return ""
@@ -1267,7 +1267,7 @@ type DeploymentStartOptions struct {
 	Autoscale InputRecord // How to autoscale the replicas. Defaults to between 0 and 1 replicas.
 }
 
-// Start Start a stopped deployment, with one replica that can autoscale between 0 and 1 unless told otherwise. Create a new deployment with Deployment.create.
+// Start Start a stopped deployment, with one replica that can autoscale between 0 and 1 unless told otherwise. To make a new deployment, use create.
 func (c *deploymentMutations) Start(ctx context.Context, options ...DeploymentStartOptions) error {
 	o := DeploymentStartOptions{}
 	if len(options) > 0 {
@@ -1614,7 +1614,7 @@ type DeploymentUpdateOptions struct {
 	Image              *string            // The docker image the replicas run.
 	Entrypoint         *string            // The docker container entrypoint.
 	Command            *string            // The docker container command.
-	Env                *map[string]string // Replaces every environment variable and secret reference, as a map of names to values. The SDKs also take a list of Env and Secret.
+	Env                *map[string]string // Replaces every environment variable and secret reference, as a map of names to values. The SDKs also take a list of Env and Secret, and the CLI takes a JSON object, such as '{"KEY": "value"}'.
 	EnvRecords         []InputRecord      // Env as records, sent after Env's entries.
 	Spot               *bool              // Whether to use spot instances.
 	HealthCheck        InputRecord        // The check that tells whether a replica is ready to receive traffic.
@@ -1625,7 +1625,7 @@ type DeploymentUpdateOptions struct {
 	CustomDomain       *string            // A custom domain to serve the deployment under.
 	Quantity           *uint32            // The number of machines per replica.
 	IncludeCredentials *bool              // Whether to give replicas the environment variables the SDK authenticates with.
-	MaxRuntime         *uint64            // The duration in seconds for which to allocate the machine.
+	MaxRuntime         *uint64            // How long, in seconds, to request each replica's machine for. GCP uses it to get some GPU machines through its Dynamic Workload Scheduler.
 	ReleaseStrategy    InputRecord        // How a new release replaces the running replicas.
 	Auth               InputRecord        // How callers authenticate to reach the deployment.
 }

@@ -68,7 +68,7 @@ pub struct JobCreationRunArgs {
     /// Whether to reuse a Studio snapshot when several jobs for the same Studio are submitted.
     #[arg(long = "reuse-snapshot", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true", default_value = "true")]
     pub reuse_snapshot: bool,
-    /// env: KEY=VALUE, repeatable, or a JSON object
+    /// Environment variables to set in the job: KEY=VALUE, repeatable, or a JSON object
     #[arg(long = "env", short = 'e', value_name = "KEY=VALUE")]
     pub env_entries: Vec<String>,
     #[arg(skip)]
@@ -85,7 +85,7 @@ pub struct JobCreationRunArgs {
     /// Cloud regions the machines may be placed in; none considers all of the cloud account's regions.
     #[arg(long = "region", action = clap::ArgAction::Append)]
     pub regions: Option<Vec<String>>,
-    /// path mappings: KEY:VALUE, repeatable, or a JSON object
+    /// Data connections to mount, from each container path to a connection, or to CONNECTION:PATH for a folder in it: KEY:VALUE, repeatable, or a JSON object
     #[arg(long = "path-mapping", aliases = ["path_mapping", "path-mappings", "path_mappings"], value_name = "KEY:VALUE")]
     pub path_mappings_entries: Vec<String>,
     #[arg(skip)]

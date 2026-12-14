@@ -41,7 +41,7 @@ pub struct StudioCreationCreateArgs {
     /// Cloud provider or cloud account to create the Studio on; when omitted, the configured cloud account or provider, else the current Studio's cloud account, else the teamspace's preferred one.
     #[arg(long = "cloud")]
     pub cloud: Option<String>,
-    /// The base Studio template to create from, by ID or name; when omitted, the current Studio's template, else the default one.
+    /// The Studio type (base environment) to create from, by ID or name; when omitted, the current Studio's type, else the default one.
     #[arg(long = "studio-type")]
     pub studio_type: Option<String>,
 }

@@ -35,7 +35,7 @@ type CommandLogsOptions struct {
 	Severity *string // Only lines at or above this level: error, warning, info or debug.
 }
 
-// Logs Read this command's logs across every page.
+// Logs Read this command's logs.
 func (c *commandLogs) Logs(ctx context.Context, options ...CommandLogsOptions) ([]CommandLog, error) {
 	o := CommandLogsOptions{}
 	if len(options) > 0 {

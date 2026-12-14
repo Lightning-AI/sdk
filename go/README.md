@@ -10,6 +10,70 @@ The Lightning AI SDK, to create and manage Studios, Jobs, Deployments and more o
 go get github.com/lightning-ai/sdk/go
 ```
 
+## Usage
+
+Sign in once with the [`lightning` CLI](https://lightning.ai/docs/platform/developers/reference/cli)'s
+`lightning login`. The SDK uses the same login.
+
+Start a Studio, run a command on it, and stop it:
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+
+	lit "github.com/lightning-ai/sdk/go"
+)
+
+func main() {
+	ctx := context.Background()
+	name, machine := "my-studio", lit.MachineCPU
+	studio, err := lit.CreateStudio(ctx, lit.StudioCreateOptions{
+		Name:      &name,
+		Teamspace: lit.TeamspaceFromName("owner/teamspace"),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := studio.Start(ctx, lit.StudioStartOptions{Machine: &machine}); err != nil {
+		log.Fatal(err)
+	}
+	output, err := studio.Run(ctx, "python --version")
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(output)
+	if err := studio.Stop(ctx); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+Run a Job from a Docker image and wait for it to finish:
+
+```go
+machine, image := lit.MachineCPU, "python:3.11-slim"
+job, err := lit.RunJob(ctx, "hello", "python -c 'print(42)'", lit.JobRunOptions{
+	Machine:   &machine,
+	Image:     &image,
+	Teamspace: lit.TeamspaceFromName("owner/teamspace"),
+})
+if err != nil {
+	log.Fatal(err)
+}
+if err := job.Wait(ctx); err != nil {
+	log.Fatal(err)
+}
+status, err := job.Status(ctx)
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Println(status)
+```
+
 ## Links
 
 - [Documentation](https://lightning.ai/docs/sdk/stable)

@@ -117,7 +117,7 @@ func jobParentID(ctx context.Context, ctxv *runtime.Context, o JobOptions) (stri
 }
 
 // ID returns the id from the local snapshot.
-// Read only
+// The job's ID.
 func (r *Job) ID() string {
 	if r == nil {
 		return ""
@@ -126,7 +126,7 @@ func (r *Job) ID() string {
 }
 
 // CreatedAt returns the created_at from the local snapshot.
-// Read only
+// When the job was created.
 func (r *Job) CreatedAt() time.Time {
 	if r == nil {
 		return (time.Time{})
@@ -135,7 +135,7 @@ func (r *Job) CreatedAt() time.Time {
 }
 
 // UserLogsStartedAt returns the user_logs_started_at from the local snapshot.
-// Read only
+// When the job's command started writing logs.
 func (r *Job) UserLogsStartedAt() time.Time {
 	if r == nil {
 		return (time.Time{})
@@ -144,7 +144,7 @@ func (r *Job) UserLogsStartedAt() time.Time {
 }
 
 // ReadyAt returns the ready_at from the local snapshot.
-// Read only
+// When the job became ready.
 func (r *Job) ReadyAt() time.Time {
 	if r == nil {
 		return (time.Time{})
@@ -153,7 +153,7 @@ func (r *Job) ReadyAt() time.Time {
 }
 
 // UpdatedAt returns the updated_at from the local snapshot.
-// Read only
+// When the job was last updated.
 func (r *Job) UpdatedAt() time.Time {
 	if r == nil {
 		return (time.Time{})
@@ -162,7 +162,7 @@ func (r *Job) UpdatedAt() time.Time {
 }
 
 // DeletedAt returns the deleted_at from the local snapshot.
-// Read only
+// When the job was deleted, if it has been.
 func (r *Job) DeletedAt() time.Time {
 	if r == nil {
 		return (time.Time{})
@@ -171,7 +171,7 @@ func (r *Job) DeletedAt() time.Time {
 }
 
 // Name returns the name from the local snapshot.
-// Required
+// The job's name, unique within its teamspace.
 func (r *Job) Name() string {
 	if r == nil {
 		return ""
@@ -180,7 +180,7 @@ func (r *Job) Name() string {
 }
 
 // ProjectID returns the project_id from the local snapshot.
-// Required
+// The ID of the teamspace the job runs in.
 func (r *Job) ProjectID() string {
 	if r == nil {
 		return ""
@@ -189,7 +189,7 @@ func (r *Job) ProjectID() string {
 }
 
 // UserID returns the user_id from the local snapshot.
-// Read only
+// The ID of the user who started the job.
 func (r *Job) UserID() string {
 	if r == nil {
 		return ""
@@ -198,7 +198,7 @@ func (r *Job) UserID() string {
 }
 
 // DeploymentID returns the deployment_id from the local snapshot.
-// Read only
+// The ID of the Deployment this job runs a replica of, if any.
 func (r *Job) DeploymentID() string {
 	if r == nil {
 		return ""
@@ -207,6 +207,7 @@ func (r *Job) DeploymentID() string {
 }
 
 // Spec returns the spec from the local snapshot.
+// The configuration the job was started with.
 func (r *Job) Spec() *JobSpec {
 	if r == nil {
 		return nil
@@ -215,7 +216,8 @@ func (r *Job) Spec() *JobSpec {
 }
 
 // State returns the state from the local snapshot.
-// Status
+// The job's state as the server reports it. `status` gives the same state in the
+// Status values every resource shares.
 func (r *Job) State() JobState {
 	if r == nil {
 		return ""
@@ -224,6 +226,7 @@ func (r *Job) State() JobState {
 }
 
 // Message returns the message from the local snapshot.
+// The server's latest message about the job, if any.
 func (r *Job) Message() string {
 	if r == nil {
 		return ""
@@ -250,7 +253,7 @@ func (r *Job) StoppedAt() time.Time {
 }
 
 // Endpoint returns the endpoint from the local snapshot.
-// Networking
+// How the job is exposed to the internet, if it is.
 func (r *Job) Endpoint() *Endpoint {
 	if r == nil {
 		return nil
@@ -277,7 +280,7 @@ func (r *Job) IsHealthy() bool {
 }
 
 // ServerError returns the server_error from the local snapshot.
-// Server error
+// The server's error message, if the job failed.
 func (r *Job) ServerError() string {
 	if r == nil {
 		return ""
@@ -304,7 +307,7 @@ func (r *Job) Timings() map[string]*JobTiming {
 }
 
 // MultiMachineJobID returns the multi_machine_job_id from the local snapshot.
-// id to link to mmt_v2 jobs
+// The ID of the multi-machine job this job is one machine of, if any.
 func (r *Job) MultiMachineJobID() string {
 	if r == nil {
 		return ""
@@ -313,7 +316,7 @@ func (r *Job) MultiMachineJobID() string {
 }
 
 // RestartTimings returns the restart_timings from the local snapshot.
-// The timings tracking the the job restarts
+// When each restart of the job happened.
 func (r *Job) RestartTimings() []RestartTiming {
 	if r == nil {
 		return nil
@@ -381,7 +384,7 @@ func (r *Job) StopReason() UserStopWorkloadReason {
 }
 
 // StopPhase returns the stop_phase from the local snapshot.
-// Read only
+// How far the job got before it stopped: still starting, or running.
 func (r *Job) StopPhase() StudioStopPhase {
 	if r == nil {
 		return ""
@@ -537,7 +540,8 @@ func jobStatusFromWire(raw string) Status {
 // CloudAccount returns the CloudAccount from the local snapshot.
 //
 // Lifted from the wire message so callers need not reach through it.
-// Read only (inherits from cloudspace)
+// The ID of the cloud account the job runs on, if one was chosen when it was
+// started.
 func (r *Job) CloudAccount() *CloudAccount {
 	if r == nil {
 		return nil
@@ -557,7 +561,7 @@ func (r *Job) CloudAccount() *CloudAccount {
 // Command returns the Command from the local snapshot.
 //
 // Lifted from the wire message so callers need not reach through it.
-// Run configuration
+// The command the job runs.
 func (r *Job) Command() string {
 	if r == nil {
 		return ""
@@ -598,6 +602,8 @@ func (r *Job) Image() *string {
 // Interruptible returns the Interruptible from the local snapshot.
 //
 // Lifted from the wire message so callers need not reach through it.
+// Whether the job runs on interruptible instances, which are cheaper but can be
+// preempted.
 func (r *Job) Interruptible() bool {
 	if r == nil {
 		return false
@@ -623,7 +629,7 @@ func (r *Job) KeepMinutes() *uint32 {
 // Machine returns the Machine from the local snapshot.
 //
 // Lifted from the wire message so callers need not reach through it.
-// Compute
+// The machine type the job runs on.
 func (r *Job) Machine() Machine {
 	if r == nil {
 		return ""
@@ -666,6 +672,7 @@ func (r *Job) NumMachines() uint32 {
 // PlacementGroupID returns the PlacementGroupID from the local snapshot.
 //
 // Lifted from the wire message so callers need not reach through it.
+// The ID of the placement group the job's machines run in, if any.
 func (r *Job) PlacementGroupID() *string {
 	if r == nil {
 		return nil
@@ -695,7 +702,8 @@ func (r *Job) PublicIP() *string {
 // Rank returns the Rank from the local snapshot.
 //
 // Lifted from the wire message so callers need not reach through it.
-// The rank of the job in the deployment
+// This machine's rank in its multi-machine job. Absent on the multi-machine job
+// itself and on single-machine jobs.
 func (r *Job) Rank() *uint32 {
 	if r == nil {
 		return nil
@@ -710,7 +718,7 @@ func (r *Job) Rank() *uint32 {
 // ResourceID returns the ResourceID from the local snapshot.
 //
 // Lifted from the wire message so callers need not reach through it.
-// Read only
+// The job's ID, the same value as `id`.
 func (r *Job) ResourceID() *string {
 	if r == nil {
 		return nil
@@ -764,6 +772,7 @@ func (r *Job) Studio() *Studio {
 // StudioID returns the StudioID from the local snapshot.
 //
 // Lifted from the wire message so callers need not reach through it.
+// The Studio this job was started from, if any.
 func (r *Job) StudioID() *Studio {
 	if r == nil {
 		return nil
@@ -1284,6 +1293,7 @@ func (r *Job) Machines(ctx context.Context) iter.Seq2[*Job, error] {
 }
 
 // Delete performs the delete operation.
+// Delete this job. You can't undo this.
 //
 // Idempotent: succeeds even when the Job no longer exists.
 func (r *Job) Delete(ctx context.Context) error {
@@ -1586,7 +1596,9 @@ func (r *Job) logsCursor(ctx context.Context, options []JobLogsOptions) (runtime
 }
 
 // Logs returns the stream's history as newline-joined text.
-// Show this Job's logs.
+// Show this Job's logs. Times for since and until are in RFC 3339, such as
+// 2026-12-01T10:00:00Z. Logs aren't available while the Job is pending, starting
+// or changing state, or once it's deleted.
 func (r *Job) Logs(ctx context.Context, options ...JobLogsOptions) (string, error) {
 	contract, cursor, err := r.logsCursor(ctx, options)
 	if err != nil {
@@ -1607,11 +1619,13 @@ func (r *Job) FollowLogs(ctx context.Context, options ...JobLogsOptions) iter.Se
 }
 
 // Stop performs the stop operation.
+// Ask this job to stop. Returns once the request is accepted, usually before the
+// job has stopped; call `wait()` to block until it has.
 //
 // Rejected by the server when the current state is one of: completed, stopped, failed, deleted.
 // Idempotent: requesting the state it is already in succeeds without a write.
 //
-// Note: jobs belonging to a managed deployment cannot be stopped via the API
+// Note: Stopping a job that already completed or failed raises an error, as does stopping a single-machine job that is already stopped or deleted. Stopping a job that is already stopping returns it unchanged. A job that belongs to a managed Deployment can't be stopped through the API.
 //
 // Returns as soon as the request is accepted. Call Wait to block until the
 // Job reaches a terminal state.

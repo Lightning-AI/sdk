@@ -91,7 +91,7 @@ pub struct StudioMutationsSetEnvArgs {
     /// The environment variables to set, as a JSON object of names to values.
     #[arg(value_name = "JSON", value_parser = parse_json)]
     pub new_env: serde_json::Value,
-    /// Keep the variables not in new_env; when false, they are removed.
+    /// Keep the Studio's other variables; when false, only the ones you set remain.
     #[arg(long = "partial", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true", default_value = "true")]
     pub partial: bool,
 }

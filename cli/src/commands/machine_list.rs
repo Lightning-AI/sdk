@@ -32,7 +32,7 @@ pub struct MachineArgs {
 
 #[derive(Subcommand, Debug)]
 enum MachineCommand {
-    /// Display the list of available machines.
+    /// List the machine names --machine takes (such as CPU_X_4 or H100_X_8). A slug such as cpu-4 or lit-h100-8, or an alias such as 'cpu x 4', works too. The list is fixed: it doesn't show prices or what your teamspace has capacity for.
     List,
 }
 

@@ -295,7 +295,7 @@ class Job:
 
     @property
     def id(self) -> str:
-        """Read only
+        """The job's ID.
 
         Reads the local snapshot; never makes a request.
         """
@@ -304,7 +304,7 @@ class Job:
 
     @property
     def created_at(self) -> datetime | None:
-        """Read only
+        """When the job was created.
 
         Reads the local snapshot; never makes a request.
         """
@@ -315,7 +315,7 @@ class Job:
 
     @property
     def user_logs_started_at(self) -> datetime | None:
-        """Read only
+        """When the job's command started writing logs.
 
         Reads the local snapshot; never makes a request.
         """
@@ -326,7 +326,7 @@ class Job:
 
     @property
     def ready_at(self) -> datetime | None:
-        """Read only
+        """When the job became ready.
 
         Reads the local snapshot; never makes a request.
         """
@@ -337,7 +337,7 @@ class Job:
 
     @property
     def updated_at(self) -> datetime | None:
-        """Read only
+        """When the job was last updated.
 
         Reads the local snapshot; never makes a request.
         """
@@ -348,7 +348,7 @@ class Job:
 
     @property
     def deleted_at(self) -> datetime | None:
-        """Read only
+        """When the job was deleted, if it has been.
 
         Reads the local snapshot; never makes a request.
         """
@@ -359,7 +359,7 @@ class Job:
 
     @property
     def name(self) -> str:
-        """Required
+        """The job's name, unique within its teamspace.
 
         Reads the local snapshot; never makes a request.
         """
@@ -368,7 +368,7 @@ class Job:
 
     @property
     def project_id(self) -> str:
-        """Required
+        """The ID of the teamspace the job runs in.
 
         Reads the local snapshot; never makes a request.
         """
@@ -377,7 +377,7 @@ class Job:
 
     @property
     def user_id(self) -> str | None:
-        """Read only
+        """The ID of the user who started the job.
 
         Reads the local snapshot; never makes a request.
         """
@@ -386,7 +386,7 @@ class Job:
 
     @property
     def deployment_id(self) -> str | None:
-        """Read only
+        """The ID of the Deployment this job runs a replica of, if any.
 
         Reads the local snapshot; never makes a request.
         """
@@ -395,7 +395,7 @@ class Job:
 
     @property
     def spec(self) -> JobSpec | None:
-        """The spec.
+        """The configuration the job was started with.
 
         Reads the local snapshot; never makes a request.
         """
@@ -408,7 +408,7 @@ class Job:
 
     @property
     def state(self) -> JobState | None:
-        """Status
+        """The job's state as the server reports it. `status` gives the same state in the Status values every resource shares.
 
         Reads the local snapshot; never makes a request.
         """
@@ -417,7 +417,7 @@ class Job:
 
     @property
     def message(self) -> str | None:
-        """The message.
+        """The server's latest message about the job, if any.
 
         Reads the local snapshot; never makes a request.
         """
@@ -448,7 +448,7 @@ class Job:
 
     @property
     def endpoint(self) -> Endpoint | None:
-        """Networking
+        """How the job is exposed to the internet, if it is.
 
         Reads the local snapshot; never makes a request.
         """
@@ -479,7 +479,7 @@ class Job:
 
     @property
     def server_error(self) -> str | None:
-        """Server error
+        """The server's error message, if the job failed.
 
         Reads the local snapshot; never makes a request.
         """
@@ -514,7 +514,7 @@ class Job:
 
     @property
     def multi_machine_job_id(self) -> str | None:
-        """id to link to mmt_v2 jobs
+        """The ID of the multi-machine job this job is one machine of, if any.
 
         Reads the local snapshot; never makes a request.
         """
@@ -523,7 +523,7 @@ class Job:
 
     @property
     def restart_timings(self) -> list[RestartTiming] | None:
-        """The timings tracking the the job restarts
+        """When each restart of the job happened.
 
         Reads the local snapshot; never makes a request.
         """
@@ -604,7 +604,7 @@ class Job:
 
     @property
     def stop_phase(self) -> StudioStopPhase | None:
-        """Read only
+        """How far the job got before it stopped: still starting, or running.
 
         Reads the local snapshot; never makes a request.
         """
@@ -631,7 +631,7 @@ class Job:
 
     @property
     def cloud_account(self) -> CloudAccount | None:
-        """Read only (inherits from cloudspace)
+        """The ID of the cloud account the job runs on, if one was chosen when it was started.
         Lifted from the wire message so callers need not reach through it. Reads the
         local snapshot; never makes a request.
         """
@@ -648,7 +648,7 @@ class Job:
 
     @property
     def command(self) -> str:
-        """Run configuration
+        """The command the job runs.
         Lifted from the wire message so callers need not reach through it. Reads the
         local snapshot; never makes a request.
         """
@@ -679,7 +679,7 @@ class Job:
 
     @property
     def interruptible(self) -> bool:
-        """The interruptible.
+        """Whether the job runs on interruptible instances, which are cheaper but can be preempted.
         Lifted from the wire message so callers need not reach through it. Reads the
         local snapshot; never makes a request.
         """
@@ -709,7 +709,7 @@ class Job:
 
     @property
     def machine(self) -> Machine:
-        """Compute
+        """The machine type the job runs on.
         Lifted from the wire message so callers need not reach through it. Reads the
         local snapshot; never makes a request.
         """
@@ -746,7 +746,7 @@ class Job:
 
     @property
     def placement_group_id(self) -> str | None:
-        """The placement_group_id.
+        """The ID of the placement group the job's machines run in, if any.
         Lifted from the wire message so callers need not reach through it. Reads the
         local snapshot; never makes a request.
         """
@@ -764,7 +764,7 @@ class Job:
 
     @property
     def rank(self) -> int | None:
-        """The rank of the job in the deployment
+        """This machine's rank in its multi-machine job. Absent on the multi-machine job itself and on single-machine jobs.
         Lifted from the wire message so callers need not reach through it. Reads the
         local snapshot; never makes a request.
         """
@@ -777,7 +777,7 @@ class Job:
 
     @property
     def resource_id(self) -> str | None:
-        """Read only
+        """The job's ID, the same value as `id`.
         Lifted from the wire message so callers need not reach through it. Reads the
         local snapshot; never makes a request.
         """
@@ -816,7 +816,7 @@ class Job:
 
     @property
     def studio_id(self) -> Studio | None:
-        """The studio_id.
+        """The Studio this job was started from, if any.
         Lifted from the wire message so callers need not reach through it. Reads the
         local snapshot; never makes a request.
         """
@@ -1302,7 +1302,7 @@ class Job:
         tags: list[str] | None = None,
         keep_minutes: int | None = None,
     ) -> "Job":
-        """Run a Job or MMT from an image or a Studio.
+        """Run a Job from an image or a Studio on one or more machines.
 
         Args:
             name: The name of the job. Needs to be unique within the teamspace.
@@ -1328,6 +1328,7 @@ class Job:
                 teamspace as owner/name, instead.
             reuse_snapshot: Whether to reuse a Studio snapshot when several jobs for the same Studio
                 are submitted.
+            env: Environment variables to set in the job.
             max_run_attempts: Most attempts to run the job; unset or 0 leaves the backend's default,
                 and 1 means no retries.
             interruptible: Whether the job runs on interruptible instances, which are cheaper but
@@ -1336,6 +1337,8 @@ class Job:
                 default to sh -c; an empty string keeps the image's own entrypoint.
             regions: Cloud regions the machines may be placed in; none considers all of the
                 cloud account's regions.
+            path_mappings: Data connections to mount, from each container path to a connection, or
+                to CONNECTION:PATH for a folder in it.
             tags: Teamspace tag names to apply to the job. Tags that don't exist in the
                 teamspace yet are created.
             keep_minutes: Minutes to keep the machine after the job stops; unset or 0 releases it
@@ -3222,7 +3225,7 @@ class Job:
     def delete(
         self,
     ) -> None:
-        """Job.delete.
+        """Delete this job. You can't undo this.
 
         Idempotent: succeeds even when the Job no longer exists.
         """
@@ -3240,7 +3243,7 @@ class Job:
         return None
 
     def download_logs(self, *, timestamps: bool = False) -> str:
-        """Download this Job's logs to a file and return its path.
+        """Download this Job's logs to job-<name>.log in the working directory.
 
         Reads every page and writes the lines to a file in the current directory.
         Returns the written path.
@@ -3317,7 +3320,7 @@ class Job:
 
     @property
     def logs(self) -> _JobLogs:
-        """Show this Job's logs.
+        """Show this Job's logs. Times for since and until are in RFC 3339, such as 2026-12-01T10:00:00Z. Logs aren't available while the Job is pending, starting or changing state, or once it's deleted.
 
         ``str()`` reads the history once; call the handle to choose options, or
         pass ``follow=True`` for an iterator that keeps yielding live lines until the
@@ -3519,13 +3522,13 @@ class Job:
     def stop(
         self,
     ) -> "Job":
-        """Job.stop.
+        """Ask this job to stop. Returns once the request is accepted, usually before the job has stopped; call `wait()` to block until it has.
 
         Rejected by the server when the current state is one of:
         completed, stopped, failed, deleted.
         Idempotent: requesting the state it is already in succeeds without a write.
 
-        Note: jobs belonging to a managed deployment cannot be stopped via the API
+        Note: Stopping a job that already completed or failed raises an error, as does stopping a single-machine job that is already stopped or deleted. Stopping a job that is already stopping returns it unchanged. A job that belongs to a managed Deployment can't be stopped through the API.
         """
         query: builtins.dict[str, Any] = {}
         body: builtins.dict[str, Any] = {}

@@ -506,7 +506,7 @@ class SandboxesServiceClient(Generic[_ResponseT]):
         query: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """POST /v1/core/sandboxes/{id}/directories"""
+        """Create a directory in the sandbox."""
         path = f"/v1/core/sandboxes/{urllib.parse.quote(str(id), safe='')}/directories"
         data: _ResponseT = self._transport.request(
             "POST",
@@ -528,7 +528,7 @@ class SandboxesServiceClient(Generic[_ResponseT]):
         query: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """POST /v1/core/sandboxes/{id}/snapshot"""
+        """Snapshot the sandbox's filesystem and wait until the snapshot is ready."""
         path = f"/v1/core/sandboxes/{urllib.parse.quote(str(id), safe='')}/snapshot"
         data: _ResponseT = self._transport.request(
             "POST",
@@ -576,7 +576,7 @@ class SandboxesServiceClient(Generic[_ResponseT]):
         snapshot_id: str,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """DELETE /v1/core/sandboxes/snapshots/{snapshot_id}"""
+        """Delete a sandbox snapshot. Deleting one that's already gone succeeds."""
         path = f"/v1/core/sandboxes/snapshots/{urllib.parse.quote(str(snapshot_id), safe='')}"
         # Not safe to repeat blindly: a retry first checks whether this attempt landed.
         # The send decodes its own response, so a found item and a reply match.
@@ -606,7 +606,7 @@ class SandboxesServiceClient(Generic[_ResponseT]):
         query: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """ExtendSandboxTimeout adds `timeout` more milliseconds to the sandbox's termination deadline. FailedPrecondition when the sandbox was created with an idle_timeout: its deadline belongs to KeepSandboxAlive and `timeout` is the cap that deadline is clamped to, so extending it here would push the sandbox past the cap it was created with. Also FailedPrecondition when a stop is already in progress."""
+        """Add time to the sandbox's maximum lifetime. Fails when the sandbox is already stopping."""
         path = (
             f"/v1/core/sandboxes/{urllib.parse.quote(str(id), safe='')}/extend-timeout"
         )
@@ -646,7 +646,7 @@ class SandboxesServiceClient(Generic[_ResponseT]):
         cmd_id: str,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """GET /v1/core/sandboxes/{id}/commands/{cmd_id}"""
+        """Show one command's status and output."""
         path = f"/v1/core/sandboxes/{urllib.parse.quote(str(id), safe='')}/commands/{urllib.parse.quote(str(cmd_id), safe='')}"
         data: _ResponseT = self._transport.request(
             "GET",
@@ -666,7 +666,7 @@ class SandboxesServiceClient(Generic[_ResponseT]):
         id: str,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """GET /v1/core/sandboxes/{id}/files"""
+        """Read a file in the sandbox and return its contents."""
         path = f"/v1/core/sandboxes/{urllib.parse.quote(str(id), safe='')}/files"
         data: _ResponseT = self._transport.request(
             "GET",
@@ -684,7 +684,7 @@ class SandboxesServiceClient(Generic[_ResponseT]):
         snapshot_id: str,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """GET /v1/core/sandboxes/snapshots/{snapshot_id}"""
+        """Show a sandbox snapshot."""
         path = f"/v1/core/sandboxes/snapshots/{urllib.parse.quote(str(snapshot_id), safe='')}"
         data: _ResponseT = self._transport.request(
             "GET",
@@ -703,7 +703,7 @@ class SandboxesServiceClient(Generic[_ResponseT]):
         cmd_id: str,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """POST /v1/core/sandboxes/{id}/commands/{cmd_id}/kill"""
+        """Stop a running command."""
         path = f"/v1/core/sandboxes/{urllib.parse.quote(str(id), safe='')}/commands/{urllib.parse.quote(str(cmd_id), safe='')}/kill"
         data: _ResponseT = self._transport.request(
             "POST",
@@ -742,7 +742,7 @@ class SandboxesServiceClient(Generic[_ResponseT]):
         *,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """Snapshots"""
+        """List the sandbox snapshots you can see."""
         path = "/v1/core/sandboxes/snapshots"
         data: _ResponseT = self._transport.request(
             "GET",
@@ -761,7 +761,7 @@ class SandboxesServiceClient(Generic[_ResponseT]):
         *,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """Sandboxes"""
+        """List sandboxes, or only one teamspace's."""
         path = "/v1/core/sandboxes"
         data: _ResponseT = self._transport.request(
             "GET",
@@ -802,7 +802,7 @@ class SandboxesServiceClient(Generic[_ResponseT]):
         query: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """StopSandbox stops a running sandbox. For sandboxes created with `persistent = true`, the controlplane first captures an auto-snapshot keyed to the sandbox id (returned in `auto_snapshot_id`) so the sandbox can later be brought back via UpdateSandbox(resume=true) without losing filesystem state. For non-persistent sandboxes the server is simply stopped and no snapshot is taken."""
+        """Stop the sandbox. A persistent sandbox is snapshotted first and the snapshot's ID is returned, so resuming it brings its files back. Any other sandbox is deleted, with its files, and can't be resumed."""
         path = f"/v1/core/sandboxes/{urllib.parse.quote(str(id), safe='')}/stop"
         data: _ResponseT = self._transport.request(
             "POST",
@@ -842,7 +842,7 @@ class SandboxesServiceClient(Generic[_ResponseT]):
         query: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """POST /v1/core/sandboxes/{id}/files"""
+        """Write text to a file in the sandbox, replacing what it holds."""
         path = f"/v1/core/sandboxes/{urllib.parse.quote(str(id), safe='')}/files"
         data: _ResponseT = self._transport.request(
             "POST",

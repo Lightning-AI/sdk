@@ -17,7 +17,7 @@
 
 import type { Teamspace } from "./teamspace.js";
 
-/** A user or organization that owns Teamspaces. */
+/** A user or organization that owns Teamspaces. Organization and User implement it. */
 export interface Owner {
   /** The stable owner identifier. */
   readonly id: string;

@@ -55,9 +55,9 @@ pub struct TeamspaceDataConnectionsNewDataConnectionArgs {
 pub struct TeamspaceDataConnectionsNewFolderArgs {
     /// NAME of the teamspace
     pub teamspace: String,
-    /// The name of the folder; it is reachable at /teamspace/folders/<name>.
+    /// The name of the folder.
     pub name: String,
-    /// Where the folder is stored. A global cloud account defaults to cloud agnostic.
+    /// Where the folder is stored: AWS, GCP, or CLOUD_AGNOSTIC. A global cloud account defaults to CLOUD_AGNOSTIC.
     #[arg(long = "location")]
     pub location: Option<String>,
     /// The cloud account to create the folder in. Defaults to the Teamspace's default cloud account.

@@ -8,7 +8,35 @@ The Lightning AI command line interface.
 
 ```bash
 curl -LsSf https://lightning.ai/cli/install.sh | sh
+# or, with Homebrew
+brew install lightning-ai/tap/lightning
 ```
+
+## Usage
+
+Sign in once. The SDKs use the same login:
+
+```bash
+lightning login
+```
+
+Start a Studio in your teamspace, creating it if needed, run a command on
+it, and stop it:
+
+```bash
+lightning studio start my-studio --create --machine CPU
+lightning studio run my-studio 'python --version'
+lightning studio stop my-studio
+```
+
+Run a Job from a Docker image:
+
+```bash
+lightning job run hello "python -c 'print(42)'" --image python:3.11-slim --machine CPU
+```
+
+`lightning --help` lists every command, and `lightning <command> --help`
+describes one.
 
 ## Links
 

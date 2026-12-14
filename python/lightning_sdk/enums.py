@@ -88,7 +88,7 @@ class BillingActivityGroupBy(_StrEnum):
 
 
 class CloudProvider(_StrEnum):
-    """CloudProvider values.
+    """A cloud provider to create a Studio on.
 
     Shared across resources. Members whose value differs from their name send that
     value; comparing against either the member or the raw string works.
@@ -269,7 +269,7 @@ class DataConnectionTier(_StrEnum):
 
 
 class DataConnectionType(_StrEnum):
-    """DataConnectionType values.
+    """The kind of storage behind a data connection.
 
     Shared across resources. Members whose value differs from their name send that
     value; comparing against either the member or the raw string works.
@@ -342,7 +342,7 @@ class EndpointType(_StrEnum):
 
 
 class FolderLocation(_StrEnum):
-    """FolderLocation values.
+    """Where a teamspace folder is stored.
 
     Shared across resources. Members whose value differs from their name send that
     value; comparing against either the member or the raw string works.
@@ -423,7 +423,7 @@ class K8sIncidentType(_StrEnum):
 
 
 class Machine(_StrEnum):
-    """Machine values.
+    """A machine type to run a Studio, Job, or deployment on.
 
     Shared across resources. Members whose value differs from their name send that
     value; comparing against either the member or the raw string works.
@@ -954,7 +954,7 @@ class SandboxWarmState(_StrEnum):
 
 
 class SecretType(_StrEnum):
-    """SecretType values.
+    """The kind of a teamspace secret.
 
     Shared across resources. Members whose value differs from their name send that
     value; comparing against either the member or the raw string works.
@@ -1060,7 +1060,7 @@ class SnapshotStatus(_StrEnum):
 
 
 class Status(_StrEnum):
-    """Status values.
+    """The status of a Studio or a Job.
 
     Shared across resources. Members whose value differs from their name send that
     value; comparing against either the member or the raw string works.

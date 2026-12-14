@@ -446,7 +446,7 @@ func (c *studioMutations) SetAutoSleepTime(ctx context.Context, seconds int32) e
 
 // StudioSetEnvOptions configures SetEnv.
 type StudioSetEnvOptions struct {
-	Partial *bool // Keep the variables not in new_env; when false, they are removed.
+	Partial *bool // Keep the Studio's other variables; when false, only the ones you set remain.
 }
 
 // SetEnv Set Studio environment variables, merging with existing values by default.

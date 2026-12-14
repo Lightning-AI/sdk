@@ -149,6 +149,7 @@ export interface StudioStartOptions {
   machine?: Machine | string;
   interruptible?: boolean;
   maxRuntime?: number;
+  noMaxRuntime?: boolean;
 }
 export interface StudioSwitchMachineOptions {
   interruptible?: boolean;
@@ -775,7 +776,7 @@ export class Studio {
   }
 
   /**
-   * Create a Studio and initialize its local-source run.
+   * Create a Studio.
    */
   static async create(
     options: StudioCreateOptions = {},
@@ -2845,6 +2846,11 @@ export class Studio {
       ["studios"],
       ["basic-site"],
     ]);
+    if (options.noMaxRuntime === true && options.maxRuntime !== undefined) {
+      throw new InvalidArgumentError(
+        "Pass either max_runtime or no_max_runtime, not both.",
+      );
+    }
     const currentRecipeTransport = (
       this as unknown as { svc: { transport: Transport } }
     ).svc.transport;
@@ -3614,6 +3620,13 @@ export class Studio {
           options.maxRuntime,
         );
       }
+      if (options.noMaxRuntime !== undefined) {
+        setPath(
+          startedRecipeBody,
+          ["compute_config", "no_run_duration"],
+          options.noMaxRuntime,
+        );
+      }
       const startedRecipeData =
         await startedRecipeClient.startCloudSpaceInstance(
           String(
@@ -3815,7 +3828,7 @@ export class Studio {
   }
 
   /**
-   * Provision, confirm, and wait for a replacement Studio machine.
+   * Move a running Studio to another machine and wait until it runs there.
    * @param machine The new machine type to switch to.
    */
   async switchMachine(
@@ -5427,7 +5440,7 @@ export class Studio {
     return id;
   }
 
-  /** The id. Reads the local snapshot. */
+  /** The Studio ID. Reads the local snapshot. */
   get id(): string {
     return readString(this.data, "id");
   }
@@ -5437,7 +5450,7 @@ export class Studio {
     return readDate(this.data, "created_at");
   }
 
-  /** The name. Reads the local snapshot. */
+  /** The Studio's name, unique within its teamspace. Reads the local snapshot. */
   get name(): string {
     return readString(this.data, "name");
   }
@@ -5447,7 +5460,7 @@ export class Studio {
     return this.data["stop_reason"] as UserStopWorkloadReason;
   }
 
-  /** The stopPhase. Reads the local snapshot. */
+  /** How far the Studio got before it last stopped: still starting, or running. Reads the local snapshot. */
   get stopPhase(): StudioStopPhase {
     return this.data["stop_phase"] as StudioStopPhase;
   }

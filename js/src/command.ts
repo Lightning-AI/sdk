@@ -98,7 +98,7 @@ export class Command {
   }
 
   /**
-   * Read this command's logs across every page.
+   * Read this command's logs.
    */
   async logs(
     options: CommandLogsOptions = {},
@@ -212,17 +212,17 @@ export class Command {
     return readString(this.data, "sandbox_id");
   }
 
-  /** The id. Reads the local snapshot. */
+  /** The command ID. Reads the local snapshot. */
   get id(): string {
     return readString(this.data, "id");
   }
 
-  /** The command. Reads the local snapshot. */
+  /** The command that was run. Reads the local snapshot. */
   get command(): string {
     return readString(this.data, "command");
   }
 
-  /** The updatedAt. Reads the local snapshot. */
+  /** When the command's state last changed. Reads the local snapshot. */
   get updatedAt(): Date | undefined {
     return readDate(this.data, "updated_at");
   }
@@ -284,7 +284,7 @@ export class Command {
   }
 
   /**
-   * Alias of stdout because the API exposes one combined stream.
+   * The same combined stdout and stderr as `output`: the API doesn't separate them.
    *
    * Lifted from the wire message so callers need not reach through it. Reads the local
    * snapshot.
@@ -295,7 +295,7 @@ export class Command {
   }
 
   /**
-   * Captured combined stdout and stderr.
+   * The same combined stdout and stderr as `output`: the API doesn't separate them.
    *
    * Lifted from the wire message so callers need not reach through it. Reads the local
    * snapshot.
@@ -375,7 +375,7 @@ export class Command {
   }
 
   /**
-   * Perform the get_status operation.
+   * Read whether the command is still running, and its exit code once it has exited.
    *
    * Resolves as soon as the request is accepted. Call `wait()` to block until the
    * Command reaches a terminal state.
@@ -400,7 +400,7 @@ export class Command {
   }
 
   /**
-   * Perform the kill operation.
+   * Stop the command's process in the sandbox.
    */
   async kill(): Promise<void> {
     const svc = new SandboxesServiceClient(this.svc.transport);

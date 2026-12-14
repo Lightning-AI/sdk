@@ -46,10 +46,10 @@ fn mapped_to_wire(value: &str, mapping: &[(&str, &str)]) -> String {
 pub struct DeploymentMutationsCreateArgs {
     /// The name of the deployment.
     pub name: String,
-    /// The ports to reach your replica services.
+    /// The ports to reach your replica services. At least one is required.
     #[arg(long = "ports", num_args = 0..)]
     pub ports: Option<Vec<String>>,
-    /// The machine used by the deployment replicas. Defaults to CPU.
+    /// The machine used by the deployment replicas. Defaults to cpu-4.
     #[arg(long = "machine")]
     pub machine: Option<String>,
     /// The docker image the replicas run.
@@ -67,7 +67,7 @@ pub struct DeploymentMutationsCreateArgs {
     /// The docker container command.
     #[arg(long = "command")]
     pub command: Option<String>,
-    /// The environment variables and secrets the replicas get, as a map of names to values. The SDKs also take a list of Env and Secret.
+    /// The environment variables and secrets the replicas get, as a map of names to values. The SDKs also take a list of Env and Secret, and the CLI takes a JSON object, such as '{"KEY": "value"}'.
     #[arg(long = "env", value_name = "JSON", value_parser = parse_json)]
     pub env: Option<serde_json::Value>,
     /// Whether to use spot instances for the replicas.
@@ -103,13 +103,13 @@ pub struct DeploymentMutationsCreateArgs {
     /// The port the HTTP health check calls.
     #[arg(long = "health-check-port")]
     pub health_check_port: Option<i64>,
-    /// A token callers must send to reach the deployment.
+    /// A token callers must send to reach the deployment. Can't be combined with --auth-username.
     #[arg(long = "auth-token")]
     pub auth_token: Option<String>,
-    /// The basic-auth username callers must send.
+    /// The basic-auth username callers must send. Needs --auth-password, and can't be combined with --auth-token.
     #[arg(long = "auth-username")]
     pub auth_username: Option<String>,
-    /// The basic-auth password callers must send.
+    /// The basic-auth password callers must send. Needs --auth-username.
     #[arg(long = "auth-password")]
     pub auth_password: Option<String>,
     /// A custom domain to serve the deployment under.
@@ -121,7 +121,7 @@ pub struct DeploymentMutationsCreateArgs {
     /// Whether to give replicas the environment variables the SDK authenticates with.
     #[arg(long = "include-credentials", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true", default_value = "true")]
     pub include_credentials: bool,
-    /// The duration in seconds for which to allocate the machine.
+    /// How long, in seconds, to request each replica's machine for. GCP uses it to get some GPU machines through its Dynamic Workload Scheduler.
     #[arg(long = "max-runtime")]
     pub max_runtime: Option<u64>,
     /// The teamspace to create the deployment in, by name or as owner/name; the current teamspace when omitted.
@@ -211,7 +211,7 @@ pub struct DeploymentMutationsUpdateArgs {
     /// The docker container command.
     #[arg(long = "command")]
     pub command: Option<String>,
-    /// Replaces every environment variable and secret reference, as a map of names to values. The SDKs also take a list of Env and Secret.
+    /// Replaces every environment variable and secret reference, as a map of names to values. The SDKs also take a list of Env and Secret, and the CLI takes a JSON object, such as '{"KEY": "value"}'.
     #[arg(long = "env", value_name = "JSON", value_parser = parse_json)]
     pub env: Option<serde_json::Value>,
     /// Whether to use spot instances.
@@ -247,7 +247,7 @@ pub struct DeploymentMutationsUpdateArgs {
     /// Whether to give replicas the environment variables the SDK authenticates with.
     #[arg(long = "include-credentials", action = clap::ArgAction::Set, num_args = 0..=1, default_missing_value = "true")]
     pub include_credentials: Option<bool>,
-    /// The duration in seconds for which to allocate the machine.
+    /// How long, in seconds, to request each replica's machine for. GCP uses it to get some GPU machines through its Dynamic Workload Scheduler.
     #[arg(long = "max-runtime")]
     pub max_runtime: Option<u64>,
     /// How a new release replaces the running replicas.; JSON of the mapped request

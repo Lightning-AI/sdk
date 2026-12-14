@@ -103,6 +103,7 @@ func studioParentID(ctx context.Context, ctxv *runtime.Context, o StudioOptions)
 }
 
 // ID returns the id from the local snapshot.
+// The Studio ID.
 func (r *Studio) ID() string {
 	if r == nil {
 		return ""
@@ -120,6 +121,7 @@ func (r *Studio) CreatedAt() time.Time {
 }
 
 // Name returns the name from the local snapshot.
+// The Studio's name, unique within its teamspace.
 func (r *Studio) Name() string {
 	if r == nil {
 		return ""
@@ -137,6 +139,7 @@ func (r *Studio) StopReason() UserStopWorkloadReason {
 }
 
 // StopPhase returns the stop_phase from the local snapshot.
+// How far the Studio got before it last stopped: still starting, or running.
 func (r *Studio) StopPhase() StudioStopPhase {
 	if r == nil {
 		return ""
@@ -546,7 +549,7 @@ func (r *Studio) Stop(ctx context.Context) error {
 	return (&studioLifecycle{resource: r}).Stop(ctx)
 }
 
-// SwitchMachine Provision, confirm, and wait for a replacement Studio machine.
+// SwitchMachine Move a running Studio to another machine and wait until it runs there.
 //
 // Parameters:
 //

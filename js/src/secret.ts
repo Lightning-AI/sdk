@@ -124,9 +124,9 @@ function typeFromWire(raw: string): SecretType {
 export interface CreateSecretParams {
   /** Secret name. Must start with a letter or underscore and contain only alphanumeric characters and underscores. */
   name: string;
-  /** Sets value. */
+  /** The secret's value. It's never returned once it's set. */
   value: string;
-  /** The type of secret, such as GENERIC or HF_TOKEN. Defaults to SecretType.GENERIC. */
+  /** The type of secret, such as generic, docker_registry, or hf_token. Defaults to SecretType.GENERIC. */
   type?: SecretType | string;
   /** Scopes creation to a specific teamspace. */
   teamspace?: Teamspace | string;
@@ -134,9 +134,9 @@ export interface CreateSecretParams {
 
 /** Inputs to Secret.createUser. */
 export interface CreateUserSecretParams {
-  /** Secret name. Must contain only alphanumeric characters and underscores, and must not start with a digit. */
+  /** Secret name. Must start with a letter or underscore and contain only alphanumeric characters and underscores. */
   name: string;
-  /** Sets value. */
+  /** The secret's value. It's never returned once it's set. */
   value: string;
 }
 
@@ -214,53 +214,53 @@ export class Secret {
     return id;
   }
 
-  /** The id. Reads the local snapshot. */
+  /** The secret ID. Reads the local snapshot. */
   get id(): string {
     return readString(this.data, "id");
   }
 
-  /** The projectId. Reads the local snapshot. */
+  /** The ID of the teamspace the secret belongs to, for a teamspace secret. Reads the local snapshot. */
   get projectId(): string {
     return readString(this.data, "project_id");
   }
 
-  /** The orgId. Reads the local snapshot. */
+  /** Always empty: a secret can't belong to an organization yet. Reads the local snapshot. */
   get orgId(): string {
     return readString(this.data, "org_id");
   }
 
-  /** The userId. Reads the local snapshot. */
+  /** The ID of the user the secret belongs to, for a personal secret. Reads the local snapshot. */
   get userId(): string {
     return readString(this.data, "user_id");
   }
 
-  /** The clusterId. Reads the local snapshot. */
+  /** The ID of the cloud account the secret belongs to, for a cloud account's own secret. Reads the local snapshot. */
   get clusterId(): string {
     return readString(this.data, "cluster_id");
   }
 
-  /** The name. Reads the local snapshot. */
+  /** The secret's name. Reads the local snapshot. */
   get name(): string {
     return readString(this.data, "name");
   }
 
-  /** The createdAt. Reads the local snapshot. */
+  /** When the secret was created. Reads the local snapshot. */
   get createdAt(): Date | undefined {
     return readDate(this.data, "created_at");
   }
 
-  /** The updatedAt. Reads the local snapshot. */
+  /** When the secret's value last changed. Reads the local snapshot. */
   get updatedAt(): Date | undefined {
     return readDate(this.data, "updated_at");
   }
 
-  /** NOTE: We do not return the `value` field to any external clients. Reads the local snapshot. */
+  /** Whether Lightning created the secret and manages it, in which case you can't change it. Reads the local snapshot. */
   get platformManaged(): boolean {
     return readBoolean(this.data, "platform_managed");
   }
 
   /**
-   * The type.
+   * The secret's type (such as generic or docker_registry).
    *
    * Lifted from the wire message so callers need not reach through it. Reads the local
    * snapshot.
@@ -327,7 +327,7 @@ export class Secret {
     return JSON.stringify(this.toJSON(), null, indent);
   }
   /**
-   * Create a new Secret.
+   * Create a secret in a teamspace.
    */
   static async create(params: CreateSecretParams): Promise<Secret> {
     const svc = Secret.client();
@@ -349,7 +349,7 @@ export class Secret {
   }
 
   /**
-   * Create a new Secret.
+   * Create a personal secret, which belongs to you rather than a teamspace.
    */
   static async createUser(params: CreateUserSecretParams): Promise<Secret> {
     const svc = Secret.client();
@@ -436,7 +436,7 @@ export class Secret {
   }
 
   /**
-   * Perform the delete operation.
+   * Delete one of a teamspace's secrets.
    */
   async delete(): Promise<void> {
     const parent = projectId(readString(this.data, "project_id"));
@@ -446,7 +446,7 @@ export class Secret {
   }
 
   /**
-   * Perform the delete_user operation.
+   * Delete one of your personal secrets.
    */
   async deleteUser(): Promise<void> {
     const svc = new SecretServiceClient(this.svc.transport);
@@ -455,7 +455,7 @@ export class Secret {
   }
 
   /**
-   * Perform the update operation.
+   * Replace the value of one of a teamspace's secrets.
    */
   async update(value: string): Promise<void> {
     const parent = projectId(readString(this.data, "project_id"));
@@ -471,7 +471,7 @@ export class Secret {
   }
 
   /**
-   * Perform the update_user operation.
+   * Replace the value of one of your personal secrets.
    */
   async updateUser(value: string): Promise<void> {
     const svc = new SecretServiceClient(this.svc.transport);

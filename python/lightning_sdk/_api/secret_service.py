@@ -158,7 +158,7 @@ class SecretServiceClient(Generic[_ResponseT]):
         query: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """POST /v1/projects/{project_id}/secrets"""
+        """Create a secret in a teamspace."""
         path = f"/v1/projects/{urllib.parse.quote(str(project_id), safe='')}/secrets"
         data: _ResponseT = self._transport.request(
             "POST",
@@ -177,7 +177,7 @@ class SecretServiceClient(Generic[_ResponseT]):
         query: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """POST /v1/secrets"""
+        """Create a personal secret, which belongs to you rather than a teamspace."""
         path = "/v1/secrets"
         data: _ResponseT = self._transport.request(
             "POST",
@@ -197,7 +197,7 @@ class SecretServiceClient(Generic[_ResponseT]):
         id: str,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """DELETE /v1/projects/{project_id}/secrets/{id}"""
+        """Delete one of a teamspace's secrets."""
         path = f"/v1/projects/{urllib.parse.quote(str(project_id), safe='')}/secrets/{urllib.parse.quote(str(id), safe='')}"
         data: _ResponseT = self._transport.request(
             "DELETE",
@@ -215,7 +215,7 @@ class SecretServiceClient(Generic[_ResponseT]):
         id: str,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """DELETE /v1/secrets/{id}"""
+        """Delete one of your personal secrets."""
         path = f"/v1/secrets/{urllib.parse.quote(str(id), safe='')}"
         data: _ResponseT = self._transport.request(
             "DELETE",
@@ -250,7 +250,7 @@ class SecretServiceClient(Generic[_ResponseT]):
         project_id: str,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """GET /v1/projects/{project_id}/secrets"""
+        """List a teamspace's secrets."""
         path = f"/v1/projects/{urllib.parse.quote(str(project_id), safe='')}/secrets"
         data: _ResponseT = self._transport.request(
             "GET",
@@ -267,7 +267,7 @@ class SecretServiceClient(Generic[_ResponseT]):
         *,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """GET /v1/secrets"""
+        """List your personal secrets."""
         path = "/v1/secrets"
         data: _ResponseT = self._transport.request(
             "GET",
@@ -287,7 +287,7 @@ class SecretServiceClient(Generic[_ResponseT]):
         query: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """PUT /v1/projects/{project_id}/secrets/{id}"""
+        """Replace the value of one of a teamspace's secrets."""
         path = f"/v1/projects/{urllib.parse.quote(str(project_id), safe='')}/secrets/{urllib.parse.quote(str(id), safe='')}"
         data: _ResponseT = self._transport.request(
             "PUT",
@@ -307,7 +307,7 @@ class SecretServiceClient(Generic[_ResponseT]):
         query: dict[str, Any] | None = None,
         body: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """PUT /v1/secrets/{id}"""
+        """Replace the value of one of your personal secrets."""
         path = f"/v1/secrets/{urllib.parse.quote(str(id), safe='')}"
         data: _ResponseT = self._transport.request(
             "PUT",

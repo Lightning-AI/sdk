@@ -359,7 +359,7 @@ class ProjectsServiceClient(Generic[_ResponseT]):
         *,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """ListMemberships returns all projects for the current user. Used to discover to what projects the current user has access to."""
+        """List the teamspaces you're a member of."""
         path = "/v1/memberships"
         data: _ResponseT = self._transport.request(
             "GET",
@@ -377,7 +377,7 @@ class ProjectsServiceClient(Generic[_ResponseT]):
         project_id: str,
         query: dict[str, Any] | None = None,
     ) -> _ResponseT:
-        """ListClusters returns the clusters that have been added to the project"""
+        """List each cloud account the teamspace can run on with its region and health."""
         path = f"/v1/projects/{urllib.parse.quote(str(project_id), safe='')}/projectclustersbindings"
         data: _ResponseT = self._transport.request(
             "GET",

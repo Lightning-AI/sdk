@@ -594,7 +594,7 @@ export class Deployment {
   }
 
   /**
-   * Run the composed create operation.
+   * Create a deployment that serves a container image or a Studio on one or more ports.
    * @param name The name of the deployment.
    */
   static async create(
@@ -2334,7 +2334,7 @@ export class Deployment {
   }
 
   /**
-   * Start a stopped deployment, with one replica that can autoscale between 0 and 1 unless told otherwise. Create a new deployment with Deployment.create.
+   * Start a stopped deployment, with one replica that can autoscale between 0 and 1 unless told otherwise. To make a new deployment, use create.
    */
   async start(options: DeploymentStartOptions = {}): globalThis.Promise<void> {
     await (
@@ -3809,32 +3809,32 @@ export class Deployment {
     return id;
   }
 
-  /** Read only Reads the local snapshot. */
+  /** The deployment ID. Reads the local snapshot. */
   get id(): string {
     return readString(this.data, "id");
   }
 
-  /** Read only Reads the local snapshot. */
+  /** When the deployment was created. Reads the local snapshot. */
   get createdAt(): Date | undefined {
     return readDate(this.data, "created_at");
   }
 
-  /** Read only Reads the local snapshot. */
+  /** When the deployment last changed. Reads the local snapshot. */
   get updatedAt(): Date | undefined {
     return readDate(this.data, "updated_at");
   }
 
-  /** Required Reads the local snapshot. */
+  /** The deployment name. Reads the local snapshot. */
   get name(): string {
     return readString(this.data, "name");
   }
 
-  /** Required Reads the local snapshot. */
+  /** The ID of the teamspace the deployment belongs to. Reads the local snapshot. */
   get projectId(): string {
     return readString(this.data, "project_id");
   }
 
-  /** Read only Reads the local snapshot. */
+  /** The ID of the user who created the deployment. Reads the local snapshot. */
   get userId(): string {
     return readString(this.data, "user_id");
   }
@@ -3844,7 +3844,7 @@ export class Deployment {
     return this.data["desired_state"] as DeploymentState;
   }
 
-  /** The currentState. Reads the local snapshot. */
+  /** The state the deployment is in now. Reads the local snapshot. */
   get currentState(): DeploymentState {
     return this.data["current_state"] as DeploymentState;
   }
@@ -3859,7 +3859,7 @@ export class Deployment {
     return readString(this.data, "release_id");
   }
 
-  /** The strategy. Reads the local snapshot. */
+  /** How a new release replaces the running replicas, the same as `release_strategy`. Reads the local snapshot. */
   get strategy(): DeploymentStrategy | undefined {
     return fromDeploymentStrategyWire(this.data["strategy"]);
   }
@@ -3869,7 +3869,7 @@ export class Deployment {
     return fromJobSpecWire(this.data["spec"]);
   }
 
-  /** Autoscaling Reads the local snapshot. */
+  /** The autoscaling configuration, the same as `autoscale`. Reads the local snapshot. */
   get autoscaling(): AutoscalingSpec | undefined {
     return fromAutoscalingSpecWire(this.data["autoscaling"]);
   }
@@ -3879,12 +3879,12 @@ export class Deployment {
     return fromEndpointWire(this.data["endpoint"]);
   }
 
-  /** The status. Reads the local snapshot. */
+  /** The deployment's live status: its replica counts and URLs. Reads the local snapshot. */
   get status(): DeploymentStatus | undefined {
     return fromDeploymentStatusWire(this.data["status"]);
   }
 
-  /** The id of the Studio if the deployment was created from the Studio Plugin Reads the local snapshot. */
+  /** The ID of the Studio the deployment was created from, if any. Reads the local snapshot. */
   get cloudspaceId(): string {
     return readString(this.data, "cloudspace_id");
   }

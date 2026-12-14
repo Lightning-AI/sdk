@@ -752,7 +752,7 @@ pub struct SandboxArgs {
 
 #[derive(Subcommand, Debug)]
 pub enum SandboxCommand {
-    /// Get_command a sandbox
+    /// Show one command's status and output
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "command", "exit_code", "running", "cmd_id", "output", "sandbox_id", "started_at", "stderr", "stdout", "updated_at"], &[], &[], &[]))]
     Command(GetCommandSandboxArgs),
     /// Commands recorded for this Sandbox
@@ -761,39 +761,39 @@ pub enum SandboxCommand {
     /// Delete a sandbox
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &[], &[]))]
     Delete(DeleteSandboxArgs),
-    /// ExtendSandboxTimeout adds `timeout` more milliseconds to the sandbox's...
+    /// Add time to the sandbox's maximum lifetime
     #[command(
-        long_about = "ExtendSandboxTimeout adds `timeout` more milliseconds to the sandbox's termination deadline. FailedPrecondition when the sandbox was created with an idle_timeout: its deadline belongs to KeepSandboxAlive and `timeout` is the cap that deadline is clamped to, so extending it here would push the sandbox past the cap it was created with. Also FailedPrecondition when a stop is already in progress."
+        long_about = "Add time to the sandbox's maximum lifetime. Fails when the sandbox is already stopping."
     )]
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &[], &[]))]
     ExtendTimeout(ExtendTimeoutSandboxArgs),
     /// Show a sandbox
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &[], &[]))]
     Get(GetSandboxArgs),
-    /// Kill_command a sandbox
+    /// Stop a running command
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &[], &[]))]
     KillCommand(KillCommandSandboxArgs),
-    /// Sandboxes
+    /// List sandboxes, or only one teamspace's
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &["id", "name", "status", "instance-type", "persistent", "created-at"], &["id", "name", "status", "instance-type", "persistent", "created-at"]))]
     List(ListSandboxArgs),
-    /// Mkdir a sandbox
+    /// Create a directory in the sandbox
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &[], &[]))]
     Mkdir(MkdirSandboxArgs),
-    /// Read_file a sandbox
+    /// Read a file in the sandbox and return its contents
     ReadFile(ReadFileSandboxArgs),
     /// Resume a sandbox
     #[command(alias = "update")]
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &[], &[]))]
     Start(ResumeSandboxArgs),
-    /// StopSandbox stops a running sandbox
+    /// Stop the sandbox
     #[command(
-        long_about = "StopSandbox stops a running sandbox. For sandboxes created with `persistent = true`, the controlplane first captures an auto-snapshot keyed to the sandbox id (returned in `auto_snapshot_id`) so the sandbox can later be brought back via UpdateSandbox(resume=true) without losing filesystem state. For non-persistent sandboxes the server is simply stopped and no snapshot is taken."
+        long_about = "Stop the sandbox. A persistent sandbox is snapshotted first and the snapshot's ID is returned, so resuming it brings its files back. Any other sandbox is deleted, with its files, and can't be resumed."
     )]
     Stop(StopSandboxArgs),
-    /// Wait_for_command a sandbox
+    /// Wait until a command finishes, then return its status and output
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "command", "exit_code", "running", "cmd_id", "output", "sandbox_id", "started_at", "stderr", "stdout", "updated_at"], &[], &[], &[]))]
     WaitForCommand(WaitForCommandSandboxArgs),
-    /// Write_file a sandbox
+    /// Write text to a file in the sandbox, replacing what it holds
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "instance_type", "status", "created_at", "persistent", "cloudspace_id", "cluster_id", "image", "image_secret_ref", "machine_id", "network_policy", "organization_id", "phase_durations", "port_urls", "ports", "project_id", "runtime", "sandbox_id", "snapshot_id", "spot", "storage_gb", "timeout", "updated_at", "user_id", "warm"], &[], &[], &[]))]
     WriteFile(WriteFileSandboxArgs),
     /// File operations inside a Sandbox, run as shell commands
@@ -836,7 +836,7 @@ pub enum SnapshotSandboxSubcommand {
     /// List the snapshots the caller can see
     #[command(name = "list")]
     ListSnapshots(crate::commands::sandbox_snapshots::SandboxSnapshotsListSnapshotsArgs),
-    /// Create_snapshot a sandbox
+    /// Snapshot the sandbox's filesystem and wait until the snapshot is ready
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "status", "size_bytes", "created_at", "runtime", "source_sandbox_name", "auto", "excludes", "expires_at", "failure_reason", "filesystem_size_bytes", "includes_memory", "memory_size_bytes", "organization_id", "project_id", "rootfs_digest", "runtime_image", "source_sandbox_id", "source_sandbox_instance_type", "source_sandbox_memory_compatible", "source_sandbox_network_policy", "source_sandbox_purpose", "updated_at"], &[], &[], &[]))]
     #[command(name = "create")]
     Create(CreateSnapshotSandboxArgs),
@@ -907,7 +907,7 @@ pub struct ListSandboxArgs {
     /// The column to sort the sandboxs by: name unless given.
     #[arg(long = "sort-by", alias = "sort_by", value_name = "COLUMN", ignore_case = true, value_parser = ["id", "name", "status", "instance-type", "persistent", "created-at"])]
     pub sort_by: Option<String>,
-    /// Optional teamspace/project scoping. When set, only sandboxes belonging to this project are returned. Mirrors `ListSandboxSnapshotsRequest`. Sandboxes created before this field landed have no `project_id` persisted server-side, so filtering will return an empty set until sandboxes are recreated with a project context.
+    /// Only this teamspace's sandboxes, by teamspace ID.
     #[arg(long = "project-id")]
     pub project_id: Option<String>,
 }

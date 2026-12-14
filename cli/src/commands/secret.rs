@@ -352,31 +352,31 @@ pub struct SecretArgs {
 
 #[derive(Subcommand, Debug)]
 pub enum SecretCommand {
-    /// Create a new secret
+    /// Create a secret in a teamspace
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     Create(CreateSecretArgs),
-    /// Create_user a new secret
+    /// Create a personal secret, which belongs to you rather than a teamspace
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     CreateUser(CreateUserSecretArgs),
-    /// Delete a secret
+    /// Delete one of a teamspace's secrets
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     Delete(DeleteSecretArgs),
-    /// Delete_user a secret
+    /// Delete one of your personal secrets
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     DeleteUser(DeleteUserSecretArgs),
     /// Show a secret
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     Get(GetSecretArgs),
-    /// List secrets
+    /// List a teamspace's secrets
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &["id", "name", "type", "created-at", "updated-at"], &["id", "name", "type", "created-at", "updated-at"]))]
     List(ListSecretArgs),
-    /// List secrets
+    /// List your personal secrets
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &["id", "name", "type", "created-at", "updated-at"], &["id", "name", "type", "created-at", "updated-at"]))]
     ListUser(ListUserSecretArgs),
-    /// Update a secret
+    /// Replace the value of one of a teamspace's secrets
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     Update(UpdateSecretArgs),
-    /// Update_user a secret
+    /// Replace the value of one of your personal secrets
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     UpdateUser(UpdateUserSecretArgs),
 }
@@ -386,12 +386,12 @@ pub struct CreateSecretArgs {
     /// Secret name. Must start with a letter or underscore and contain only alphanumeric characters and underscores.
     #[arg(long = "name")]
     pub name: String,
-    /// Read the value from stdin instead of a hidden prompt
+    /// Read the The secret's value. It's never returned once it's set. from stdin instead of a hidden prompt
     #[arg(long = "value-stdin")]
     pub value_stdin: bool,
     #[arg(skip)]
     pub value: String,
-    /// The type of secret, such as GENERIC or HF_TOKEN.
+    /// The type of secret, such as generic, docker_registry, or hf_token.
     #[arg(long, default_value = "generic")]
     pub type_: String,
     /// Scope the operation to a specific teamspace
@@ -401,10 +401,10 @@ pub struct CreateSecretArgs {
 
 #[derive(Args, Debug)]
 pub struct CreateUserSecretArgs {
-    /// Secret name. Must contain only alphanumeric characters and underscores, and must not start with a digit.
+    /// Secret name. Must start with a letter or underscore and contain only alphanumeric characters and underscores.
     #[arg(long = "name")]
     pub name: String,
-    /// Read the value from stdin instead of a hidden prompt
+    /// Read the The secret's value. It's never returned once it's set. from stdin instead of a hidden prompt
     #[arg(long = "value-stdin")]
     pub value_stdin: bool,
     #[arg(skip)]
@@ -483,7 +483,7 @@ pub struct ListUserSecretArgs {
 pub struct UpdateSecretArgs {
     /// ID of the secret
     pub id: String,
-    /// Read the value from stdin instead of a hidden prompt
+    /// Read the The secret's value. It's never returned once it's set. from stdin instead of a hidden prompt
     #[arg(long = "value-stdin")]
     pub value_stdin: bool,
     #[arg(skip)]
@@ -497,7 +497,7 @@ pub struct UpdateSecretArgs {
 pub struct UpdateUserSecretArgs {
     /// ID of the secret
     pub id: String,
-    /// Read the value from stdin instead of a hidden prompt
+    /// Read the The secret's value. It's never returned once it's set. from stdin instead of a hidden prompt
     #[arg(long = "value-stdin")]
     pub value_stdin: bool,
     #[arg(skip)]

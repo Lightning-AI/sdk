@@ -356,12 +356,6 @@ const getOrganizationJSONFields: Record<string, readonly JSONField[]> = {
       map: false,
     },
     {
-      name: "allow_billing_activity_page_v2",
-      jsonName: "allowBillingActivityPageV2",
-      message: "",
-      map: false,
-    },
-    {
       name: "default_teamspace_ids",
       jsonName: "defaultTeamspaceIds",
       message: "",
@@ -731,12 +725,6 @@ const listOrganizationsJSONFields: Record<string, readonly JSONField[]> = {
     {
       name: "show_max_mmt_capacity",
       jsonName: "showMaxMmtCapacity",
-      message: "",
-      map: false,
-    },
-    {
-      name: "allow_billing_activity_page_v2",
-      jsonName: "allowBillingActivityPageV2",
       message: "",
       map: false,
     },

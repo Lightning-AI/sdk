@@ -39,7 +39,7 @@ pub enum FileSystemCommand {
     Exists(FileSystemExistsArgs),
     /// Create a directory
     Mkdir(FileSystemMkdirArgs),
-    /// List all direct entries, including hidden entries
+    /// List the names of a directory's entries, including hidden ones
     Readdir(FileSystemReaddirArgs),
     /// Rename or move a path
     Rename(FileSystemRenameArgs),

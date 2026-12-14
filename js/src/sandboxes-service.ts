@@ -961,7 +961,7 @@ export class SandboxesServiceClient {
     return data;
   }
 
-  /** POST /v1/core/sandboxes/{id}/directories */
+  /** Create a directory in the sandbox. */
   async createSandboxDirectory(
     id: string,
     query?: Record<string, string | undefined>,
@@ -981,7 +981,7 @@ export class SandboxesServiceClient {
     return data;
   }
 
-  /** POST /v1/core/sandboxes/{id}/snapshot */
+  /** Snapshot the sandbox's filesystem and wait until the snapshot is ready. */
   async createSandboxSnapshot(
     id: string,
     query?: Record<string, string | undefined>,
@@ -1030,7 +1030,7 @@ export class SandboxesServiceClient {
     return data;
   }
 
-  /** DELETE /v1/core/sandboxes/snapshots/{snapshot_id} */
+  /** Delete a sandbox snapshot. Deleting one that's already gone succeeds. */
   async deleteSandboxSnapshot(
     snapshotId: string,
     query?: Record<string, string | undefined>,
@@ -1059,7 +1059,7 @@ export class SandboxesServiceClient {
     return data;
   }
 
-  /** ExtendSandboxTimeout adds `timeout` more milliseconds to the sandbox's termination deadline. FailedPrecondition when the sandbox was created with an idle_timeout: its deadline belongs to KeepSandboxAlive and `timeout` is the cap that deadline is clamped to, so extending it here would push the sandbox past the cap it was created with. Also FailedPrecondition when a stop is already in progress. */
+  /** Add time to the sandbox's maximum lifetime. Fails when the sandbox is already stopping. */
   async extendSandboxTimeout(
     id: string,
     query?: Record<string, string | undefined>,
@@ -1093,7 +1093,7 @@ export class SandboxesServiceClient {
     return data;
   }
 
-  /** GET /v1/core/sandboxes/{id}/commands/{cmd_id} */
+  /** Show one command's status and output. */
   async getSandboxCommand(
     id: string,
     cmdId: string,
@@ -1112,7 +1112,7 @@ export class SandboxesServiceClient {
     return data;
   }
 
-  /** GET /v1/core/sandboxes/{id}/files */
+  /** Read a file in the sandbox and return its contents. */
   async getSandboxFile(
     id: string,
     query?: Record<string, string | undefined>,
@@ -1130,7 +1130,7 @@ export class SandboxesServiceClient {
     return data;
   }
 
-  /** GET /v1/core/sandboxes/snapshots/{snapshot_id} */
+  /** Show a sandbox snapshot. */
   async getSandboxSnapshot(
     snapshotId: string,
     query?: Record<string, string | undefined>,
@@ -1148,7 +1148,7 @@ export class SandboxesServiceClient {
     return data;
   }
 
-  /** POST /v1/core/sandboxes/{id}/commands/{cmd_id}/kill */
+  /** Stop a running command. */
   async killSandboxCommand(
     id: string,
     cmdId: string,
@@ -1185,7 +1185,7 @@ export class SandboxesServiceClient {
     return data;
   }
 
-  /** Snapshots */
+  /** List the sandbox snapshots you can see. */
   async listSandboxSnapshots(
     query?: Record<string, string | undefined>,
   ): Promise<Record<string, unknown>> {
@@ -1202,7 +1202,7 @@ export class SandboxesServiceClient {
     return data;
   }
 
-  /** Sandboxes */
+  /** List sandboxes, or only one teamspace's. */
   async listSandboxes(
     query?: Record<string, string | undefined>,
   ): Promise<Record<string, unknown>> {
@@ -1235,7 +1235,7 @@ export class SandboxesServiceClient {
     return data;
   }
 
-  /** StopSandbox stops a running sandbox. For sandboxes created with `persistent = true`, the controlplane first captures an auto-snapshot keyed to the sandbox id (returned in `auto_snapshot_id`) so the sandbox can later be brought back via UpdateSandbox(resume=true) without losing filesystem state. For non-persistent sandboxes the server is simply stopped and no snapshot is taken. */
+  /** Stop the sandbox. A persistent sandbox is snapshotted first and the snapshot's ID is returned, so resuming it brings its files back. Any other sandbox is deleted, with its files, and can't be resumed. */
   async stopSandbox(
     id: string,
     query?: Record<string, string | undefined>,
@@ -1275,7 +1275,7 @@ export class SandboxesServiceClient {
     return data;
   }
 
-  /** POST /v1/core/sandboxes/{id}/files */
+  /** Write text to a file in the sandbox, replacing what it holds. */
   async writeSandboxFile(
     id: string,
     query?: Record<string, string | undefined>,

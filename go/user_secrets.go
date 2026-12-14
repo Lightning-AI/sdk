@@ -29,11 +29,11 @@ type userSecrets struct {
 	resource *User
 }
 
-// DeleteSecret Delete a generic user secret.
+// DeleteSecret Delete one of your generic personal secrets. Works only for the user you're signed in as.
 //
 // Parameters:
 //
-//   - key: Secret name. Must contain only alphanumeric characters and underscores, and must not start with a digit.
+//   - key: Secret name. Must start with a letter or underscore and contain only alphanumeric characters and underscores.
 func (c *userSecrets) DeleteSecret(ctx context.Context, key string) error {
 	if match := regexp.MustCompile("^[A-Za-z_][A-Za-z0-9_]*$").FindStringIndex(key); match == nil || match[0] != 0 || match[1] != len(key) {
 		return fmt.Errorf("%w: %s", ErrInvalidArgument, "Secret keys must only contain alphanumeric characters and underscores and not begin with a number.")
@@ -77,11 +77,12 @@ func (c *userSecrets) DeleteSecret(ctx context.Context, key string) error {
 	return nil
 }
 
-// SetSecret Create or replace a generic user secret.
+// SetSecret Create or replace one of your generic personal secrets. Works only for the user you're signed in as.
 //
 // Parameters:
 //
-//   - key: Secret name. Must contain only alphanumeric characters and underscores, and must not start with a digit.
+//   - key: Secret name. Must start with a letter or underscore and contain only alphanumeric characters and underscores.
+//   - value: The secret's value. It's stored encrypted and never returned.
 func (c *userSecrets) SetSecret(ctx context.Context, key string, value string) error {
 	if match := regexp.MustCompile("^[A-Za-z_][A-Za-z0-9_]*$").FindStringIndex(key); match == nil || match[0] != 0 || match[1] != len(key) {
 		return fmt.Errorf("%w: %s", ErrInvalidArgument, "Secret keys must only contain alphanumeric characters and underscores and not begin with a number.")

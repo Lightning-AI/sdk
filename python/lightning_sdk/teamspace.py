@@ -66,7 +66,7 @@ if TYPE_CHECKING:
 
 @dataclass
 class BucketCredentials:
-    """Short-lived credentials for the bucket behind a data connection. They expire, usually within the hour, so fetch them when needed rather than holding them. Pass region and endpoint on to the client that uses them: inside a Studio the default AWS profile can point at Lightning Storage, which rejects an AWS key."""
+    """Short-lived credentials for the bucket behind a data connection, from `Teamspace.bucket_credentials`. Get a new set once `expires_at` passes. Pass region and endpoint on to the client that uses them: inside a Studio the default AWS profile can point at Lightning Storage, which rejects an AWS key."""
 
     access_key_id: str
     secret_access_key: str
@@ -208,7 +208,7 @@ class Teamspace:
 
     @property
     def id(self) -> str:
-        """The id.
+        """The teamspace ID.
 
         Reads the local snapshot; never makes a request.
         """
@@ -228,7 +228,7 @@ class Teamspace:
 
     @property
     def name(self) -> str:
-        """The name.
+        """The teamspace's name, unique within its owner.
 
         Reads the local snapshot; never makes a request.
         """
@@ -594,12 +594,12 @@ class Teamspace:
         location: FolderLocation | str | None = None,
         cloud_account: str | None = None,
     ) -> None:
-        """Create a folder in this Teamspace, available under /teamspace/folders/<name>.
+        """Create a folder in this teamspace. In a Studio, a cloud-agnostic folder is at /teamspace/lightning_storage/<name>, an AWS one at /teamspace/s3_folders/<name> and a GCP one at /teamspace/gcs_folders/<name>.
 
         Args:
-            name: The name of the folder; it is reachable at /teamspace/folders/<name>.
-            location: Where the folder is stored. A global cloud account defaults to cloud
-                agnostic.
+            name: The name of the folder.
+            location: Where the folder is stored: AWS, GCP, or CLOUD_AGNOSTIC. A global cloud
+                account defaults to CLOUD_AGNOSTIC.
             cloud_account: The cloud account to create the folder in. Defaults to the Teamspace's
                 default cloud account.
         """
@@ -1512,7 +1512,7 @@ class Teamspace:
         self,
         key: str,
     ) -> None:
-        """Delete a generic Teamspace secret.
+        """Delete a generic teamspace secret by name. Delete a secret of any other type by its ID instead.
 
         Args:
             key: Secret name. Must start with a letter or underscore and contain only
@@ -1551,12 +1551,12 @@ class Teamspace:
         *,
         secret_type: SecretType | str = SecretType.GENERIC,
     ) -> None:
-        """Create or replace a Teamspace secret of the requested type.
+        """Create or replace a teamspace secret of the requested type.
 
         Args:
             key: Secret name. Must start with a letter or underscore and contain only
                 alphanumeric characters and underscores.
-            secret_type: The type of secret, such as GENERIC or HF_TOKEN.
+            secret_type: The type of secret, such as generic, docker_registry, or hf_token.
         """
         if re.fullmatch("^[A-Za-z_][A-Za-z0-9_]*$", key) is None:
             raise InvalidArgumentError(
@@ -1610,7 +1610,7 @@ class Teamspace:
 
     @classmethod
     def list(cls) -> Iterator["Teamspace"]:
-        """ListMemberships returns all projects for the current user. Used to discover to what projects the current user has access to.
+        """List the teamspaces you're a member of.
 
         Yields lazily: callers commonly want only the first few results, so pages
         are fetched on demand rather than drained up front.
@@ -1716,7 +1716,7 @@ class Teamspace:
 
     @property
     def secrets(self) -> builtins.dict[str, str]:
-        """Secret metadata belonging to this Teamspace.
+        """The teamspace's secrets, without their values. Python returns a dict that maps each generic secret's name to `***REDACTED***`, and the other SDKs return Secret objects.
 
         Read in full on each access.
         """
@@ -1727,7 +1727,8 @@ class Teamspace:
         }
 
     def _secrets_items(self) -> Iterator["Secret"]:
-        """Secret metadata belonging to this Teamspace.
+        """The teamspace's secrets, without their values. Python returns a dict that maps each
+        generic secret's name to `***REDACTED***`, and the other SDKs return Secret objects.
 
         The same listing as ``Secret.list()``, filtered to this
         Teamspace. Yields lazily, and unlike a property it makes requests.

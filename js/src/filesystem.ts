@@ -173,7 +173,7 @@ function remoteJoin(left: string, right: string): string {
   return `${prefix}/${suffix}`;
 }
 
-/** Abstraction for interacting with the teamspace drive. */
+/** List, copy and remove files on a teamspace's Drive. A file on the Drive is named by a URL: `lit://<owner>/<teamspace>/<path>`, or `lit:///<path>` for the current teamspace. A path copied into the Drive starts with a top-level folder, such as `uploads/` or `studios/<studio>/`. */
 export class Filesystem {
   private readonly transport: Transport;
   constructor() {

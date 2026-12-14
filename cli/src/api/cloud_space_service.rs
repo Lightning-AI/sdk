@@ -491,6 +491,7 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("cluster_override", "clusterOverride", "", false),
                     ("placement_group_id", "placementGroupId", "", false),
                     ("no_run_duration", "noRunDuration", "", false),
+                    ("regions", "regions", "", false),
                 ],
             ),
         ];
@@ -1049,6 +1050,7 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("cluster_override", "clusterOverride", "", false),
                     ("placement_group_id", "placementGroupId", "", false),
                     ("no_run_duration", "noRunDuration", "", false),
+                    ("regions", "regions", "", false),
                 ],
             ),
             (
@@ -1578,6 +1580,7 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("cluster_override", "clusterOverride", "", false),
                     ("placement_group_id", "placementGroupId", "", false),
                     ("no_run_duration", "noRunDuration", "", false),
+                    ("regions", "regions", "", false),
                 ],
             ),
         ];
@@ -2042,6 +2045,7 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("cluster_override", "clusterOverride", "", false),
                     ("placement_group_id", "placementGroupId", "", false),
                     ("no_run_duration", "noRunDuration", "", false),
+                    ("regions", "regions", "", false),
                 ],
             ),
         ];
@@ -2324,6 +2328,7 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("cluster_override", "clusterOverride", "", false),
                     ("placement_group_id", "placementGroupId", "", false),
                     ("no_run_duration", "noRunDuration", "", false),
+                    ("regions", "regions", "", false),
                 ],
             ),
         ];
@@ -2843,6 +2848,7 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("cluster_override", "clusterOverride", "", false),
                     ("placement_group_id", "placementGroupId", "", false),
                     ("no_run_duration", "noRunDuration", "", false),
+                    ("regions", "regions", "", false),
                 ],
             ),
         ];
@@ -3407,6 +3413,7 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("cluster_override", "clusterOverride", "", false),
                     ("placement_group_id", "placementGroupId", "", false),
                     ("no_run_duration", "noRunDuration", "", false),
+                    ("regions", "regions", "", false),
                 ],
             ),
         ];
@@ -3477,6 +3484,7 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("cluster_override", "clusterOverride", "", false),
                     ("placement_group_id", "placementGroupId", "", false),
                     ("no_run_duration", "noRunDuration", "", false),
+                    ("regions", "regions", "", false),
                 ],
             ),
         ];
@@ -3551,6 +3559,7 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("cluster_override", "clusterOverride", "", false),
                     ("placement_group_id", "placementGroupId", "", false),
                     ("no_run_duration", "noRunDuration", "", false),
+                    ("regions", "regions", "", false),
                 ],
             ),
         ];

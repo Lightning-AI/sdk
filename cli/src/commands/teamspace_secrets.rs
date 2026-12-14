@@ -49,7 +49,7 @@ pub struct TeamspaceSecretsSetSecretArgs {
     pub value_stdin: bool,
     #[arg(skip)]
     pub value: String,
-    /// The type of secret, such as GENERIC or HF_TOKEN.
+    /// The type of secret, such as generic, docker_registry, or hf_token.
     #[arg(long = "secret-type", default_value = "generic")]
     pub secret_type: String,
 }

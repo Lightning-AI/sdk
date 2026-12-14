@@ -164,7 +164,7 @@ enum Command {
         command: AuthCommand,
     },
 
-    /// Sign in
+    /// Sign in, and save the login for the CLI and the SDKs to use
     Login {
         /// Sign in without a browser on this machine: approve on another device, then paste the code it shows
         #[arg(long)]
@@ -285,7 +285,7 @@ enum CodeCommand {
     /// Set up a coding tool to use code.lightning.ai.
     #[command(
         name = "setup",
-        long_about = "Set up a coding tool to use code.lightning.ai.\n\nTOOL is one of opencode, pi, codex, dsh (DeepSeek Harness) or cursor. Lightning is\nadded as a model provider without touching the rest of the tool's config. The API\nkey is read from LIGHTNING_API_KEY and saved in the tool's config; no key is created.\nCursor can't be configured from outside, so for it the key is printed with the steps\nto add it in Cursor Settings.\n\nRun it again to pick up new models.\n\nExamples:\n    LIGHTNING_API_KEY=lit_sa_... lightning code setup opencode\n    LIGHTNING_API_KEY=lit_sa_... lightning code setup codex --model glm-5.3"
+        long_about = "Set up a coding tool to use code.lightning.ai.\n\nTOOL is one of opencode, pi, codex, dsh (DeepSeek Harness) or cursor. Lightning is\nadded as a model provider without touching the rest of the tool's config. The API\nkey is read from LIGHTNING_API_KEY and saved in the tool's config; no key is created.\nUse a service-account key (lit_sa_) from your organization's settings; that\norganization needs a Pro, Teams, or Enterprise plan. Cursor can't be configured from\noutside, so for it the key is printed with the steps to add it in Cursor Settings.\n\nlightning code is in closed beta. To take part, contact support@lightning.ai.\n\nRun it again to pick up new models.\n\nExamples:\n    LIGHTNING_API_KEY=lit_sa_... lightning code setup opencode\n    LIGHTNING_API_KEY=lit_sa_... lightning code setup codex --model glm-5.3"
     )]
     Setup {
         /// The tool to set up: opencode, pi, codex, dsh or cursor.
@@ -322,7 +322,7 @@ enum CodeCommand {
 
 #[derive(Subcommand, Debug)]
 enum AuthCommand {
-    /// Print the credential requests send. A saved login has at least 30 minutes left.
+    /// Print the access token that requests send. A saved login is refreshed first if it has less than 30 minutes left.
     #[command(name = "token")]
     Token,
     /// Show who you are authenticated as.
@@ -335,7 +335,7 @@ enum AuthCommand {
         #[arg(long)]
         json: bool,
     },
-    /// Show the credential requests send, who it acts as, and when it expires.
+    /// Show who you're signed in as, where the credential comes from, and when it expires.
     #[command(name = "status")]
     Status,
     /// List the roles in a teamspace and mark which ones you hold.

@@ -175,7 +175,6 @@ var AuthServiceClientGetUserJSONFields = map[string][]runtime.JSONField{
 		{Name: "disable_coding_agents", JSONName: "disableCodingAgents", Message: "", Map: false},
 		{Name: "timezone", JSONName: "timezone", Message: "", Map: false},
 		{Name: "show_max_mmt_capacity", JSONName: "showMaxMmtCapacity", Message: "", Map: false},
-		{Name: "allow_billing_activity_page_v2", JSONName: "allowBillingActivityPageV2", Message: "", Map: false},
 		{Name: "default_teamspace_ids", JSONName: "defaultTeamspaceIds", Message: "", Map: false},
 		{Name: "nairr", JSONName: "nairr", Message: "", Map: false},
 		{Name: "allow_billing_breakdown_page_v2", JSONName: "allowBillingBreakdownPageV2", Message: "", Map: false},
@@ -275,7 +274,6 @@ var AuthServiceClientGetUserJSONFields = map[string][]runtime.JSONField{
 		{Name: "f_323", JSONName: "f323", Message: "", Map: false},
 		{Name: "f_324", JSONName: "f324", Message: "", Map: false},
 		{Name: "f_328", JSONName: "f328", Message: "", Map: false},
-		{Name: "f_329", JSONName: "f329", Message: "", Map: false},
 		{Name: "f_331", JSONName: "f331", Message: "", Map: false},
 		{Name: "f_332", JSONName: "f332", Message: "", Map: false},
 		{Name: "f_333", JSONName: "f333", Message: "", Map: false},
@@ -302,7 +300,6 @@ var AuthServiceClientGetUserJSONFields = map[string][]runtime.JSONField{
 		{Name: "f_367", JSONName: "f367", Message: "", Map: false},
 		{Name: "f_369", JSONName: "f369", Message: "", Map: false},
 		{Name: "f_372", JSONName: "f372", Message: "", Map: false},
-		{Name: "f_375", JSONName: "f375", Message: "", Map: false},
 		{Name: "f_376", JSONName: "f376", Message: "", Map: false},
 		{Name: "f_378", JSONName: "f378", Message: "", Map: false},
 		{Name: "f_380", JSONName: "f380", Message: "", Map: false},
@@ -318,6 +315,7 @@ var AuthServiceClientGetUserJSONFields = map[string][]runtime.JSONField{
 		{Name: "f_393", JSONName: "f393", Message: "", Map: false},
 		{Name: "f_394", JSONName: "f394", Message: "", Map: false},
 		{Name: "f_395", JSONName: "f395", Message: "", Map: false},
+		{Name: "f_396", JSONName: "f396", Message: "", Map: false},
 	},
 }
 

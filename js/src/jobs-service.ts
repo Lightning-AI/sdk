@@ -5988,7 +5988,7 @@ export class JobsServiceClient {
     return data;
   }
 
-  /** Download this Job's logs to a file and return its path. */
+  /** Download this Job's logs to job-<name>.log in the working directory. */
   async getLogs(
     projectId: string,
     query?: Record<string, string | readonly string[] | undefined>,
@@ -6042,7 +6042,7 @@ export class JobsServiceClient {
     return data;
   }
 
-  /** DELETE /v1/projects/{project_id}/jobs/{id} */
+  /** Delete this job. You can't undo this. */
   async routeLightningAiJobDelete(
     projectId: string,
     id: string,
@@ -6173,7 +6173,7 @@ export class JobsServiceClient {
     return data;
   }
 
-  /** PUT /v1/projects/{project_id}/jobs/{id} */
+  /** Ask this job to stop. Returns once the request is accepted, usually before the job has stopped; call `wait()` to block until it has. */
   async routeLightningAiJobStop(
     projectId: string,
     id: string,

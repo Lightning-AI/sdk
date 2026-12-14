@@ -530,12 +530,6 @@ const getUserJSONFields: Record<string, readonly JSONField[]> = {
       map: false,
     },
     {
-      name: "allow_billing_activity_page_v2",
-      jsonName: "allowBillingActivityPageV2",
-      message: "",
-      map: false,
-    },
-    {
       name: "default_teamspace_ids",
       jsonName: "defaultTeamspaceIds",
       message: "",
@@ -889,7 +883,6 @@ const getUserJSONFields: Record<string, readonly JSONField[]> = {
     { name: "f_323", jsonName: "f323", message: "", map: false },
     { name: "f_324", jsonName: "f324", message: "", map: false },
     { name: "f_328", jsonName: "f328", message: "", map: false },
-    { name: "f_329", jsonName: "f329", message: "", map: false },
     { name: "f_331", jsonName: "f331", message: "", map: false },
     { name: "f_332", jsonName: "f332", message: "", map: false },
     { name: "f_333", jsonName: "f333", message: "", map: false },
@@ -916,7 +909,6 @@ const getUserJSONFields: Record<string, readonly JSONField[]> = {
     { name: "f_367", jsonName: "f367", message: "", map: false },
     { name: "f_369", jsonName: "f369", message: "", map: false },
     { name: "f_372", jsonName: "f372", message: "", map: false },
-    { name: "f_375", jsonName: "f375", message: "", map: false },
     { name: "f_376", jsonName: "f376", message: "", map: false },
     { name: "f_378", jsonName: "f378", message: "", map: false },
     { name: "f_380", jsonName: "f380", message: "", map: false },
@@ -932,6 +924,7 @@ const getUserJSONFields: Record<string, readonly JSONField[]> = {
     { name: "f_393", jsonName: "f393", message: "", map: false },
     { name: "f_394", jsonName: "f394", message: "", map: false },
     { name: "f_395", jsonName: "f395", message: "", map: false },
+    { name: "f_396", jsonName: "f396", message: "", map: false },
   ],
 };
 

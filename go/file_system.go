@@ -188,7 +188,7 @@ func (c *FileSystem) Mkdir(ctx context.Context, path string, options ...FileSyst
 	return nil
 }
 
-// Readdir List all direct entries, including hidden entries.
+// Readdir List the names of a directory's entries, including hidden ones. Raises OperationFailedError when the directory doesn't exist.
 //
 // Parameters:
 //
@@ -254,7 +254,7 @@ type FileSystemRmOptions struct {
 	Recursive *bool // Required to remove a directory and everything under it.
 }
 
-// Rm Remove a file or directory.
+// Rm Remove a file or directory. Without recursive, raises OperationFailedError when the path doesn't exist or is a directory.
 //
 // Parameters:
 //
@@ -296,7 +296,7 @@ func (c *FileSystem) Rm(ctx context.Context, path string, options ...FileSystemR
 	return nil
 }
 
-// Stat Read file metadata.
+// Stat Read file metadata. Raises OperationFailedError when the path doesn't exist.
 //
 // Parameters:
 //

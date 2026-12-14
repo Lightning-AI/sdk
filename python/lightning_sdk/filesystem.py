@@ -105,7 +105,7 @@ class _ProgressBar:
 
 
 class Filesystem:
-    """Abstraction for interacting with the teamspace drive."""
+    """List, copy and remove files on a teamspace's Drive. A file on the Drive is named by a URL: `lit://<owner>/<teamspace>/<path>`, or `lit:///<path>` for the current teamspace. A path copied into the Drive starts with a top-level folder, such as `uploads/` or `studios/<studio>/`."""
 
     def __init__(self) -> None:
         self._transport = Transport()
