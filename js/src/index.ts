@@ -57,6 +57,7 @@ export type {
   Endpoint,
   EndpointAuth,
   EndpointPrewarm,
+  EndpointVisibility,
   EnvVar,
   FloatValue,
   GCSFolderDataConnection,
@@ -140,6 +141,7 @@ export { DeploymentState } from "./enums.js";
 export { DeploymentTemplateParameterPlacement } from "./enums.js";
 export { DeploymentTemplateParameterType } from "./enums.js";
 export { EndpointType } from "./enums.js";
+export { EndpointVisibilityLevel } from "./enums.js";
 export { FolderLocation, parseFolderLocation } from "./enums.js";
 export { ImageState } from "./enums.js";
 export { JobState, JobStateTerminal, isJobStateTerminal } from "./enums.js";
@@ -264,3 +266,8 @@ export type { GetTeamspaceParams, ListTeamspaceParams } from "./teamspace.js";
 export type { BucketCredentials } from "./teamspace.js";
 export { User } from "./user.js";
 export type { GetUserParams } from "./user.js";
+export { WorkloadTag } from "./workload-tag.js";
+export type {
+  GetWorkloadTagParams,
+  ListWorkloadTagParams,
+} from "./workload-tag.js";

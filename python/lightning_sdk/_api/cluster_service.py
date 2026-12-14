@@ -301,6 +301,7 @@ _list_clusters_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("filestore_firewall_mode_enabled", "filestoreFirewallModeEnabled", "", False),
         ("check_reservations", "checkReservations", "", False),
         ("uniform_disk_setup", "uniformDiskSetup", "", False),
+        ("zone_failover_cleanup", "zoneFailoverCleanup", "", False),
     ],
     "grid.v1.GoogleCloudDirectV1Status": [
         ("state", "state", "", False),
@@ -851,6 +852,7 @@ _list_project_clusters_json_fields: dict[str, list[tuple[str, str, str, bool]]] 
         ("filestore_firewall_mode_enabled", "filestoreFirewallModeEnabled", "", False),
         ("check_reservations", "checkReservations", "", False),
         ("uniform_disk_setup", "uniformDiskSetup", "", False),
+        ("zone_failover_cleanup", "zoneFailoverCleanup", "", False),
     ],
     "grid.v1.GoogleCloudDirectV1Status": [
         ("state", "state", "", False),

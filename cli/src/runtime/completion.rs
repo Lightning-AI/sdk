@@ -298,6 +298,11 @@ const VALUES: &[ValueSpec] = &[
     },
     ValueSpec {
         path: &["job", "list"],
+        id: "tag_ids",
+        kind: Kind::Resource("lightning.ai/WorkloadTag"),
+    },
+    ValueSpec {
+        path: &["job", "list"],
         id: "teamspace",
         kind: Kind::Resource("lightning.ai/Project"),
     },
@@ -988,6 +993,11 @@ const VALUES: &[ValueSpec] = &[
         kind: Kind::Resource("lightning.ai/Project"),
     },
     ValueSpec {
+        path: &["teamspace", "tags"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
         path: &["teamspace", "owner"],
         id: "name",
         kind: Kind::Resource("lightning.ai/Project"),
@@ -1095,6 +1105,36 @@ const VALUES: &[ValueSpec] = &[
     ValueSpec {
         path: &["user", "set-secret"],
         id: "user",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["workload-tag", "list"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["workload-tag", "get"],
+        id: "name",
+        kind: Kind::Resource("lightning.ai/WorkloadTag"),
+    },
+    ValueSpec {
+        path: &["workload-tag", "get"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["workload-tag", "get"],
+        id: "parent_owner_param",
+        kind: Kind::Owner("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["workload-tag", "get"],
+        id: "parent_owner_org",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["workload-tag", "get"],
+        id: "parent_owner_user",
         kind: Kind::Resource("lightning.ai/User"),
     },
     ValueSpec {
@@ -2308,6 +2348,14 @@ async fn listing(resource: &str, words: &[String]) -> Option<(Vec<serde_json::Va
                 state: "state",
             },
         )),
+        "lightning.ai/WorkloadTag" => Some((
+            lightning_ai_workload_tag_items(words).await?,
+            Fields {
+                name: "name",
+                id: "id",
+                state: "",
+            },
+        )),
         _ => None,
     }
 }
@@ -2660,6 +2708,40 @@ async fn lightning_ai_studio_items(words: &[String]) -> Option<Vec<serde_json::V
         let response = svc.list_cloud_spaces(&parent, &query).await.ok()?;
         let items = response.get("cloudspaces")?.as_array()?;
         Some(slim(items, &["name", "id", "state"]))
+    })
+    .await?;
+    Some(items)
+}
+
+/// The listed lightning.ai/WorkloadTags. The whole listing is cached, by the parent
+/// it was asked for, and filtered by the caller.
+async fn lightning_ai_workload_tag_items(words: &[String]) -> Option<Vec<serde_json::Value>> {
+    let _ = words;
+    let cfg = crate::runtime::config::Config::load();
+    #[allow(unused_mut)]
+    let mut key: Vec<&str> = vec!["list", "lightning.ai/WorkloadTag"];
+    let parent_name = crate::runtime::context::project_id(&cfg, known_flag(words, "teamspace"))
+        .ok()
+        .or_else(|| {
+            crate::runtime::config::config_value("teamspace.name").filter(|name| !name.is_empty())
+        })?;
+    key.push(&parent_name);
+    let items: Vec<serde_json::Value> = cached(&key, async {
+        let tr = crate::runtime::transport::Transport::new_with_component(
+            cfg.clone(),
+            Some("completion/1"),
+        )
+        .ok()?
+        .without_retries();
+        let parent = crate::commands::teamspace::resolve_name_id(&tr, &cfg, &parent_name)
+            .await
+            .ok()?;
+        let svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
+        #[allow(unused_mut)]
+        let mut query: Vec<(&str, String)> = Vec::new();
+        let response = svc.list_workload_tags(&parent, &query).await.ok()?;
+        let items = response.get("tags")?.as_array()?;
+        Some(slim(items, &["name", "id", ""]))
     })
     .await?;
     Some(items)

@@ -277,6 +277,9 @@ pub enum TeamspaceCommand {
     /// Studios belonging to this Teamspace
     #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &[], &[]))]
     Studios(TeamspaceStudiosArgs),
+    /// Job tags defined in this Teamspace
+    #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "project_id"], &[], &[], &[]))]
+    Tags(TeamspaceTagsArgs),
     /// Connect an existing data source to this Teamspace
     NewDataConnection(
         crate::commands::teamspace_data_connections::TeamspaceDataConnectionsNewDataConnectionArgs,
@@ -357,6 +360,12 @@ pub struct TeamspaceSecretsArgs {
 
 #[derive(Args, Debug)]
 pub struct TeamspaceStudiosArgs {
+    /// Name of the teamspace
+    pub name: String,
+}
+
+#[derive(Args, Debug)]
+pub struct TeamspaceTagsArgs {
     /// Name of the teamspace
     pub name: String,
 }
@@ -728,6 +737,66 @@ pub async fn run(args: TeamspaceArgs, format: OutputFormat) -> Result<()> {
             print_list(
                 format,
                 &crate::commands::studio::SURFACE,
+                &items
+                    .iter()
+                    // Computed members belong to the target's module; not reached across
+                    // modules yet, so the wire columns are what a cross-resource listing shows.
+                    .map(|_| Vec::new())
+                    .collect::<Vec<_>>(),
+                &items,
+            );
+            Ok(())
+        }
+        TeamspaceCommand::Tags(a) => {
+            let _ = &a;
+            let parent = String::new();
+            let _ = &parent;
+            let handle = a.name.as_str();
+            // Names are the handle, so the listing resolves the named resource first and
+            // filters by what it finds. The extra call is deliberate and visible in the
+            // API trace.
+            let current = resolve(&tr, &svc, &parent, handle).await?;
+            let parent = at_path(&current, "id");
+            // The listing yields a different resource, so it uses that resource's client
+            // and prints that resource's columns.
+            let svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
+            let mut items: Vec<serde_json::Value> = Vec::new();
+            let filters: Vec<(&str, String)> = vec![];
+            let item_filters: Vec<(&str, String)> = vec![];
+            paginate(
+                |token: String| {
+                    let svc = &svc;
+                    let parent = parent.clone();
+                    let query = filters.clone();
+                    async move {
+                        let _ = token;
+                        svc.list_workload_tags(&parent, &query).await
+                    }
+                },
+                "tags",
+                "",
+                |item| {
+                    if item_filters
+                        .iter()
+                        .any(|(field, expected)| at_path(item, field) != expected.as_str())
+                    {
+                        return true;
+                    }
+                    let mut item = item.clone();
+                    if let Some(object) = item.as_object_mut() {
+                        object.insert(
+                            "project_id".to_string(),
+                            serde_json::Value::String(parent.clone()),
+                        );
+                    }
+                    items.push(item);
+                    true
+                },
+            )
+            .await?;
+            print_list(
+                format,
+                &crate::commands::workload_tag::SURFACE,
                 &items
                     .iter()
                     // Computed members belong to the target's module; not reached across

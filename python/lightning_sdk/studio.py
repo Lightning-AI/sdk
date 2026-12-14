@@ -3349,7 +3349,7 @@ class Studio:
             "Studio.duplicate",
             (
                 ("teamspace-lookup",),
-                (),
+                ("studio-duplication",),
                 ("studios",),
                 ("studios",),
                 ("studios",),
@@ -5590,56 +5590,51 @@ class Studio:
         updated_body_value_11 = get_path(current._data, "license_url")
         if updated_body_value_11 is not None:
             set_path(updated_body, "license_url", clone_value(updated_body_value_11))
-        updated_body_value_12 = get_path(current._data, "multi_user_edit")
+        updated_body_value_12 = get_path(current._data, "operating_cost")
         if updated_body_value_12 is not None:
-            set_path(
-                updated_body, "multi_user_edit", clone_value(updated_body_value_12)
-            )
-        updated_body_value_13 = get_path(current._data, "operating_cost")
+            set_path(updated_body, "operating_cost", clone_value(updated_body_value_12))
+        updated_body_value_13 = get_path(current._data, "paper_authors")
         if updated_body_value_13 is not None:
-            set_path(updated_body, "operating_cost", clone_value(updated_body_value_13))
-        updated_body_value_14 = get_path(current._data, "paper_authors")
+            set_path(updated_body, "paper_authors", clone_value(updated_body_value_13))
+        updated_body_value_14 = get_path(current._data, "paper_org")
         if updated_body_value_14 is not None:
-            set_path(updated_body, "paper_authors", clone_value(updated_body_value_14))
-        updated_body_value_15 = get_path(current._data, "paper_org")
+            set_path(updated_body, "paper_org", clone_value(updated_body_value_14))
+        updated_body_value_15 = get_path(current._data, "paper_org_avatar_url")
         if updated_body_value_15 is not None:
-            set_path(updated_body, "paper_org", clone_value(updated_body_value_15))
-        updated_body_value_16 = get_path(current._data, "paper_org_avatar_url")
-        if updated_body_value_16 is not None:
             set_path(
-                updated_body, "paper_org_avatar_url", clone_value(updated_body_value_16)
+                updated_body, "paper_org_avatar_url", clone_value(updated_body_value_15)
             )
-        updated_body_value_17 = get_path(current._data, "paper_url")
-        if updated_body_value_17 is not None:
-            set_path(updated_body, "paper_url", clone_value(updated_body_value_17))
-        updated_body_value_18 = get_path(
+        updated_body_value_16 = get_path(current._data, "paper_url")
+        if updated_body_value_16 is not None:
+            set_path(updated_body, "paper_url", clone_value(updated_body_value_16))
+        updated_body_value_17 = get_path(
             current._data, "switch_to_default_machine_on_idle"
         )
-        if updated_body_value_18 is not None:
+        if updated_body_value_17 is not None:
             set_path(
                 updated_body,
                 "switch_to_default_machine_on_idle",
-                clone_value(updated_body_value_18),
+                clone_value(updated_body_value_17),
             )
-        updated_body_value_19 = get_path(current._data, "tags")
+        updated_body_value_18 = get_path(current._data, "tags")
+        if updated_body_value_18 is not None:
+            set_path(updated_body, "tags", clone_value(updated_body_value_18))
+        updated_body_value_19 = get_path(current._data, "thumbnail_file_type")
         if updated_body_value_19 is not None:
-            set_path(updated_body, "tags", clone_value(updated_body_value_19))
-        updated_body_value_20 = get_path(current._data, "thumbnail_file_type")
-        if updated_body_value_20 is not None:
             set_path(
-                updated_body, "thumbnail_file_type", clone_value(updated_body_value_20)
+                updated_body, "thumbnail_file_type", clone_value(updated_body_value_19)
             )
-        updated_body_value_21 = get_path(current._data, "user_metadata")
-        if updated_body_value_21 is not None:
-            set_path(updated_body, "user_metadata", clone_value(updated_body_value_21))
-        updated_body_value_22 = get_path(
+        updated_body_value_20 = get_path(current._data, "user_metadata")
+        if updated_body_value_20 is not None:
+            set_path(updated_body, "user_metadata", clone_value(updated_body_value_20))
+        updated_body_value_21 = get_path(
             current._data, "code_config.publish_with_compute_name"
         )
-        if updated_body_value_22 is not None:
+        if updated_body_value_21 is not None:
             set_path(
                 updated_body,
                 "publish_with_compute_name",
-                clone_value(updated_body_value_22),
+                clone_value(updated_body_value_21),
             )
         set_path(
             updated_body,
@@ -5738,56 +5733,51 @@ class Studio:
         updated_body_value_11 = get_path(current._data, "license_url")
         if updated_body_value_11 is not None:
             set_path(updated_body, "license_url", clone_value(updated_body_value_11))
-        updated_body_value_12 = get_path(current._data, "multi_user_edit")
+        updated_body_value_12 = get_path(current._data, "operating_cost")
         if updated_body_value_12 is not None:
-            set_path(
-                updated_body, "multi_user_edit", clone_value(updated_body_value_12)
-            )
-        updated_body_value_13 = get_path(current._data, "operating_cost")
+            set_path(updated_body, "operating_cost", clone_value(updated_body_value_12))
+        updated_body_value_13 = get_path(current._data, "paper_authors")
         if updated_body_value_13 is not None:
-            set_path(updated_body, "operating_cost", clone_value(updated_body_value_13))
-        updated_body_value_14 = get_path(current._data, "paper_authors")
+            set_path(updated_body, "paper_authors", clone_value(updated_body_value_13))
+        updated_body_value_14 = get_path(current._data, "paper_org")
         if updated_body_value_14 is not None:
-            set_path(updated_body, "paper_authors", clone_value(updated_body_value_14))
-        updated_body_value_15 = get_path(current._data, "paper_org")
+            set_path(updated_body, "paper_org", clone_value(updated_body_value_14))
+        updated_body_value_15 = get_path(current._data, "paper_org_avatar_url")
         if updated_body_value_15 is not None:
-            set_path(updated_body, "paper_org", clone_value(updated_body_value_15))
-        updated_body_value_16 = get_path(current._data, "paper_org_avatar_url")
-        if updated_body_value_16 is not None:
             set_path(
-                updated_body, "paper_org_avatar_url", clone_value(updated_body_value_16)
+                updated_body, "paper_org_avatar_url", clone_value(updated_body_value_15)
             )
-        updated_body_value_17 = get_path(current._data, "paper_url")
-        if updated_body_value_17 is not None:
-            set_path(updated_body, "paper_url", clone_value(updated_body_value_17))
-        updated_body_value_18 = get_path(
+        updated_body_value_16 = get_path(current._data, "paper_url")
+        if updated_body_value_16 is not None:
+            set_path(updated_body, "paper_url", clone_value(updated_body_value_16))
+        updated_body_value_17 = get_path(
             current._data, "switch_to_default_machine_on_idle"
         )
-        if updated_body_value_18 is not None:
+        if updated_body_value_17 is not None:
             set_path(
                 updated_body,
                 "switch_to_default_machine_on_idle",
-                clone_value(updated_body_value_18),
+                clone_value(updated_body_value_17),
             )
-        updated_body_value_19 = get_path(current._data, "tags")
+        updated_body_value_18 = get_path(current._data, "tags")
+        if updated_body_value_18 is not None:
+            set_path(updated_body, "tags", clone_value(updated_body_value_18))
+        updated_body_value_19 = get_path(current._data, "thumbnail_file_type")
         if updated_body_value_19 is not None:
-            set_path(updated_body, "tags", clone_value(updated_body_value_19))
-        updated_body_value_20 = get_path(current._data, "thumbnail_file_type")
-        if updated_body_value_20 is not None:
             set_path(
-                updated_body, "thumbnail_file_type", clone_value(updated_body_value_20)
+                updated_body, "thumbnail_file_type", clone_value(updated_body_value_19)
             )
-        updated_body_value_21 = get_path(current._data, "user_metadata")
-        if updated_body_value_21 is not None:
-            set_path(updated_body, "user_metadata", clone_value(updated_body_value_21))
-        updated_body_value_22 = get_path(
+        updated_body_value_20 = get_path(current._data, "user_metadata")
+        if updated_body_value_20 is not None:
+            set_path(updated_body, "user_metadata", clone_value(updated_body_value_20))
+        updated_body_value_21 = get_path(
             current._data, "code_config.publish_with_compute_name"
         )
-        if updated_body_value_22 is not None:
+        if updated_body_value_21 is not None:
             set_path(
                 updated_body,
                 "publish_with_compute_name",
-                clone_value(updated_body_value_22),
+                clone_value(updated_body_value_21),
             )
         set_path(updated_body, "display_name", _to_wire(new_name))
         updated_data = updated_client.update_cloud_space(
@@ -5872,56 +5862,51 @@ class Studio:
         updated_body_value_11 = get_path(current._data, "license_url")
         if updated_body_value_11 is not None:
             set_path(updated_body, "license_url", clone_value(updated_body_value_11))
-        updated_body_value_12 = get_path(current._data, "multi_user_edit")
+        updated_body_value_12 = get_path(current._data, "operating_cost")
         if updated_body_value_12 is not None:
-            set_path(
-                updated_body, "multi_user_edit", clone_value(updated_body_value_12)
-            )
-        updated_body_value_13 = get_path(current._data, "operating_cost")
+            set_path(updated_body, "operating_cost", clone_value(updated_body_value_12))
+        updated_body_value_13 = get_path(current._data, "paper_authors")
         if updated_body_value_13 is not None:
-            set_path(updated_body, "operating_cost", clone_value(updated_body_value_13))
-        updated_body_value_14 = get_path(current._data, "paper_authors")
+            set_path(updated_body, "paper_authors", clone_value(updated_body_value_13))
+        updated_body_value_14 = get_path(current._data, "paper_org")
         if updated_body_value_14 is not None:
-            set_path(updated_body, "paper_authors", clone_value(updated_body_value_14))
-        updated_body_value_15 = get_path(current._data, "paper_org")
+            set_path(updated_body, "paper_org", clone_value(updated_body_value_14))
+        updated_body_value_15 = get_path(current._data, "paper_org_avatar_url")
         if updated_body_value_15 is not None:
-            set_path(updated_body, "paper_org", clone_value(updated_body_value_15))
-        updated_body_value_16 = get_path(current._data, "paper_org_avatar_url")
-        if updated_body_value_16 is not None:
             set_path(
-                updated_body, "paper_org_avatar_url", clone_value(updated_body_value_16)
+                updated_body, "paper_org_avatar_url", clone_value(updated_body_value_15)
             )
-        updated_body_value_17 = get_path(current._data, "paper_url")
-        if updated_body_value_17 is not None:
-            set_path(updated_body, "paper_url", clone_value(updated_body_value_17))
-        updated_body_value_18 = get_path(
+        updated_body_value_16 = get_path(current._data, "paper_url")
+        if updated_body_value_16 is not None:
+            set_path(updated_body, "paper_url", clone_value(updated_body_value_16))
+        updated_body_value_17 = get_path(
             current._data, "switch_to_default_machine_on_idle"
         )
-        if updated_body_value_18 is not None:
+        if updated_body_value_17 is not None:
             set_path(
                 updated_body,
                 "switch_to_default_machine_on_idle",
-                clone_value(updated_body_value_18),
+                clone_value(updated_body_value_17),
             )
-        updated_body_value_19 = get_path(current._data, "tags")
+        updated_body_value_18 = get_path(current._data, "tags")
+        if updated_body_value_18 is not None:
+            set_path(updated_body, "tags", clone_value(updated_body_value_18))
+        updated_body_value_19 = get_path(current._data, "thumbnail_file_type")
         if updated_body_value_19 is not None:
-            set_path(updated_body, "tags", clone_value(updated_body_value_19))
-        updated_body_value_20 = get_path(current._data, "thumbnail_file_type")
-        if updated_body_value_20 is not None:
             set_path(
-                updated_body, "thumbnail_file_type", clone_value(updated_body_value_20)
+                updated_body, "thumbnail_file_type", clone_value(updated_body_value_19)
             )
-        updated_body_value_21 = get_path(current._data, "user_metadata")
-        if updated_body_value_21 is not None:
-            set_path(updated_body, "user_metadata", clone_value(updated_body_value_21))
-        updated_body_value_22 = get_path(
+        updated_body_value_20 = get_path(current._data, "user_metadata")
+        if updated_body_value_20 is not None:
+            set_path(updated_body, "user_metadata", clone_value(updated_body_value_20))
+        updated_body_value_21 = get_path(
             current._data, "code_config.publish_with_compute_name"
         )
-        if updated_body_value_22 is not None:
+        if updated_body_value_21 is not None:
             set_path(
                 updated_body,
                 "publish_with_compute_name",
-                clone_value(updated_body_value_22),
+                clone_value(updated_body_value_21),
             )
         set_path(
             updated_body,

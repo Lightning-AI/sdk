@@ -71,6 +71,8 @@ type JobOptions struct {
 	Owner string
 	// OwnerRef is the owner of the teamspace when it is resolved by name; it must agree with Owner when both are set.
 	OwnerRef Owner
+	// Only list jobs carrying at least one of these tags. Can be a comma-separated list or passed multiple times.
+	TagIds []string
 }
 
 // JobWaitOptions configures polling while waiting for a terminal state.
@@ -1096,11 +1098,11 @@ func (r *Job) Tag(ctx context.Context, tags []string) error {
 	return (&jobMutations{resource: r}).Tag(ctx, tags)
 }
 
-// Untag Remove tags from this job and keep the others. Removing a tag the job doesn't have changes nothing. The platform stores tag names lowercase with single spaces, so a name written any other way is refused rather than ignored.
+// Untag Remove tags from this job and keep the others. Removing a tag the job doesn't have changes nothing. Names are matched as the platform stores them, lowercase with single spaces.
 //
 // Parameters:
 //
-//   - tags: The tag names to remove, lowercase with single spaces.
+//   - tags: The tag names to remove.
 func (r *Job) Untag(ctx context.Context, tags []string) error {
 	return (&jobMutations{resource: r}).Untag(ctx, tags)
 }
@@ -1243,9 +1245,16 @@ func ListJobs(ctx context.Context, opts ...JobOptions) iter.Seq2[*Job, error] {
 			if token != "" {
 				query["page_token"] = token
 			}
-			return svc.RouteLightningAiJobList(ctx,
+			values := map[string][]string{}
+			for key, value := range query {
+				values[key] = []string{value}
+			}
+			for _, item := range o.TagIds {
+				values["tag_ids"] = append(values["tag_ids"], fmt.Sprint(item))
+			}
+			return svc.RouteLightningAiJobListValues(ctx,
 				parent,
-				query)
+				values)
 		}
 		err = runtime.Paginate(ctx, fetch, "jobs", "next_page_token",
 			func(item map[string]any) bool {

@@ -1740,7 +1740,7 @@ pub enum JobCommand {
     Tag(crate::commands::job_mutations::JobMutationsTagArgs),
     /// Remove tags from this job and keep the others
     #[command(
-        long_about = "Remove tags from this job and keep the others. Removing a tag the job doesn't have changes nothing. The platform stores tag names lowercase with single spaces, so a name written any other way is refused rather than ignored."
+        long_about = "Remove tags from this job and keep the others. Removing a tag the job doesn't have changes nothing. Names are matched as the platform stores them, lowercase with single spaces."
     )]
     Untag(crate::commands::job_mutations::JobMutationsUntagArgs),
     /// SSH into a running Job
@@ -1803,6 +1803,9 @@ pub struct ListJobArgs {
     /// If --teamspace is not given, list jobs in every teamspace you can access.
     #[arg(long = "all", default_value_t = false)]
     pub all: bool,
+    /// Only list jobs carrying at least one of these tags. Can be a comma-separated list or passed multiple times.
+    #[arg(long = "tags", aliases = ["tag"], value_name = "TAGS", allow_hyphen_values = true)]
+    pub tag_ids: Option<Vec<String>>,
     /// Scope the operation to a specific teamspace
     #[arg(long = "teamspace")]
     pub teamspace: Option<String>,
@@ -2005,6 +2008,10 @@ pub async fn run(args: JobArgs, format: OutputFormat) -> Result<()> {
         }
         JobCommand::List(a) => {
             let _ = &a;
+            let mut a = a;
+            if let Some(values) = a.tag_ids.take() {
+                a.tag_ids = Some(crate::runtime::cli_input::split(&values, ","));
+            }
             let parent = if a.all && a.teamspace.is_none() {
                 String::new()
             } else {
@@ -2047,6 +2054,16 @@ pub async fn run(args: JobArgs, format: OutputFormat) -> Result<()> {
             for (parent, parent_label) in parents {
                 let mut items: Vec<serde_json::Value> = Vec::new();
                 let query_filters: Vec<(&str, String)> = vec![("standalone", "true".to_string())];
+                let mut query_filters = query_filters;
+                for value in a.tag_ids.iter().flatten() {
+                    query_filters.push(("tag_ids", {
+                        let name: String = value.to_string();
+                        let found =
+                            crate::commands::workload_tag::resolve_in_parent(&tr, &parent, &name)
+                                .await?;
+                        crate::runtime::output::at_path(&found, "id")
+                    }));
+                }
                 paginate(
                     |token: String| {
                         let svc = &svc;

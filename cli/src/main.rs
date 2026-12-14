@@ -136,6 +136,13 @@ enum Command {
     // existing scripts keep working without cluttering the documented surface.
     #[command(alias = "users")]
     User(commands::user::UserArgs),
+    /// Manage workload-tags
+    //
+    // The plural form is accepted but undocumented, matching the Python CLI: clap's
+    // `alias` (unlike `visible_alias`) keeps it out of help output, so old habits and
+    // existing scripts keep working without cluttering the documented surface.
+    #[command(alias = "workload-tags")]
+    WorkloadTag(commands::workload_tag::WorkloadTagArgs),
     // A lit:// filesystem's commands (ls, rm, cp) sit at the top level.
     #[command(flatten)]
     Filesystem(commands::filesystem::FilesystemCommand),
@@ -432,6 +439,7 @@ async fn main() {
         Command::Studio(args) => commands::studio::run(args, cli.output).await,
         Command::Teamspace(args) => commands::teamspace::run(args, cli.output).await,
         Command::User(args) => commands::user::run(args, cli.output).await,
+        Command::WorkloadTag(args) => commands::workload_tag::run(args, cli.output).await,
         Command::Filesystem(args) => commands::filesystem::run(args, cli.output).await,
         Command::Request(args) => commands::deployment_endpoint::run(args, cli.output).await,
         Command::Machine(args) => commands::machine_list::run(args, cli.output).await,
@@ -708,7 +716,7 @@ const LOCKDOWN_COMMANDS: &[(&str, &[&[&str]])] = &[
         "studio duplicate",
         &[
             &["teamspace-lookup"],
-            &[],
+            &["studio-duplication"],
             &["studios"],
             &["studios"],
             &["studios"],
@@ -784,6 +792,7 @@ const LOCKDOWN_COMMANDS: &[(&str, &[&[&str]])] = &[
     ("teamspace secrets", &[&["teamspace-secrets"]]),
     ("teamspace set-secret", &[&["teamspace-secrets"]]),
     ("teamspace studios", &[&["basic-site"]]),
+    ("teamspace tags", &[&["job-lifecycle"]]),
     (
         "user create-teamspace",
         &[&["teamspace-lookup"], &["teamspace-create"]],
@@ -798,6 +807,8 @@ const LOCKDOWN_COMMANDS: &[(&str, &[&[&str]])] = &[
     ("user secrets", &[&["user-secrets"]]),
     ("user set-secret", &[&["user-secrets"]]),
     ("user teamspaces", &[&["teamspace-lookup"]]),
+    ("workload-tag get", &[&["job-lifecycle"]]),
+    ("workload-tag list", &[&["job-lifecycle"]]),
 ];
 
 fn lockdown_gates(path: &str) -> &'static [&'static [&'static str]] {
@@ -2504,6 +2515,7 @@ fn output_fields(
             &[],
             &[],
         ),
+        "teamspace tags" => (&["id", "name", "created_at", "project_id"], &[], &[], &[]),
         "user from-id" => (&["name", "id"], &[], &[], &[]),
         "user get" => (&["name", "id"], &[], &[], &[]),
         "user organizations" => (
@@ -2549,6 +2561,8 @@ fn output_fields(
             &[],
             &[],
         ),
+        "workload-tag get" => (&["id", "name", "created_at", "project_id"], &[], &[], &[]),
+        "workload-tag list" => (&["id", "name", "created_at", "project_id"], &[], &[], &[]),
         _ => (&[], &[], &[], &[]),
     }
 }

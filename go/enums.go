@@ -331,6 +331,18 @@ const (
 	EndpointTypeENDPOINTPLUGINPORT  EndpointType = "ENDPOINT_PLUGIN_PORT"
 )
 
+// EndpointVisibilityLevel enumerates the accepted values.
+type EndpointVisibilityLevel string
+
+// Accepted EndpointVisibilityLevel values.
+const (
+	EndpointVisibilityLevelENDPOINTVISIBILITYLEVELUNSPECIFIED EndpointVisibilityLevel = "ENDPOINT_VISIBILITY_LEVEL_UNSPECIFIED"
+	EndpointVisibilityLevelENDPOINTVISIBILITYLEVELOWNER       EndpointVisibilityLevel = "ENDPOINT_VISIBILITY_LEVEL_OWNER"
+	EndpointVisibilityLevelENDPOINTVISIBILITYLEVELTEAMSPACE   EndpointVisibilityLevel = "ENDPOINT_VISIBILITY_LEVEL_TEAMSPACE"
+	EndpointVisibilityLevelENDPOINTVISIBILITYLEVELORG         EndpointVisibilityLevel = "ENDPOINT_VISIBILITY_LEVEL_ORG"
+	EndpointVisibilityLevelENDPOINTVISIBILITYLEVELPUBLIC      EndpointVisibilityLevel = "ENDPOINT_VISIBILITY_LEVEL_PUBLIC"
+)
+
 // Where a teamspace folder is stored.
 type FolderLocation string
 

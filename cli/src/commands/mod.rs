@@ -27,6 +27,7 @@ pub mod snapshot;
 pub mod studio;
 pub mod teamspace;
 pub mod user;
+pub mod workload_tag;
 
 pub mod command_logs;
 pub mod deployment_endpoint;

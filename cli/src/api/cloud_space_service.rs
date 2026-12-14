@@ -106,7 +106,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("featured", "featured", "", false),
                     ("is_favorite", "isFavorite", "", false),
                     ("hide_files", "hideFiles", "", false),
-                    ("multi_user_edit", "multiUserEdit", "", false),
                     ("license_url", "licenseUrl", "", false),
                     (
                         "publications",
@@ -142,12 +141,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "",
                         false,
                     ),
-                    (
-                        "visibility",
-                        "visibility",
-                        "external.v1.ResourceVisibility",
-                        false,
-                    ),
                     ("disable_secrets", "disableSecrets", "", false),
                     ("sandbox", "sandbox", "", false),
                     (
@@ -160,6 +153,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("stop_phase", "stopPhase", "", false),
                     ("stop_detail", "stopDetail", "", false),
                     ("stopped_at", "stoppedAt", "", false),
+                    (
+                        "env_snapshots_size_bytes",
+                        "envSnapshotsSizeBytes",
+                        "",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -334,16 +333,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                 ],
             ),
             (
-                "external.v1.CollabSession",
-                &[
-                    ("id", "id", "", false),
-                    ("cloudspace_id", "cloudspaceId", "", false),
-                    ("owner_id", "ownerId", "", false),
-                    ("user_ids", "userIds", "", false),
-                    ("project_id", "projectId", "", false),
-                ],
-            ),
-            (
                 "external.v1.GetCloudSpaceInstanceStatusResponse",
                 &[
                     (
@@ -358,18 +347,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "external.v1.CloudSpaceInstanceStatus",
                         false,
                     ),
-                    (
-                        "collab_status",
-                        "collabStatus",
-                        "grid.v1.CloudSpaceInstanceCollabStatus",
-                        false,
-                    ),
-                    (
-                        "collab_session",
-                        "collabSession",
-                        "external.v1.CollabSession",
-                        false,
-                    ),
                 ],
             ),
             (
@@ -378,15 +355,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("id", "id", "", false),
                     ("name", "name", "", false),
                     ("internal", "internal", "", false),
-                ],
-            ),
-            (
-                "external.v1.ResourceVisibility",
-                &[
-                    ("all_users", "allUsers", "", false),
-                    ("user_ids", "userIds", "", false),
-                    ("all_org_users", "allOrgUsers", "", false),
-                    ("org_ids", "orgIds", "", false),
                 ],
             ),
             (
@@ -402,20 +370,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ),
                     ("ide", "ide", "", false),
                     ("port_plugin_port", "portPluginPort", "", false),
-                ],
-            ),
-            (
-                "grid.v1.CloudSpaceInstanceCollabStatus",
-                &[
-                    ("is_live", "isLive", "", false),
-                    ("editor_user_id", "editorUserId", "", false),
-                    ("viewer_user_ids", "viewerUserIds", "", false),
-                    (
-                        "edit_request_queue_user_ids",
-                        "editRequestQueueUserIds",
-                        "",
-                        false,
-                    ),
                 ],
             ),
             (
@@ -803,15 +757,7 @@ impl<'a> CloudSpaceServiceClient<'a> {
             ),
             (
                 "grid.v1.GcpDataConnection",
-                &[
-                    ("source", "source", "", false),
-                    (
-                        "available_in_non_gcp_providers",
-                        "availableInNonGcpProviders",
-                        "",
-                        false,
-                    ),
-                ],
+                &[("source", "source", "", false)],
             ),
             (
                 "grid.v1.ImageSpec",
@@ -1195,7 +1141,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("featured", "featured", "", false),
                     ("is_favorite", "isFavorite", "", false),
                     ("hide_files", "hideFiles", "", false),
-                    ("multi_user_edit", "multiUserEdit", "", false),
                     ("license_url", "licenseUrl", "", false),
                     (
                         "publications",
@@ -1231,12 +1176,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "",
                         false,
                     ),
-                    (
-                        "visibility",
-                        "visibility",
-                        "external.v1.ResourceVisibility",
-                        false,
-                    ),
                     ("disable_secrets", "disableSecrets", "", false),
                     ("sandbox", "sandbox", "", false),
                     (
@@ -1249,6 +1188,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("stop_phase", "stopPhase", "", false),
                     ("stop_detail", "stopDetail", "", false),
                     ("stopped_at", "stoppedAt", "", false),
+                    (
+                        "env_snapshots_size_bytes",
+                        "envSnapshotsSizeBytes",
+                        "",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -1423,16 +1368,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                 ],
             ),
             (
-                "external.v1.CollabSession",
-                &[
-                    ("id", "id", "", false),
-                    ("cloudspace_id", "cloudspaceId", "", false),
-                    ("owner_id", "ownerId", "", false),
-                    ("user_ids", "userIds", "", false),
-                    ("project_id", "projectId", "", false),
-                ],
-            ),
-            (
                 "external.v1.GetCloudSpaceInstanceStatusResponse",
                 &[
                     (
@@ -1447,18 +1382,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "external.v1.CloudSpaceInstanceStatus",
                         false,
                     ),
-                    (
-                        "collab_status",
-                        "collabStatus",
-                        "grid.v1.CloudSpaceInstanceCollabStatus",
-                        false,
-                    ),
-                    (
-                        "collab_session",
-                        "collabSession",
-                        "external.v1.CollabSession",
-                        false,
-                    ),
                 ],
             ),
             (
@@ -1467,15 +1390,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("id", "id", "", false),
                     ("name", "name", "", false),
                     ("internal", "internal", "", false),
-                ],
-            ),
-            (
-                "external.v1.ResourceVisibility",
-                &[
-                    ("all_users", "allUsers", "", false),
-                    ("user_ids", "userIds", "", false),
-                    ("all_org_users", "allOrgUsers", "", false),
-                    ("org_ids", "orgIds", "", false),
                 ],
             ),
             (
@@ -1491,20 +1405,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ),
                     ("ide", "ide", "", false),
                     ("port_plugin_port", "portPluginPort", "", false),
-                ],
-            ),
-            (
-                "grid.v1.CloudSpaceInstanceCollabStatus",
-                &[
-                    ("is_live", "isLive", "", false),
-                    ("editor_user_id", "editorUserId", "", false),
-                    ("viewer_user_ids", "viewerUserIds", "", false),
-                    (
-                        "edit_request_queue_user_ids",
-                        "editRequestQueueUserIds",
-                        "",
-                        false,
-                    ),
                 ],
             ),
             (
@@ -1660,7 +1560,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("featured", "featured", "", false),
                     ("is_favorite", "isFavorite", "", false),
                     ("hide_files", "hideFiles", "", false),
-                    ("multi_user_edit", "multiUserEdit", "", false),
                     ("license_url", "licenseUrl", "", false),
                     (
                         "publications",
@@ -1696,12 +1595,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "",
                         false,
                     ),
-                    (
-                        "visibility",
-                        "visibility",
-                        "external.v1.ResourceVisibility",
-                        false,
-                    ),
                     ("disable_secrets", "disableSecrets", "", false),
                     ("sandbox", "sandbox", "", false),
                     (
@@ -1714,6 +1607,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("stop_phase", "stopPhase", "", false),
                     ("stop_detail", "stopDetail", "", false),
                     ("stopped_at", "stoppedAt", "", false),
+                    (
+                        "env_snapshots_size_bytes",
+                        "envSnapshotsSizeBytes",
+                        "",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -1888,16 +1787,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                 ],
             ),
             (
-                "external.v1.CollabSession",
-                &[
-                    ("id", "id", "", false),
-                    ("cloudspace_id", "cloudspaceId", "", false),
-                    ("owner_id", "ownerId", "", false),
-                    ("user_ids", "userIds", "", false),
-                    ("project_id", "projectId", "", false),
-                ],
-            ),
-            (
                 "external.v1.GetCloudSpaceInstanceStatusResponse",
                 &[
                     (
@@ -1912,18 +1801,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "external.v1.CloudSpaceInstanceStatus",
                         false,
                     ),
-                    (
-                        "collab_status",
-                        "collabStatus",
-                        "grid.v1.CloudSpaceInstanceCollabStatus",
-                        false,
-                    ),
-                    (
-                        "collab_session",
-                        "collabSession",
-                        "external.v1.CollabSession",
-                        false,
-                    ),
                 ],
             ),
             (
@@ -1932,15 +1809,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("id", "id", "", false),
                     ("name", "name", "", false),
                     ("internal", "internal", "", false),
-                ],
-            ),
-            (
-                "external.v1.ResourceVisibility",
-                &[
-                    ("all_users", "allUsers", "", false),
-                    ("user_ids", "userIds", "", false),
-                    ("all_org_users", "allOrgUsers", "", false),
-                    ("org_ids", "orgIds", "", false),
                 ],
             ),
             (
@@ -1956,20 +1824,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ),
                     ("ide", "ide", "", false),
                     ("port_plugin_port", "portPluginPort", "", false),
-                ],
-            ),
-            (
-                "grid.v1.CloudSpaceInstanceCollabStatus",
-                &[
-                    ("is_live", "isLive", "", false),
-                    ("editor_user_id", "editorUserId", "", false),
-                    ("viewer_user_ids", "viewerUserIds", "", false),
-                    (
-                        "edit_request_queue_user_ids",
-                        "editRequestQueueUserIds",
-                        "",
-                        false,
-                    ),
                 ],
             ),
             (
@@ -2196,16 +2050,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                 ],
             ),
             (
-                "external.v1.CollabSession",
-                &[
-                    ("id", "id", "", false),
-                    ("cloudspace_id", "cloudspaceId", "", false),
-                    ("owner_id", "ownerId", "", false),
-                    ("user_ids", "userIds", "", false),
-                    ("project_id", "projectId", "", false),
-                ],
-            ),
-            (
                 "external.v1.GetCloudSpaceInstanceStatusResponse",
                 &[
                     (
@@ -2218,18 +2062,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "in_use",
                         "inUse",
                         "external.v1.CloudSpaceInstanceStatus",
-                        false,
-                    ),
-                    (
-                        "collab_status",
-                        "collabStatus",
-                        "grid.v1.CloudSpaceInstanceCollabStatus",
-                        false,
-                    ),
-                    (
-                        "collab_session",
-                        "collabSession",
-                        "external.v1.CollabSession",
                         false,
                     ),
                 ],
@@ -2247,20 +2079,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ),
                     ("ide", "ide", "", false),
                     ("port_plugin_port", "portPluginPort", "", false),
-                ],
-            ),
-            (
-                "grid.v1.CloudSpaceInstanceCollabStatus",
-                &[
-                    ("is_live", "isLive", "", false),
-                    ("editor_user_id", "editorUserId", "", false),
-                    ("viewer_user_ids", "viewerUserIds", "", false),
-                    (
-                        "edit_request_queue_user_ids",
-                        "editRequestQueueUserIds",
-                        "",
-                        false,
-                    ),
                 ],
             ),
             (
@@ -2450,7 +2268,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("featured", "featured", "", false),
                     ("is_favorite", "isFavorite", "", false),
                     ("hide_files", "hideFiles", "", false),
-                    ("multi_user_edit", "multiUserEdit", "", false),
                     ("license_url", "licenseUrl", "", false),
                     (
                         "publications",
@@ -2486,12 +2303,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "",
                         false,
                     ),
-                    (
-                        "visibility",
-                        "visibility",
-                        "external.v1.ResourceVisibility",
-                        false,
-                    ),
                     ("disable_secrets", "disableSecrets", "", false),
                     ("sandbox", "sandbox", "", false),
                     (
@@ -2504,6 +2315,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("stop_phase", "stopPhase", "", false),
                     ("stop_detail", "stopDetail", "", false),
                     ("stopped_at", "stoppedAt", "", false),
+                    (
+                        "env_snapshots_size_bytes",
+                        "envSnapshotsSizeBytes",
+                        "",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -2678,16 +2495,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                 ],
             ),
             (
-                "external.v1.CollabSession",
-                &[
-                    ("id", "id", "", false),
-                    ("cloudspace_id", "cloudspaceId", "", false),
-                    ("owner_id", "ownerId", "", false),
-                    ("user_ids", "userIds", "", false),
-                    ("project_id", "projectId", "", false),
-                ],
-            ),
-            (
                 "external.v1.GetCloudSpaceInstanceStatusResponse",
                 &[
                     (
@@ -2700,18 +2507,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "in_use",
                         "inUse",
                         "external.v1.CloudSpaceInstanceStatus",
-                        false,
-                    ),
-                    (
-                        "collab_status",
-                        "collabStatus",
-                        "grid.v1.CloudSpaceInstanceCollabStatus",
-                        false,
-                    ),
-                    (
-                        "collab_session",
-                        "collabSession",
-                        "external.v1.CollabSession",
                         false,
                     ),
                 ],
@@ -2738,15 +2533,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                 ],
             ),
             (
-                "external.v1.ResourceVisibility",
-                &[
-                    ("all_users", "allUsers", "", false),
-                    ("user_ids", "userIds", "", false),
-                    ("all_org_users", "allOrgUsers", "", false),
-                    ("org_ids", "orgIds", "", false),
-                ],
-            ),
-            (
                 "external.v1.UpdateCloudSpaceInstanceConfigRequest",
                 &[
                     ("project_id", "projectId", "", false),
@@ -2759,20 +2545,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ),
                     ("ide", "ide", "", false),
                     ("port_plugin_port", "portPluginPort", "", false),
-                ],
-            ),
-            (
-                "grid.v1.CloudSpaceInstanceCollabStatus",
-                &[
-                    ("is_live", "isLive", "", false),
-                    ("editor_user_id", "editorUserId", "", false),
-                    ("viewer_user_ids", "viewerUserIds", "", false),
-                    (
-                        "edit_request_queue_user_ids",
-                        "editRequestQueueUserIds",
-                        "",
-                        false,
-                    ),
                 ],
             ),
             (
@@ -3028,7 +2800,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("featured", "featured", "", false),
                     ("is_favorite", "isFavorite", "", false),
                     ("hide_files", "hideFiles", "", false),
-                    ("multi_user_edit", "multiUserEdit", "", false),
                     ("license_url", "licenseUrl", "", false),
                     (
                         "publications",
@@ -3064,12 +2835,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "",
                         false,
                     ),
-                    (
-                        "visibility",
-                        "visibility",
-                        "external.v1.ResourceVisibility",
-                        false,
-                    ),
                     ("disable_secrets", "disableSecrets", "", false),
                     ("sandbox", "sandbox", "", false),
                     (
@@ -3082,6 +2847,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("stop_phase", "stopPhase", "", false),
                     ("stop_detail", "stopDetail", "", false),
                     ("stopped_at", "stoppedAt", "", false),
+                    (
+                        "env_snapshots_size_bytes",
+                        "envSnapshotsSizeBytes",
+                        "",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -3256,16 +3027,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                 ],
             ),
             (
-                "external.v1.CollabSession",
-                &[
-                    ("id", "id", "", false),
-                    ("cloudspace_id", "cloudspaceId", "", false),
-                    ("owner_id", "ownerId", "", false),
-                    ("user_ids", "userIds", "", false),
-                    ("project_id", "projectId", "", false),
-                ],
-            ),
-            (
                 "external.v1.GetCloudSpaceInstanceStatusResponse",
                 &[
                     (
@@ -3280,18 +3041,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "external.v1.CloudSpaceInstanceStatus",
                         false,
                     ),
-                    (
-                        "collab_status",
-                        "collabStatus",
-                        "grid.v1.CloudSpaceInstanceCollabStatus",
-                        false,
-                    ),
-                    (
-                        "collab_session",
-                        "collabSession",
-                        "external.v1.CollabSession",
-                        false,
-                    ),
                 ],
             ),
             (
@@ -3300,15 +3049,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("id", "id", "", false),
                     ("name", "name", "", false),
                     ("internal", "internal", "", false),
-                ],
-            ),
-            (
-                "external.v1.ResourceVisibility",
-                &[
-                    ("all_users", "allUsers", "", false),
-                    ("user_ids", "userIds", "", false),
-                    ("all_org_users", "allOrgUsers", "", false),
-                    ("org_ids", "orgIds", "", false),
                 ],
             ),
             (
@@ -3324,20 +3064,6 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ),
                     ("ide", "ide", "", false),
                     ("port_plugin_port", "portPluginPort", "", false),
-                ],
-            ),
-            (
-                "grid.v1.CloudSpaceInstanceCollabStatus",
-                &[
-                    ("is_live", "isLive", "", false),
-                    ("editor_user_id", "editorUserId", "", false),
-                    ("viewer_user_ids", "viewerUserIds", "", false),
-                    (
-                        "edit_request_queue_user_ids",
-                        "editRequestQueueUserIds",
-                        "",
-                        false,
-                    ),
                 ],
             ),
             (

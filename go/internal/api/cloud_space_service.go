@@ -97,7 +97,6 @@ var CloudSpaceServiceClientCreateCloudSpaceJSONFields = map[string][]runtime.JSO
 		{Name: "featured", JSONName: "featured", Message: "", Map: false},
 		{Name: "is_favorite", JSONName: "isFavorite", Message: "", Map: false},
 		{Name: "hide_files", JSONName: "hideFiles", Message: "", Map: false},
-		{Name: "multi_user_edit", JSONName: "multiUserEdit", Message: "", Map: false},
 		{Name: "license_url", JSONName: "licenseUrl", Message: "", Map: false},
 		{Name: "publications", JSONName: "publications", Message: "external.v1.CloudSpaceVersionPublication", Map: false},
 		{Name: "published_to_org_at", JSONName: "publishedToOrgAt", Message: "", Map: false},
@@ -108,7 +107,6 @@ var CloudSpaceServiceClientCreateCloudSpaceJSONFields = map[string][]runtime.JSO
 		{Name: "auto_switch_machine", JSONName: "autoSwitchMachine", Message: "", Map: false},
 		{Name: "switch_to_default_machine_on_idle", JSONName: "switchToDefaultMachineOnIdle", Message: "", Map: false},
 		{Name: "cache_data_connection_id", JSONName: "cacheDataConnectionId", Message: "", Map: false},
-		{Name: "visibility", JSONName: "visibility", Message: "external.v1.ResourceVisibility", Map: false},
 		{Name: "disable_secrets", JSONName: "disableSecrets", Message: "", Map: false},
 		{Name: "sandbox", JSONName: "sandbox", Message: "", Map: false},
 		{Name: "transfer_metadata", JSONName: "transferMetadata", Message: "external.v1.CloudSpaceTransferMetadata", Map: false},
@@ -116,6 +114,7 @@ var CloudSpaceServiceClientCreateCloudSpaceJSONFields = map[string][]runtime.JSO
 		{Name: "stop_phase", JSONName: "stopPhase", Message: "", Map: false},
 		{Name: "stop_detail", JSONName: "stopDetail", Message: "", Map: false},
 		{Name: "stopped_at", JSONName: "stoppedAt", Message: "", Map: false},
+		{Name: "env_snapshots_size_bytes", JSONName: "envSnapshotsSizeBytes", Message: "", Map: false},
 	},
 	"external.v1.CloudSpaceEnvironmentConfig": {
 		{Name: "environment_type", JSONName: "environmentType", Message: "", Map: false},
@@ -200,29 +199,14 @@ var CloudSpaceServiceClientCreateCloudSpaceJSONFields = map[string][]runtime.JSO
 		{Name: "cloud_space_version_id", JSONName: "cloudSpaceVersionId", Message: "", Map: false},
 		{Name: "featured", JSONName: "featured", Message: "", Map: false},
 	},
-	"external.v1.CollabSession": {
-		{Name: "id", JSONName: "id", Message: "", Map: false},
-		{Name: "cloudspace_id", JSONName: "cloudspaceId", Message: "", Map: false},
-		{Name: "owner_id", JSONName: "ownerId", Message: "", Map: false},
-		{Name: "user_ids", JSONName: "userIds", Message: "", Map: false},
-		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
-	},
 	"external.v1.GetCloudSpaceInstanceStatusResponse": {
 		{Name: "requested", JSONName: "requested", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
 		{Name: "in_use", JSONName: "inUse", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
-		{Name: "collab_status", JSONName: "collabStatus", Message: "grid.v1.CloudSpaceInstanceCollabStatus", Map: false},
-		{Name: "collab_session", JSONName: "collabSession", Message: "external.v1.CollabSession", Map: false},
 	},
 	"external.v1.ResourceTag": {
 		{Name: "id", JSONName: "id", Message: "", Map: false},
 		{Name: "name", JSONName: "name", Message: "", Map: false},
 		{Name: "internal", JSONName: "internal", Message: "", Map: false},
-	},
-	"external.v1.ResourceVisibility": {
-		{Name: "all_users", JSONName: "allUsers", Message: "", Map: false},
-		{Name: "user_ids", JSONName: "userIds", Message: "", Map: false},
-		{Name: "all_org_users", JSONName: "allOrgUsers", Message: "", Map: false},
-		{Name: "org_ids", JSONName: "orgIds", Message: "", Map: false},
 	},
 	"external.v1.UpdateCloudSpaceInstanceConfigRequest": {
 		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
@@ -230,12 +214,6 @@ var CloudSpaceServiceClientCreateCloudSpaceJSONFields = map[string][]runtime.JSO
 		{Name: "compute_config", JSONName: "computeConfig", Message: "grid.v1.UserRequestedComputeConfig", Map: false},
 		{Name: "ide", JSONName: "ide", Message: "", Map: false},
 		{Name: "port_plugin_port", JSONName: "portPluginPort", Message: "", Map: false},
-	},
-	"grid.v1.CloudSpaceInstanceCollabStatus": {
-		{Name: "is_live", JSONName: "isLive", Message: "", Map: false},
-		{Name: "editor_user_id", JSONName: "editorUserId", Message: "", Map: false},
-		{Name: "viewer_user_ids", JSONName: "viewerUserIds", Message: "", Map: false},
-		{Name: "edit_request_queue_user_ids", JSONName: "editRequestQueueUserIds", Message: "", Map: false},
 	},
 	"grid.v1.CloudSpaceInstanceStageProgress": {
 		{Name: "stage", JSONName: "stage", Message: "", Map: false},
@@ -464,7 +442,6 @@ var CloudSpaceServiceClientCreateLightningRunJSONFields = map[string][]runtime.J
 	},
 	"grid.v1.GcpDataConnection": {
 		{Name: "source", JSONName: "source", Message: "", Map: false},
-		{Name: "available_in_non_gcp_providers", JSONName: "availableInNonGcpProviders", Message: "", Map: false},
 	},
 	"grid.v1.ImageSpec": {
 		{Name: "image", JSONName: "image", Message: "", Map: false},
@@ -716,7 +693,6 @@ var CloudSpaceServiceClientForkCloudSpaceJSONFields = map[string][]runtime.JSONF
 		{Name: "featured", JSONName: "featured", Message: "", Map: false},
 		{Name: "is_favorite", JSONName: "isFavorite", Message: "", Map: false},
 		{Name: "hide_files", JSONName: "hideFiles", Message: "", Map: false},
-		{Name: "multi_user_edit", JSONName: "multiUserEdit", Message: "", Map: false},
 		{Name: "license_url", JSONName: "licenseUrl", Message: "", Map: false},
 		{Name: "publications", JSONName: "publications", Message: "external.v1.CloudSpaceVersionPublication", Map: false},
 		{Name: "published_to_org_at", JSONName: "publishedToOrgAt", Message: "", Map: false},
@@ -727,7 +703,6 @@ var CloudSpaceServiceClientForkCloudSpaceJSONFields = map[string][]runtime.JSONF
 		{Name: "auto_switch_machine", JSONName: "autoSwitchMachine", Message: "", Map: false},
 		{Name: "switch_to_default_machine_on_idle", JSONName: "switchToDefaultMachineOnIdle", Message: "", Map: false},
 		{Name: "cache_data_connection_id", JSONName: "cacheDataConnectionId", Message: "", Map: false},
-		{Name: "visibility", JSONName: "visibility", Message: "external.v1.ResourceVisibility", Map: false},
 		{Name: "disable_secrets", JSONName: "disableSecrets", Message: "", Map: false},
 		{Name: "sandbox", JSONName: "sandbox", Message: "", Map: false},
 		{Name: "transfer_metadata", JSONName: "transferMetadata", Message: "external.v1.CloudSpaceTransferMetadata", Map: false},
@@ -735,6 +710,7 @@ var CloudSpaceServiceClientForkCloudSpaceJSONFields = map[string][]runtime.JSONF
 		{Name: "stop_phase", JSONName: "stopPhase", Message: "", Map: false},
 		{Name: "stop_detail", JSONName: "stopDetail", Message: "", Map: false},
 		{Name: "stopped_at", JSONName: "stoppedAt", Message: "", Map: false},
+		{Name: "env_snapshots_size_bytes", JSONName: "envSnapshotsSizeBytes", Message: "", Map: false},
 	},
 	"external.v1.CloudSpaceEnvironmentConfig": {
 		{Name: "environment_type", JSONName: "environmentType", Message: "", Map: false},
@@ -819,29 +795,14 @@ var CloudSpaceServiceClientForkCloudSpaceJSONFields = map[string][]runtime.JSONF
 		{Name: "cloud_space_version_id", JSONName: "cloudSpaceVersionId", Message: "", Map: false},
 		{Name: "featured", JSONName: "featured", Message: "", Map: false},
 	},
-	"external.v1.CollabSession": {
-		{Name: "id", JSONName: "id", Message: "", Map: false},
-		{Name: "cloudspace_id", JSONName: "cloudspaceId", Message: "", Map: false},
-		{Name: "owner_id", JSONName: "ownerId", Message: "", Map: false},
-		{Name: "user_ids", JSONName: "userIds", Message: "", Map: false},
-		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
-	},
 	"external.v1.GetCloudSpaceInstanceStatusResponse": {
 		{Name: "requested", JSONName: "requested", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
 		{Name: "in_use", JSONName: "inUse", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
-		{Name: "collab_status", JSONName: "collabStatus", Message: "grid.v1.CloudSpaceInstanceCollabStatus", Map: false},
-		{Name: "collab_session", JSONName: "collabSession", Message: "external.v1.CollabSession", Map: false},
 	},
 	"external.v1.ResourceTag": {
 		{Name: "id", JSONName: "id", Message: "", Map: false},
 		{Name: "name", JSONName: "name", Message: "", Map: false},
 		{Name: "internal", JSONName: "internal", Message: "", Map: false},
-	},
-	"external.v1.ResourceVisibility": {
-		{Name: "all_users", JSONName: "allUsers", Message: "", Map: false},
-		{Name: "user_ids", JSONName: "userIds", Message: "", Map: false},
-		{Name: "all_org_users", JSONName: "allOrgUsers", Message: "", Map: false},
-		{Name: "org_ids", JSONName: "orgIds", Message: "", Map: false},
 	},
 	"external.v1.UpdateCloudSpaceInstanceConfigRequest": {
 		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
@@ -849,12 +810,6 @@ var CloudSpaceServiceClientForkCloudSpaceJSONFields = map[string][]runtime.JSONF
 		{Name: "compute_config", JSONName: "computeConfig", Message: "grid.v1.UserRequestedComputeConfig", Map: false},
 		{Name: "ide", JSONName: "ide", Message: "", Map: false},
 		{Name: "port_plugin_port", JSONName: "portPluginPort", Message: "", Map: false},
-	},
-	"grid.v1.CloudSpaceInstanceCollabStatus": {
-		{Name: "is_live", JSONName: "isLive", Message: "", Map: false},
-		{Name: "editor_user_id", JSONName: "editorUserId", Message: "", Map: false},
-		{Name: "viewer_user_ids", JSONName: "viewerUserIds", Message: "", Map: false},
-		{Name: "edit_request_queue_user_ids", JSONName: "editRequestQueueUserIds", Message: "", Map: false},
 	},
 	"grid.v1.CloudSpaceInstanceStageProgress": {
 		{Name: "stage", JSONName: "stage", Message: "", Map: false},
@@ -962,7 +917,6 @@ var CloudSpaceServiceClientGetCloudSpaceJSONFields = map[string][]runtime.JSONFi
 		{Name: "featured", JSONName: "featured", Message: "", Map: false},
 		{Name: "is_favorite", JSONName: "isFavorite", Message: "", Map: false},
 		{Name: "hide_files", JSONName: "hideFiles", Message: "", Map: false},
-		{Name: "multi_user_edit", JSONName: "multiUserEdit", Message: "", Map: false},
 		{Name: "license_url", JSONName: "licenseUrl", Message: "", Map: false},
 		{Name: "publications", JSONName: "publications", Message: "external.v1.CloudSpaceVersionPublication", Map: false},
 		{Name: "published_to_org_at", JSONName: "publishedToOrgAt", Message: "", Map: false},
@@ -973,7 +927,6 @@ var CloudSpaceServiceClientGetCloudSpaceJSONFields = map[string][]runtime.JSONFi
 		{Name: "auto_switch_machine", JSONName: "autoSwitchMachine", Message: "", Map: false},
 		{Name: "switch_to_default_machine_on_idle", JSONName: "switchToDefaultMachineOnIdle", Message: "", Map: false},
 		{Name: "cache_data_connection_id", JSONName: "cacheDataConnectionId", Message: "", Map: false},
-		{Name: "visibility", JSONName: "visibility", Message: "external.v1.ResourceVisibility", Map: false},
 		{Name: "disable_secrets", JSONName: "disableSecrets", Message: "", Map: false},
 		{Name: "sandbox", JSONName: "sandbox", Message: "", Map: false},
 		{Name: "transfer_metadata", JSONName: "transferMetadata", Message: "external.v1.CloudSpaceTransferMetadata", Map: false},
@@ -981,6 +934,7 @@ var CloudSpaceServiceClientGetCloudSpaceJSONFields = map[string][]runtime.JSONFi
 		{Name: "stop_phase", JSONName: "stopPhase", Message: "", Map: false},
 		{Name: "stop_detail", JSONName: "stopDetail", Message: "", Map: false},
 		{Name: "stopped_at", JSONName: "stoppedAt", Message: "", Map: false},
+		{Name: "env_snapshots_size_bytes", JSONName: "envSnapshotsSizeBytes", Message: "", Map: false},
 	},
 	"external.v1.CloudSpaceEnvironmentConfig": {
 		{Name: "environment_type", JSONName: "environmentType", Message: "", Map: false},
@@ -1065,29 +1019,14 @@ var CloudSpaceServiceClientGetCloudSpaceJSONFields = map[string][]runtime.JSONFi
 		{Name: "cloud_space_version_id", JSONName: "cloudSpaceVersionId", Message: "", Map: false},
 		{Name: "featured", JSONName: "featured", Message: "", Map: false},
 	},
-	"external.v1.CollabSession": {
-		{Name: "id", JSONName: "id", Message: "", Map: false},
-		{Name: "cloudspace_id", JSONName: "cloudspaceId", Message: "", Map: false},
-		{Name: "owner_id", JSONName: "ownerId", Message: "", Map: false},
-		{Name: "user_ids", JSONName: "userIds", Message: "", Map: false},
-		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
-	},
 	"external.v1.GetCloudSpaceInstanceStatusResponse": {
 		{Name: "requested", JSONName: "requested", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
 		{Name: "in_use", JSONName: "inUse", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
-		{Name: "collab_status", JSONName: "collabStatus", Message: "grid.v1.CloudSpaceInstanceCollabStatus", Map: false},
-		{Name: "collab_session", JSONName: "collabSession", Message: "external.v1.CollabSession", Map: false},
 	},
 	"external.v1.ResourceTag": {
 		{Name: "id", JSONName: "id", Message: "", Map: false},
 		{Name: "name", JSONName: "name", Message: "", Map: false},
 		{Name: "internal", JSONName: "internal", Message: "", Map: false},
-	},
-	"external.v1.ResourceVisibility": {
-		{Name: "all_users", JSONName: "allUsers", Message: "", Map: false},
-		{Name: "user_ids", JSONName: "userIds", Message: "", Map: false},
-		{Name: "all_org_users", JSONName: "allOrgUsers", Message: "", Map: false},
-		{Name: "org_ids", JSONName: "orgIds", Message: "", Map: false},
 	},
 	"external.v1.UpdateCloudSpaceInstanceConfigRequest": {
 		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
@@ -1095,12 +1034,6 @@ var CloudSpaceServiceClientGetCloudSpaceJSONFields = map[string][]runtime.JSONFi
 		{Name: "compute_config", JSONName: "computeConfig", Message: "grid.v1.UserRequestedComputeConfig", Map: false},
 		{Name: "ide", JSONName: "ide", Message: "", Map: false},
 		{Name: "port_plugin_port", JSONName: "portPluginPort", Message: "", Map: false},
-	},
-	"grid.v1.CloudSpaceInstanceCollabStatus": {
-		{Name: "is_live", JSONName: "isLive", Message: "", Map: false},
-		{Name: "editor_user_id", JSONName: "editorUserId", Message: "", Map: false},
-		{Name: "viewer_user_ids", JSONName: "viewerUserIds", Message: "", Map: false},
-		{Name: "edit_request_queue_user_ids", JSONName: "editRequestQueueUserIds", Message: "", Map: false},
 	},
 	"grid.v1.CloudSpaceInstanceStageProgress": {
 		{Name: "stage", JSONName: "stage", Message: "", Map: false},
@@ -1230,18 +1163,9 @@ var CloudSpaceServiceClientGetCloudSpaceInstanceStatusJSONFields = map[string][]
 		{Name: "start_after_transfer", JSONName: "startAfterTransfer", Message: "", Map: false},
 		{Name: "expected_completion_time", JSONName: "expectedCompletionTime", Message: "", Map: false},
 	},
-	"external.v1.CollabSession": {
-		{Name: "id", JSONName: "id", Message: "", Map: false},
-		{Name: "cloudspace_id", JSONName: "cloudspaceId", Message: "", Map: false},
-		{Name: "owner_id", JSONName: "ownerId", Message: "", Map: false},
-		{Name: "user_ids", JSONName: "userIds", Message: "", Map: false},
-		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
-	},
 	"external.v1.GetCloudSpaceInstanceStatusResponse": {
 		{Name: "requested", JSONName: "requested", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
 		{Name: "in_use", JSONName: "inUse", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
-		{Name: "collab_status", JSONName: "collabStatus", Message: "grid.v1.CloudSpaceInstanceCollabStatus", Map: false},
-		{Name: "collab_session", JSONName: "collabSession", Message: "external.v1.CollabSession", Map: false},
 	},
 	"external.v1.UpdateCloudSpaceInstanceConfigRequest": {
 		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
@@ -1249,12 +1173,6 @@ var CloudSpaceServiceClientGetCloudSpaceInstanceStatusJSONFields = map[string][]
 		{Name: "compute_config", JSONName: "computeConfig", Message: "grid.v1.UserRequestedComputeConfig", Map: false},
 		{Name: "ide", JSONName: "ide", Message: "", Map: false},
 		{Name: "port_plugin_port", JSONName: "portPluginPort", Message: "", Map: false},
-	},
-	"grid.v1.CloudSpaceInstanceCollabStatus": {
-		{Name: "is_live", JSONName: "isLive", Message: "", Map: false},
-		{Name: "editor_user_id", JSONName: "editorUserId", Message: "", Map: false},
-		{Name: "viewer_user_ids", JSONName: "viewerUserIds", Message: "", Map: false},
-		{Name: "edit_request_queue_user_ids", JSONName: "editRequestQueueUserIds", Message: "", Map: false},
 	},
 	"grid.v1.CloudSpaceInstanceStageProgress": {
 		{Name: "stage", JSONName: "stage", Message: "", Map: false},
@@ -1379,7 +1297,6 @@ var CloudSpaceServiceClientListCloudSpacesJSONFields = map[string][]runtime.JSON
 		{Name: "featured", JSONName: "featured", Message: "", Map: false},
 		{Name: "is_favorite", JSONName: "isFavorite", Message: "", Map: false},
 		{Name: "hide_files", JSONName: "hideFiles", Message: "", Map: false},
-		{Name: "multi_user_edit", JSONName: "multiUserEdit", Message: "", Map: false},
 		{Name: "license_url", JSONName: "licenseUrl", Message: "", Map: false},
 		{Name: "publications", JSONName: "publications", Message: "external.v1.CloudSpaceVersionPublication", Map: false},
 		{Name: "published_to_org_at", JSONName: "publishedToOrgAt", Message: "", Map: false},
@@ -1390,7 +1307,6 @@ var CloudSpaceServiceClientListCloudSpacesJSONFields = map[string][]runtime.JSON
 		{Name: "auto_switch_machine", JSONName: "autoSwitchMachine", Message: "", Map: false},
 		{Name: "switch_to_default_machine_on_idle", JSONName: "switchToDefaultMachineOnIdle", Message: "", Map: false},
 		{Name: "cache_data_connection_id", JSONName: "cacheDataConnectionId", Message: "", Map: false},
-		{Name: "visibility", JSONName: "visibility", Message: "external.v1.ResourceVisibility", Map: false},
 		{Name: "disable_secrets", JSONName: "disableSecrets", Message: "", Map: false},
 		{Name: "sandbox", JSONName: "sandbox", Message: "", Map: false},
 		{Name: "transfer_metadata", JSONName: "transferMetadata", Message: "external.v1.CloudSpaceTransferMetadata", Map: false},
@@ -1398,6 +1314,7 @@ var CloudSpaceServiceClientListCloudSpacesJSONFields = map[string][]runtime.JSON
 		{Name: "stop_phase", JSONName: "stopPhase", Message: "", Map: false},
 		{Name: "stop_detail", JSONName: "stopDetail", Message: "", Map: false},
 		{Name: "stopped_at", JSONName: "stoppedAt", Message: "", Map: false},
+		{Name: "env_snapshots_size_bytes", JSONName: "envSnapshotsSizeBytes", Message: "", Map: false},
 	},
 	"external.v1.CloudSpaceEnvironmentConfig": {
 		{Name: "environment_type", JSONName: "environmentType", Message: "", Map: false},
@@ -1482,18 +1399,9 @@ var CloudSpaceServiceClientListCloudSpacesJSONFields = map[string][]runtime.JSON
 		{Name: "cloud_space_version_id", JSONName: "cloudSpaceVersionId", Message: "", Map: false},
 		{Name: "featured", JSONName: "featured", Message: "", Map: false},
 	},
-	"external.v1.CollabSession": {
-		{Name: "id", JSONName: "id", Message: "", Map: false},
-		{Name: "cloudspace_id", JSONName: "cloudspaceId", Message: "", Map: false},
-		{Name: "owner_id", JSONName: "ownerId", Message: "", Map: false},
-		{Name: "user_ids", JSONName: "userIds", Message: "", Map: false},
-		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
-	},
 	"external.v1.GetCloudSpaceInstanceStatusResponse": {
 		{Name: "requested", JSONName: "requested", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
 		{Name: "in_use", JSONName: "inUse", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
-		{Name: "collab_status", JSONName: "collabStatus", Message: "grid.v1.CloudSpaceInstanceCollabStatus", Map: false},
-		{Name: "collab_session", JSONName: "collabSession", Message: "external.v1.CollabSession", Map: false},
 	},
 	"external.v1.ListCloudSpacesResponse": {
 		{Name: "cloudspaces", JSONName: "cloudspaces", Message: "external.v1.CloudSpace", Map: false},
@@ -1505,24 +1413,12 @@ var CloudSpaceServiceClientListCloudSpacesJSONFields = map[string][]runtime.JSON
 		{Name: "name", JSONName: "name", Message: "", Map: false},
 		{Name: "internal", JSONName: "internal", Message: "", Map: false},
 	},
-	"external.v1.ResourceVisibility": {
-		{Name: "all_users", JSONName: "allUsers", Message: "", Map: false},
-		{Name: "user_ids", JSONName: "userIds", Message: "", Map: false},
-		{Name: "all_org_users", JSONName: "allOrgUsers", Message: "", Map: false},
-		{Name: "org_ids", JSONName: "orgIds", Message: "", Map: false},
-	},
 	"external.v1.UpdateCloudSpaceInstanceConfigRequest": {
 		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
 		{Name: "id", JSONName: "id", Message: "", Map: false},
 		{Name: "compute_config", JSONName: "computeConfig", Message: "grid.v1.UserRequestedComputeConfig", Map: false},
 		{Name: "ide", JSONName: "ide", Message: "", Map: false},
 		{Name: "port_plugin_port", JSONName: "portPluginPort", Message: "", Map: false},
-	},
-	"grid.v1.CloudSpaceInstanceCollabStatus": {
-		{Name: "is_live", JSONName: "isLive", Message: "", Map: false},
-		{Name: "editor_user_id", JSONName: "editorUserId", Message: "", Map: false},
-		{Name: "viewer_user_ids", JSONName: "viewerUserIds", Message: "", Map: false},
-		{Name: "edit_request_queue_user_ids", JSONName: "editRequestQueueUserIds", Message: "", Map: false},
 	},
 	"grid.v1.CloudSpaceInstanceStageProgress": {
 		{Name: "stage", JSONName: "stage", Message: "", Map: false},
@@ -1708,7 +1604,6 @@ var CloudSpaceServiceClientUpdateCloudSpaceJSONFields = map[string][]runtime.JSO
 		{Name: "featured", JSONName: "featured", Message: "", Map: false},
 		{Name: "is_favorite", JSONName: "isFavorite", Message: "", Map: false},
 		{Name: "hide_files", JSONName: "hideFiles", Message: "", Map: false},
-		{Name: "multi_user_edit", JSONName: "multiUserEdit", Message: "", Map: false},
 		{Name: "license_url", JSONName: "licenseUrl", Message: "", Map: false},
 		{Name: "publications", JSONName: "publications", Message: "external.v1.CloudSpaceVersionPublication", Map: false},
 		{Name: "published_to_org_at", JSONName: "publishedToOrgAt", Message: "", Map: false},
@@ -1719,7 +1614,6 @@ var CloudSpaceServiceClientUpdateCloudSpaceJSONFields = map[string][]runtime.JSO
 		{Name: "auto_switch_machine", JSONName: "autoSwitchMachine", Message: "", Map: false},
 		{Name: "switch_to_default_machine_on_idle", JSONName: "switchToDefaultMachineOnIdle", Message: "", Map: false},
 		{Name: "cache_data_connection_id", JSONName: "cacheDataConnectionId", Message: "", Map: false},
-		{Name: "visibility", JSONName: "visibility", Message: "external.v1.ResourceVisibility", Map: false},
 		{Name: "disable_secrets", JSONName: "disableSecrets", Message: "", Map: false},
 		{Name: "sandbox", JSONName: "sandbox", Message: "", Map: false},
 		{Name: "transfer_metadata", JSONName: "transferMetadata", Message: "external.v1.CloudSpaceTransferMetadata", Map: false},
@@ -1727,6 +1621,7 @@ var CloudSpaceServiceClientUpdateCloudSpaceJSONFields = map[string][]runtime.JSO
 		{Name: "stop_phase", JSONName: "stopPhase", Message: "", Map: false},
 		{Name: "stop_detail", JSONName: "stopDetail", Message: "", Map: false},
 		{Name: "stopped_at", JSONName: "stoppedAt", Message: "", Map: false},
+		{Name: "env_snapshots_size_bytes", JSONName: "envSnapshotsSizeBytes", Message: "", Map: false},
 	},
 	"external.v1.CloudSpaceEnvironmentConfig": {
 		{Name: "environment_type", JSONName: "environmentType", Message: "", Map: false},
@@ -1811,29 +1706,14 @@ var CloudSpaceServiceClientUpdateCloudSpaceJSONFields = map[string][]runtime.JSO
 		{Name: "cloud_space_version_id", JSONName: "cloudSpaceVersionId", Message: "", Map: false},
 		{Name: "featured", JSONName: "featured", Message: "", Map: false},
 	},
-	"external.v1.CollabSession": {
-		{Name: "id", JSONName: "id", Message: "", Map: false},
-		{Name: "cloudspace_id", JSONName: "cloudspaceId", Message: "", Map: false},
-		{Name: "owner_id", JSONName: "ownerId", Message: "", Map: false},
-		{Name: "user_ids", JSONName: "userIds", Message: "", Map: false},
-		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
-	},
 	"external.v1.GetCloudSpaceInstanceStatusResponse": {
 		{Name: "requested", JSONName: "requested", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
 		{Name: "in_use", JSONName: "inUse", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
-		{Name: "collab_status", JSONName: "collabStatus", Message: "grid.v1.CloudSpaceInstanceCollabStatus", Map: false},
-		{Name: "collab_session", JSONName: "collabSession", Message: "external.v1.CollabSession", Map: false},
 	},
 	"external.v1.ResourceTag": {
 		{Name: "id", JSONName: "id", Message: "", Map: false},
 		{Name: "name", JSONName: "name", Message: "", Map: false},
 		{Name: "internal", JSONName: "internal", Message: "", Map: false},
-	},
-	"external.v1.ResourceVisibility": {
-		{Name: "all_users", JSONName: "allUsers", Message: "", Map: false},
-		{Name: "user_ids", JSONName: "userIds", Message: "", Map: false},
-		{Name: "all_org_users", JSONName: "allOrgUsers", Message: "", Map: false},
-		{Name: "org_ids", JSONName: "orgIds", Message: "", Map: false},
 	},
 	"external.v1.UpdateCloudSpaceInstanceConfigRequest": {
 		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
@@ -1841,12 +1721,6 @@ var CloudSpaceServiceClientUpdateCloudSpaceJSONFields = map[string][]runtime.JSO
 		{Name: "compute_config", JSONName: "computeConfig", Message: "grid.v1.UserRequestedComputeConfig", Map: false},
 		{Name: "ide", JSONName: "ide", Message: "", Map: false},
 		{Name: "port_plugin_port", JSONName: "portPluginPort", Message: "", Map: false},
-	},
-	"grid.v1.CloudSpaceInstanceCollabStatus": {
-		{Name: "is_live", JSONName: "isLive", Message: "", Map: false},
-		{Name: "editor_user_id", JSONName: "editorUserId", Message: "", Map: false},
-		{Name: "viewer_user_ids", JSONName: "viewerUserIds", Message: "", Map: false},
-		{Name: "edit_request_queue_user_ids", JSONName: "editRequestQueueUserIds", Message: "", Map: false},
 	},
 	"grid.v1.CloudSpaceInstanceStageProgress": {
 		{Name: "stage", JSONName: "stage", Message: "", Map: false},

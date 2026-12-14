@@ -81,6 +81,22 @@ if TYPE_CHECKING:
 _UNSET: Any = object()
 
 
+def _normalize_name(value: str) -> str:
+    # As Go's strings.ToLower(strings.Join(strings.Fields(value), " ")): only
+    # Unicode White_Space separates words, and each character is lowercased on
+    # its own, so there is no final sigma and U+0130 becomes i.
+    folded = "".join(
+        " " if char in _NAME_SPACES else "i" if char == "\u0130" else char.lower()
+        for char in value
+    )
+    return " ".join(word for word in folded.split(" ") if word)
+
+
+_NAME_SPACES = frozenset(
+    "\t\n\v\f\r \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
+)
+
+
 _MACHINE_BY_WIRE: builtins.dict[str, Machine] = {
     "a100 x 1": Machine.A100,
     "a100 x 2": Machine.A100_X_2,
@@ -3053,7 +3069,15 @@ class Job:
             id=str(get_path(self._data, "id") or ""), teamspace=self.teamspace
         )
         self._set_tags_raw(
-            tags=list(dict.fromkeys([*current.tags, *tags])), workload_type="job"
+            tags=list(
+                dict.fromkeys(
+                    [
+                        *current.tags,
+                        *[_normalize_name(__litgen_name) for __litgen_name in tags],
+                    ]
+                )
+            ),
+            workload_type="job",
         )
         refreshed = type(self).from_id(
             id=str(get_path(self._data, "id") or ""), teamspace=self.teamspace
@@ -3064,23 +3088,20 @@ class Job:
         self,
         tags: list[str],
     ) -> None:
-        """Remove tags from this job and keep the others. Removing a tag the job doesn't have changes nothing. The platform stores tag names lowercase with single spaces, so a name written any other way is refused rather than ignored.
+        """Remove tags from this job and keep the others. Removing a tag the job doesn't have changes nothing. Names are matched as the platform stores them, lowercase with single spaces.
 
         Args:
-            tags: The tag names to remove, lowercase with single spaces.
+            tags: The tag names to remove.
         """
-        for key in tags:
-            if re.fullmatch("[^A-Z \t\r\n]+( [^A-Z \t\r\n]+)*", key) is None:
-                raise InvalidArgumentError(
-                    "tags to remove must be lowercase with single spaces, as the platform stores them"
-                )
         current = type(self).from_id(
             id=str(get_path(self._data, "id") or ""), teamspace=self.teamspace
         )
         self._set_tags_raw(
             tags=[
                 __litgen_item
-                for __litgen_removed in [set(tags)]
+                for __litgen_removed in [
+                    set([_normalize_name(__litgen_name) for __litgen_name in tags])
+                ]
                 for __litgen_item in current.tags
                 if __litgen_item not in __litgen_removed
             ],
@@ -3134,6 +3155,7 @@ class Job:
         cls,
         *,
         teamspace: str | "Teamspace" | None = None,
+        tag_ids: list[str] | None = None,
     ) -> Iterator["Job"]:
         """List Jobs.
 
@@ -3150,6 +3172,8 @@ class Job:
             query: builtins.dict[str, Any] = {
                 "standalone": "true",
             }
+            if tag_ids is not None:
+                query["tag_ids"] = _to_wire(tag_ids)
             query["page_token"] = token
             return client.route_lightning_ai_job_list(
                 project_id=parent,

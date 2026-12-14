@@ -56,7 +56,7 @@ const ARCH_NAMES: &[(&str, &str)] = &[
 ];
 
 pub fn session_id() -> &'static str {
-    SESSION_ID.get_or_init(new_session_id)
+    SESSION_ID.get_or_init(new_uuid)
 }
 
 pub fn user_agent(component: Option<&str>) -> String {
@@ -77,9 +77,10 @@ pub fn user_agent(component: Option<&str>) -> String {
     value
 }
 
-fn new_session_id() -> String {
+/// A random version 4 UUID.
+pub(crate) fn new_uuid() -> String {
     let mut raw = [0u8; 16];
-    getrandom::getrandom(&mut raw).expect("generate X-Lightning-Session");
+    getrandom::getrandom(&mut raw).expect("generate a random id");
     raw[6] = (raw[6] & 0x0f) | 0x40;
     raw[8] = (raw[8] & 0x3f) | 0x80;
     let mut encoded = String::with_capacity(36);

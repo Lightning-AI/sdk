@@ -32,6 +32,8 @@ export { processStableId, projectId, resetContext } from "./context.js";
 export {
   collect,
   findOne,
+  findOneNamed,
+  quoteName,
   agreeOwners,
   findUnique,
   paginate,

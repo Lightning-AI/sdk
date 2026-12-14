@@ -130,7 +130,6 @@ var DataConnectionServiceClientCreateDataConnectionJSONFields = map[string][]run
 	},
 	"grid.v1.GcpDataConnection": {
 		{Name: "source", JSONName: "source", Message: "", Map: false},
-		{Name: "available_in_non_gcp_providers", JSONName: "availableInNonGcpProviders", Message: "", Map: false},
 	},
 	"grid.v1.Index": {
 		{Name: "updated_at", JSONName: "updatedAt", Message: "", Map: false},
@@ -317,7 +316,6 @@ var DataConnectionServiceClientListDataConnectionsJSONFields = map[string][]runt
 	},
 	"grid.v1.GcpDataConnection": {
 		{Name: "source", JSONName: "source", Message: "", Map: false},
-		{Name: "available_in_non_gcp_providers", JSONName: "availableInNonGcpProviders", Message: "", Map: false},
 	},
 	"grid.v1.Index": {
 		{Name: "updated_at", JSONName: "updatedAt", Message: "", Map: false},

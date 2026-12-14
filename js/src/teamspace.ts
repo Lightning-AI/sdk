@@ -45,6 +45,7 @@ import { CloudAccount } from "./cloud-account.js";
 import { Job } from "./job.js";
 import { Secret } from "./secret.js";
 import { Studio } from "./studio.js";
+import { WorkloadTag } from "./workload-tag.js";
 import {
   cloneValue,
   configValue,
@@ -177,6 +178,9 @@ export interface TeamspaceNewDataConnectionOptions {
 export interface TeamspaceNewFolderOptions {
   location?: FolderLocation | string;
   cloudAccount?: string;
+}
+export interface TeamspaceListJobsOptions {
+  tags?: (WorkloadTag | string)[];
 }
 export interface TeamspaceSetSecretOptions {
   secretType?: SecretType | string;
@@ -1221,6 +1225,48 @@ export class Teamspace {
   }
 
   /**
+   * The single- and multi-machine jobs in this Teamspace. Given tags, only the jobs carrying at least one of them.
+   */
+  async *listJobs(
+    options: TeamspaceListJobsOptions = {},
+  ): AsyncGenerator<Job, void, undefined> {
+    const jobs = Job.list({
+      tagIds:
+        options.tags === undefined
+          ? undefined
+          : await (async (values) => {
+              const ids: string[] = [];
+              for (const value of values) {
+                ids.push(
+                  ((item) => {
+                    const owner = readPath(
+                      (item as unknown as { data: Record<string, unknown> })
+                        .data,
+                      ["project_id"],
+                    );
+                    const kind = "teamspace";
+                    if (kind === "teamspace" && owner !== this.id)
+                      throw new InvalidArgumentError(
+                        `WorkloadTag '${item.name}' belongs to ${globalThis.String(kind)} '${globalThis.String(owner)}', not '${this.name}'.`,
+                      );
+                    return item.id;
+                  })(
+                    typeof value === "string"
+                      ? await (
+                          await import("./workload-tag.js")
+                        ).WorkloadTag.get({ name: value, teamspace: this })
+                      : value,
+                  ),
+                );
+              }
+              return ids;
+            })(options.tags),
+      teamspace: this,
+    });
+    yield* jobs;
+  }
+
+  /**
    * Delete a generic teamspace secret by name. Delete a secret of any other type by its ID instead.
    * @param key Secret name. Must start with a letter or underscore and contain only alphanumeric characters and underscores.
    */
@@ -1719,6 +1765,24 @@ export class Teamspace {
     )) {
       setPath(item, ["project_id"], readString(this.data, "id"));
       yield Studio.fromWire(svc, item);
+    }
+  }
+
+  /**
+   * Job tags defined in this Teamspace.
+   *
+   * The same listing as `WorkloadTag.list()`, filtered to this Teamspace.
+   * An async generator, so pages are fetched on demand; unlike a getter it makes requests.
+   */
+  async *tags(): AsyncGenerator<WorkloadTag, void, undefined> {
+    const svc = new JobsServiceClient(this.svc.transport);
+    const query: Record<string, string> = {};
+    const fetchPage = (token?: string) =>
+      svc.listWorkloadTags(readString(this.data, "id"), query);
+
+    for await (const item of paginate(fetchPage, "tags", "")) {
+      setPath(item, ["project_id"], readString(this.data, "id"));
+      yield WorkloadTag.fromWire(svc, item);
     }
   }
 
