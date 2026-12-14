@@ -93,7 +93,6 @@ export function parseBillingActivityGroupBy(
 export const CloudProvider = {
   AWS: "AWS",
   GCP: "GCP",
-  LAMBDA_LABS: "LAMBDA_LABS",
   NEBIUS: "NEBIUS",
   LIGHTNING: "LIGHTNING",
 } as const;
@@ -108,7 +107,6 @@ export function parseCloudProvider(value: string): CloudProvider {
   const lookup: Record<string, CloudProvider> = {
     aws: CloudProvider.AWS,
     gcp: CloudProvider.GCP,
-    lambda_labs: CloudProvider.LAMBDA_LABS,
     nebius: CloudProvider.NEBIUS,
     lightning: CloudProvider.LIGHTNING,
   };
@@ -966,6 +964,7 @@ export const RuleAction = {
   VIEW_LOGS: "viewLogs",
   GET_NOTIFIED: "getNotified",
   INVOKE: "invoke",
+  STOP: "stop",
 } as const;
 
 export type RuleAction = (typeof RuleAction)[keyof typeof RuleAction];

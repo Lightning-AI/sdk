@@ -96,7 +96,6 @@ class CloudProvider(_StrEnum):
 
     AWS = "AWS"
     GCP = "GCP"
-    LAMBDA_LABS = "LAMBDA_LABS"
     NEBIUS = "NEBIUS"
     LIGHTNING = "LIGHTNING"
 
@@ -109,7 +108,6 @@ class CloudProvider(_StrEnum):
         lookup = {
             "aws": "AWS",
             "gcp": "GCP",
-            "lambda_labs": "LAMBDA_LABS",
             "nebius": "NEBIUS",
             "lightning": "LIGHTNING",
         }
@@ -870,6 +868,7 @@ class RuleAction(_StrEnum):
     VIEW_LOGS = "viewLogs"
     GET_NOTIFIED = "getNotified"
     INVOKE = "invoke"
+    STOP = "stop"
 
 
 class RuleEffect(_StrEnum):

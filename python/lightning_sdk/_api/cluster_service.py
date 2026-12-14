@@ -78,7 +78,6 @@ _list_clusters_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("driver", "driver", "", False),
         ("aws_v1", "awsV1", "grid.v1.AWSDirectV1", False),
         ("google_cloud_v1", "googleCloudV1", "grid.v1.GoogleCloudDirectV1", False),
-        ("lambda_labs_v1", "lambdaLabsV1", "grid.v1.LambdaLabsDirectV1", False),
         ("cloudflare_v1", "cloudflareV1", "grid.v1.CloudflareV1", False),
         ("nebius_v1", "nebiusV1", "grid.v1.NebiusDirectV1", False),
         ("kubernetes_v1", "kubernetesV1", "grid.v1.KubernetesDirectV1", False),
@@ -433,12 +432,6 @@ _list_clusters_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("state", "state", "", False),
         ("reason", "reason", "", False),
     ],
-    "grid.v1.LambdaLabsDirectV1": [
-        ("primary_region", "primaryRegion", "", False),
-        ("regions", "regions", "", False),
-        ("credentials_secret_id", "credentialsSecretId", "", False),
-        ("subnet_cidr_ranges", "subnetCidrRanges", "", False),
-    ],
     "grid.v1.LightningElasticClusterV1": [],
     "grid.v1.MachineDirectV1": [
         ("tailscale_auth_key_secret_id", "tailscaleAuthKeySecretId", "", False),
@@ -630,7 +623,6 @@ _list_project_clusters_json_fields: dict[str, list[tuple[str, str, str, bool]]] 
         ("driver", "driver", "", False),
         ("aws_v1", "awsV1", "grid.v1.AWSDirectV1", False),
         ("google_cloud_v1", "googleCloudV1", "grid.v1.GoogleCloudDirectV1", False),
-        ("lambda_labs_v1", "lambdaLabsV1", "grid.v1.LambdaLabsDirectV1", False),
         ("cloudflare_v1", "cloudflareV1", "grid.v1.CloudflareV1", False),
         ("nebius_v1", "nebiusV1", "grid.v1.NebiusDirectV1", False),
         ("kubernetes_v1", "kubernetesV1", "grid.v1.KubernetesDirectV1", False),
@@ -983,12 +975,6 @@ _list_project_clusters_json_fields: dict[str, list[tuple[str, str, str, bool]]] 
     "grid.v1.KubernetesDirectV1Status": [
         ("state", "state", "", False),
         ("reason", "reason", "", False),
-    ],
-    "grid.v1.LambdaLabsDirectV1": [
-        ("primary_region", "primaryRegion", "", False),
-        ("regions", "regions", "", False),
-        ("credentials_secret_id", "credentialsSecretId", "", False),
-        ("subnet_cidr_ranges", "subnetCidrRanges", "", False),
     ],
     "grid.v1.LightningElasticClusterV1": [],
     "grid.v1.MachineDirectV1": [

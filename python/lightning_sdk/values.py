@@ -1249,6 +1249,8 @@ class JobSpec(_WireValue):
 
     reserve_machines_timeout_minutes: int | None = None
 
+    secret_names: list[str] = field(default_factory=list)
+
     def to_dict(self) -> dict[str, Any]:
         """The value as the API's JSON object, leaving out fields that are unset."""
         out: dict[str, Any] = {}
@@ -1336,6 +1338,8 @@ class JobSpec(_WireValue):
             out["reserve_machines_timeout_minutes"] = _to_wire(
                 self.reserve_machines_timeout_minutes
             )
+        if self.secret_names is not None and self.secret_names:
+            out["secret_names"] = _to_wire(self.secret_names)
         return out
 
     @classmethod
@@ -1469,6 +1473,11 @@ class JobSpec(_WireValue):
             )
             if data.get("reserve_machines_timeout_minutes") is not None
             else None,
+            secret_names=[
+                cast(str, item)
+                for item in (data.get("secret_names") or [])
+                if (item) is not None
+            ],
         )
 
 

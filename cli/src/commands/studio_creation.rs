@@ -166,12 +166,10 @@ pub async fn run_create(a: StudioCreationCreateArgs, format: OutputFormat) -> Re
             &[
                 ("AWS", "AWS"),
                 ("GCP", "GCP"),
-                ("LAMBDA_LABS", "LAMBDA_LABS"),
                 ("LIGHTNING", "LIGHTNING"),
                 ("NEBIUS", "NEBIUS"),
                 ("aws", "AWS"),
                 ("gcp", "GCP"),
-                ("lambda_labs", "LAMBDA_LABS"),
                 ("lightning", "LIGHTNING"),
                 ("nebius", "NEBIUS"),
             ],
@@ -251,12 +249,10 @@ pub async fn run_create(a: StudioCreationCreateArgs, format: OutputFormat) -> Re
             &[
                 ("AWS", "AWS"),
                 ("GCP", "GCP"),
-                ("LAMBDA_LABS", "LAMBDA_LABS"),
                 ("LIGHTNING", "LIGHTNING"),
                 ("NEBIUS", "NEBIUS"),
                 ("aws", "AWS"),
                 ("gcp", "GCP"),
-                ("lambda_labs", "LAMBDA_LABS"),
                 ("lightning", "LIGHTNING"),
                 ("nebius", "NEBIUS"),
             ],
@@ -329,93 +325,6 @@ pub async fn run_create(a: StudioCreationCreateArgs, format: OutputFormat) -> Re
             gcp_account = gcp_account_candidate_1;
         }
     }
-    let mut lambda_labs_account: Option<serde_json::Value> = None;
-    if ((match match match a.cloud.as_ref().map(|value| {
-        mapped_to_wire(
-            &(value).to_string(),
-            &[
-                ("AWS", "AWS"),
-                ("GCP", "GCP"),
-                ("LAMBDA_LABS", "LAMBDA_LABS"),
-                ("LIGHTNING", "LIGHTNING"),
-                ("NEBIUS", "NEBIUS"),
-                ("aws", "AWS"),
-                ("gcp", "GCP"),
-                ("lambda_labs", "LAMBDA_LABS"),
-                ("lightning", "LIGHTNING"),
-                ("nebius", "NEBIUS"),
-            ],
-        )
-    }) {
-        Some(value) => Some(value),
-        None => crate::runtime::config::config_value("cloud_account.name"),
-    } {
-        Some(value) => Some(value),
-        None => current
-            .as_ref()
-            .and_then(|value| crate::runtime::output::value_at_path(value, "cluster_id"))
-            .and_then(serde_json::Value::as_str)
-            .filter(|value| !value.is_empty())
-            .map(str::to_string),
-    } {
-        Some(value) => Some(value),
-        None => crate::runtime::config::config_value("cloud_provider.name"),
-    })
-    .map(|value| value.to_lowercase().replace(' ', "-")))
-    .as_deref()
-        == Some(("lambda_labs".to_string()).as_str())
-    {
-        let lambda_labs_account_svc = crate::api::cluster_service::ClusterServiceClient::new(&tr);
-        #[allow(unused_mut)]
-        let mut lambda_labs_account_query: Vec<(&str, String)> = Vec::new();
-        let lambda_labs_account_parent =
-            (crate::runtime::output::at_path(&resolved_teamspace, "id")).to_string();
-        lambda_labs_account_query.push(("project_id", lambda_labs_account_parent.clone()));
-        let mut lambda_labs_account_candidate_0: Option<serde_json::Value> = None;
-        let lambda_labs_account_match_0_0 = "CLUSTER_TYPE_GLOBAL".to_string();
-        let lambda_labs_account_match_0_1 = "lightning-lambda-prod".to_string();
-        let mut lambda_labs_account_candidate_1: Option<serde_json::Value> = None;
-        let lambda_labs_account_match_1_0 = "CLUSTER_TYPE_GLOBAL".to_string();
-        let lambda_labs_account_response = lambda_labs_account_svc
-            .list_clusters(&lambda_labs_account_query)
-            .await?;
-        let lambda_labs_account_items =
-            crate::runtime::output::value_at_path(&lambda_labs_account_response, "clusters")
-                .and_then(serde_json::Value::as_array)
-                .cloned()
-                .unwrap_or_default();
-        for item in &lambda_labs_account_items {
-            if lambda_labs_account_candidate_0.is_none()
-                && crate::runtime::output::value_at_path(&item, "spec.cluster_type")
-                    .and_then(serde_json::Value::as_str)
-                    .unwrap_or_default()
-                    == lambda_labs_account_match_0_0
-                && crate::runtime::output::value_at_path(&item, "id")
-                    .and_then(serde_json::Value::as_str)
-                    .unwrap_or_default()
-                    == lambda_labs_account_match_0_1
-            {
-                lambda_labs_account_candidate_0 = Some(item.clone());
-            }
-            if lambda_labs_account_candidate_1.is_none()
-                && crate::runtime::output::value_at_path(&item, "spec.cluster_type")
-                    .and_then(serde_json::Value::as_str)
-                    .unwrap_or_default()
-                    == lambda_labs_account_match_1_0
-                && crate::runtime::output::value_at_path(&item, "spec.lambda_labs_v1")
-                    .is_some_and(|value| !value.is_null())
-            {
-                lambda_labs_account_candidate_1 = Some(item.clone());
-            }
-            if lambda_labs_account_candidate_0.is_some() {
-                break;
-            }
-        }
-        lambda_labs_account = lambda_labs_account_candidate_0;
-        if lambda_labs_account.is_none() {
-            lambda_labs_account = lambda_labs_account_candidate_1;
-        }
-    }
     let mut nebius_account: Option<serde_json::Value> = None;
     if ((match match match a.cloud.as_ref().map(|value| {
         mapped_to_wire(
@@ -423,12 +332,10 @@ pub async fn run_create(a: StudioCreationCreateArgs, format: OutputFormat) -> Re
             &[
                 ("AWS", "AWS"),
                 ("GCP", "GCP"),
-                ("LAMBDA_LABS", "LAMBDA_LABS"),
                 ("LIGHTNING", "LIGHTNING"),
                 ("NEBIUS", "NEBIUS"),
                 ("aws", "AWS"),
                 ("gcp", "GCP"),
-                ("lambda_labs", "LAMBDA_LABS"),
                 ("lightning", "LIGHTNING"),
                 ("nebius", "NEBIUS"),
             ],
@@ -510,12 +417,10 @@ pub async fn run_create(a: StudioCreationCreateArgs, format: OutputFormat) -> Re
             &[
                 ("AWS", "AWS"),
                 ("GCP", "GCP"),
-                ("LAMBDA_LABS", "LAMBDA_LABS"),
                 ("LIGHTNING", "LIGHTNING"),
                 ("NEBIUS", "NEBIUS"),
                 ("aws", "AWS"),
                 ("gcp", "GCP"),
-                ("lambda_labs", "LAMBDA_LABS"),
                 ("lightning", "LIGHTNING"),
                 ("nebius", "NEBIUS"),
             ],
@@ -916,12 +821,10 @@ pub async fn run_create(a: StudioCreationCreateArgs, format: OutputFormat) -> Re
             &[
                 ("AWS", "AWS"),
                 ("GCP", "GCP"),
-                ("LAMBDA_LABS", "LAMBDA_LABS"),
                 ("LIGHTNING", "LIGHTNING"),
                 ("NEBIUS", "NEBIUS"),
                 ("aws", "AWS"),
                 ("gcp", "GCP"),
-                ("lambda_labs", "LAMBDA_LABS"),
                 ("lightning", "LIGHTNING"),
                 ("nebius", "NEBIUS"),
             ],
@@ -958,12 +861,10 @@ pub async fn run_create(a: StudioCreationCreateArgs, format: OutputFormat) -> Re
                 &[
                     ("AWS", "AWS"),
                     ("GCP", "GCP"),
-                    ("LAMBDA_LABS", "LAMBDA_LABS"),
                     ("LIGHTNING", "LIGHTNING"),
                     ("NEBIUS", "NEBIUS"),
                     ("aws", "AWS"),
                     ("gcp", "GCP"),
-                    ("lambda_labs", "LAMBDA_LABS"),
                     ("lightning", "LIGHTNING"),
                     ("nebius", "NEBIUS"),
                 ],
@@ -1000,12 +901,10 @@ pub async fn run_create(a: StudioCreationCreateArgs, format: OutputFormat) -> Re
                     &[
                         ("AWS", "AWS"),
                         ("GCP", "GCP"),
-                        ("LAMBDA_LABS", "LAMBDA_LABS"),
                         ("LIGHTNING", "LIGHTNING"),
                         ("NEBIUS", "NEBIUS"),
                         ("aws", "AWS"),
                         ("gcp", "GCP"),
-                        ("lambda_labs", "LAMBDA_LABS"),
                         ("lightning", "LIGHTNING"),
                         ("nebius", "NEBIUS"),
                     ],
@@ -1027,9 +926,9 @@ pub async fn run_create(a: StudioCreationCreateArgs, format: OutputFormat) -> Re
             })
             .map(|value| value.to_lowercase().replace(' ', "-")))
             .as_deref()
-                == Some(("lambda_labs".to_string()).as_str())
+                == Some(("nebius".to_string()).as_str())
             {
-                lambda_labs_account
+                nebius_account
                     .as_ref()
                     .and_then(|value| crate::runtime::output::value_at_path(value, "id"))
                     .and_then(serde_json::Value::as_str)
@@ -1042,12 +941,10 @@ pub async fn run_create(a: StudioCreationCreateArgs, format: OutputFormat) -> Re
                         &[
                             ("AWS", "AWS"),
                             ("GCP", "GCP"),
-                            ("LAMBDA_LABS", "LAMBDA_LABS"),
                             ("LIGHTNING", "LIGHTNING"),
                             ("NEBIUS", "NEBIUS"),
                             ("aws", "AWS"),
                             ("gcp", "GCP"),
-                            ("lambda_labs", "LAMBDA_LABS"),
                             ("lightning", "LIGHTNING"),
                             ("nebius", "NEBIUS"),
                         ],
@@ -1071,27 +968,25 @@ pub async fn run_create(a: StudioCreationCreateArgs, format: OutputFormat) -> Re
                 })
                 .map(|value| value.to_lowercase().replace(' ', "-")))
                 .as_deref()
-                    == Some(("nebius".to_string()).as_str())
+                    == Some(("lightning".to_string()).as_str())
                 {
-                    nebius_account
+                    lightning_account
                         .as_ref()
                         .and_then(|value| crate::runtime::output::value_at_path(value, "id"))
                         .and_then(serde_json::Value::as_str)
                         .filter(|value| !value.is_empty())
                         .map(str::to_string)
                 } else {
-                    if ((match match match a.cloud.as_ref().map(|value| {
+                    match match match a.cloud.as_ref().map(|value| {
                         mapped_to_wire(
                             &(value).to_string(),
                             &[
                                 ("AWS", "AWS"),
                                 ("GCP", "GCP"),
-                                ("LAMBDA_LABS", "LAMBDA_LABS"),
                                 ("LIGHTNING", "LIGHTNING"),
                                 ("NEBIUS", "NEBIUS"),
                                 ("aws", "AWS"),
                                 ("gcp", "GCP"),
-                                ("lambda_labs", "LAMBDA_LABS"),
                                 ("lightning", "LIGHTNING"),
                                 ("nebius", "NEBIUS"),
                             ],
@@ -1112,51 +1007,6 @@ pub async fn run_create(a: StudioCreationCreateArgs, format: OutputFormat) -> Re
                     } {
                         Some(value) => Some(value),
                         None => crate::runtime::config::config_value("cloud_provider.name"),
-                    })
-                    .map(|value| value.to_lowercase().replace(' ', "-")))
-                    .as_deref()
-                        == Some(("lightning".to_string()).as_str())
-                    {
-                        lightning_account
-                            .as_ref()
-                            .and_then(|value| crate::runtime::output::value_at_path(value, "id"))
-                            .and_then(serde_json::Value::as_str)
-                            .filter(|value| !value.is_empty())
-                            .map(str::to_string)
-                    } else {
-                        match match match a.cloud.as_ref().map(|value| {
-                            mapped_to_wire(
-                                &(value).to_string(),
-                                &[
-                                    ("AWS", "AWS"),
-                                    ("GCP", "GCP"),
-                                    ("LAMBDA_LABS", "LAMBDA_LABS"),
-                                    ("LIGHTNING", "LIGHTNING"),
-                                    ("NEBIUS", "NEBIUS"),
-                                    ("aws", "AWS"),
-                                    ("gcp", "GCP"),
-                                    ("lambda_labs", "LAMBDA_LABS"),
-                                    ("lightning", "LIGHTNING"),
-                                    ("nebius", "NEBIUS"),
-                                ],
-                            )
-                        }) {
-                            Some(value) => Some(value),
-                            None => crate::runtime::config::config_value("cloud_account.name"),
-                        } {
-                            Some(value) => Some(value),
-                            None => current
-                                .as_ref()
-                                .and_then(|value| {
-                                    crate::runtime::output::value_at_path(value, "cluster_id")
-                                })
-                                .and_then(serde_json::Value::as_str)
-                                .filter(|value| !value.is_empty())
-                                .map(str::to_string),
-                        } {
-                            Some(value) => Some(value),
-                            None => crate::runtime::config::config_value("cloud_provider.name"),
-                        }
                     }
                 }
             }

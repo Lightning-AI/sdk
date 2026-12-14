@@ -147,12 +147,6 @@ const createProjectJSONFields: Record<string, readonly JSONField[]> = {
       map: false,
     },
     {
-      name: "allow_lambda_saas",
-      jsonName: "allowLambdaSaas",
-      message: "",
-      map: false,
-    },
-    {
       name: "allow_lightning_saas",
       jsonName: "allowLightningSaas",
       message: "",
@@ -364,12 +358,6 @@ const getProjectJSONFields: Record<string, readonly JSONField[]> = {
     {
       name: "allow_gcp_saas",
       jsonName: "allowGcpSaas",
-      message: "",
-      map: false,
-    },
-    {
-      name: "allow_lambda_saas",
-      jsonName: "allowLambdaSaas",
       message: "",
       map: false,
     },

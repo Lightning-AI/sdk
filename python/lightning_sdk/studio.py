@@ -1354,12 +1354,10 @@ class Studio:
                             {
                                 "AWS": "AWS",
                                 "GCP": "GCP",
-                                "LAMBDA_LABS": "LAMBDA_LABS",
                                 "LIGHTNING": "LIGHTNING",
                                 "NEBIUS": "NEBIUS",
                                 "aws": "AWS",
                                 "gcp": "GCP",
-                                "lambda_labs": "LAMBDA_LABS",
                                 "lightning": "LIGHTNING",
                                 "nebius": "NEBIUS",
                             },
@@ -1407,12 +1405,10 @@ class Studio:
                             {
                                 "AWS": "AWS",
                                 "GCP": "GCP",
-                                "LAMBDA_LABS": "LAMBDA_LABS",
                                 "LIGHTNING": "LIGHTNING",
                                 "NEBIUS": "NEBIUS",
                                 "aws": "AWS",
                                 "gcp": "GCP",
-                                "lambda_labs": "LAMBDA_LABS",
                                 "lightning": "LIGHTNING",
                                 "nebius": "NEBIUS",
                             },
@@ -1506,12 +1502,10 @@ class Studio:
                             {
                                 "AWS": "AWS",
                                 "GCP": "GCP",
-                                "LAMBDA_LABS": "LAMBDA_LABS",
                                 "LIGHTNING": "LIGHTNING",
                                 "NEBIUS": "NEBIUS",
                                 "aws": "AWS",
                                 "gcp": "GCP",
-                                "lambda_labs": "LAMBDA_LABS",
                                 "lightning": "LIGHTNING",
                                 "nebius": "NEBIUS",
                             },
@@ -1559,12 +1553,10 @@ class Studio:
                             {
                                 "AWS": "AWS",
                                 "GCP": "GCP",
-                                "LAMBDA_LABS": "LAMBDA_LABS",
                                 "LIGHTNING": "LIGHTNING",
                                 "NEBIUS": "NEBIUS",
                                 "aws": "AWS",
                                 "gcp": "GCP",
-                                "lambda_labs": "LAMBDA_LABS",
                                 "lightning": "LIGHTNING",
                                 "nebius": "NEBIUS",
                             },
@@ -1645,185 +1637,23 @@ class Studio:
                 ),
                 None,
             )
-        lambda_labs_account = None
-        if (
-            _normalize_slug(
-                (
-                    __litgen_fallback_11
-                    if (
-                        __litgen_fallback_11 := None
-                        if cloud is None
-                        else _mapped_to_wire(
-                            cloud,
-                            {
-                                "AWS": "AWS",
-                                "GCP": "GCP",
-                                "LAMBDA_LABS": "LAMBDA_LABS",
-                                "LIGHTNING": "LIGHTNING",
-                                "NEBIUS": "NEBIUS",
-                                "aws": "AWS",
-                                "gcp": "GCP",
-                                "lambda_labs": "LAMBDA_LABS",
-                                "lightning": "LIGHTNING",
-                                "nebius": "NEBIUS",
-                            },
-                            allow_unknown=True,
-                        )
-                    )
-                    is not None
-                    else (
-                        __litgen_fallback_10
-                        if (__litgen_fallback_10 := config_value("cloud_account.name"))
-                        is not None
-                        else (
-                            __litgen_fallback_9
-                            if (
-                                __litgen_fallback_9 := (
-                                    cast(
-                                        str | None,
-                                        get_path(
-                                            (
-                                                current._data
-                                                if current is not None
-                                                else {}
-                                            ),
-                                            "cluster_id",
-                                        ),
-                                    )
-                                    or None
-                                )
-                            )
-                            is not None
-                            else config_value("cloud_provider.name")
-                        )
-                    )
-                )
-            )
-        ) is not None and (
-            _normalize_slug(
-                (
-                    __litgen_fallback_11
-                    if (
-                        __litgen_fallback_11 := None
-                        if cloud is None
-                        else _mapped_to_wire(
-                            cloud,
-                            {
-                                "AWS": "AWS",
-                                "GCP": "GCP",
-                                "LAMBDA_LABS": "LAMBDA_LABS",
-                                "LIGHTNING": "LIGHTNING",
-                                "NEBIUS": "NEBIUS",
-                                "aws": "AWS",
-                                "gcp": "GCP",
-                                "lambda_labs": "LAMBDA_LABS",
-                                "lightning": "LIGHTNING",
-                                "nebius": "NEBIUS",
-                            },
-                            allow_unknown=True,
-                        )
-                    )
-                    is not None
-                    else (
-                        __litgen_fallback_10
-                        if (__litgen_fallback_10 := config_value("cloud_account.name"))
-                        is not None
-                        else (
-                            __litgen_fallback_9
-                            if (
-                                __litgen_fallback_9 := (
-                                    cast(
-                                        str | None,
-                                        get_path(
-                                            (
-                                                current._data
-                                                if current is not None
-                                                else {}
-                                            ),
-                                            "cluster_id",
-                                        ),
-                                    )
-                                    or None
-                                )
-                            )
-                            is not None
-                            else config_value("cloud_provider.name")
-                        )
-                    )
-                )
-            )
-        ) == "lambda_labs":
-            lambda_labs_account_response_transport = Transport(Config.load())
-            lambda_labs_account_response_client = ClusterServiceClient(
-                lambda_labs_account_response_transport
-            )
-            lambda_labs_account_response_query: dict[str, Any] = {}
-            lambda_labs_account_response_query["project_id"] = str(
-                str(get_path(resolved_teamspace._data, "id") or "")
-            )
-            lambda_labs_account_response_data = (
-                lambda_labs_account_response_client.list_clusters(
-                    query=lambda_labs_account_response_query
-                )
-            )
-            lambda_labs_account_response = lambda_labs_account_response_data
-            lambda_labs_account = None
-            lambda_labs_account_candidate_0 = None
-            lambda_labs_account_match_0_0 = "CLUSTER_TYPE_GLOBAL"
-            lambda_labs_account_match_0_1 = "lightning-lambda-prod"
-            lambda_labs_account_candidate_1 = None
-            lambda_labs_account_match_1_0 = "CLUSTER_TYPE_GLOBAL"
-            lambda_labs_account_items = cast(
-                list[dict[str, Any]],
-                get_path(lambda_labs_account_response, "clusters") or [],
-            )
-            for item in lambda_labs_account_items:
-                if (
-                    lambda_labs_account_candidate_0 is None
-                    and get_path(item, "spec.cluster_type")
-                    == lambda_labs_account_match_0_0
-                    and get_path(item, "id") == lambda_labs_account_match_0_1
-                ):
-                    lambda_labs_account_candidate_0 = item
-                if (
-                    lambda_labs_account_candidate_1 is None
-                    and get_path(item, "spec.cluster_type")
-                    == lambda_labs_account_match_1_0
-                    and get_path(item, "spec.lambda_labs_v1") is not None
-                ):
-                    lambda_labs_account_candidate_1 = item
-                if lambda_labs_account_candidate_0 is not None:
-                    break
-            lambda_labs_account = next(
-                (
-                    candidate
-                    for candidate in [
-                        lambda_labs_account_candidate_0,
-                        lambda_labs_account_candidate_1,
-                    ]
-                    if candidate is not None
-                ),
-                None,
-            )
         nebius_account = None
         if (
             _normalize_slug(
                 (
-                    __litgen_fallback_14
+                    __litgen_fallback_11
                     if (
-                        __litgen_fallback_14 := None
+                        __litgen_fallback_11 := None
                         if cloud is None
                         else _mapped_to_wire(
                             cloud,
                             {
                                 "AWS": "AWS",
                                 "GCP": "GCP",
-                                "LAMBDA_LABS": "LAMBDA_LABS",
                                 "LIGHTNING": "LIGHTNING",
                                 "NEBIUS": "NEBIUS",
                                 "aws": "AWS",
                                 "gcp": "GCP",
-                                "lambda_labs": "LAMBDA_LABS",
                                 "lightning": "LIGHTNING",
                                 "nebius": "NEBIUS",
                             },
@@ -1832,13 +1662,13 @@ class Studio:
                     )
                     is not None
                     else (
-                        __litgen_fallback_13
-                        if (__litgen_fallback_13 := config_value("cloud_account.name"))
+                        __litgen_fallback_10
+                        if (__litgen_fallback_10 := config_value("cloud_account.name"))
                         is not None
                         else (
-                            __litgen_fallback_12
+                            __litgen_fallback_9
                             if (
-                                __litgen_fallback_12 := (
+                                __litgen_fallback_9 := (
                                     cast(
                                         str | None,
                                         get_path(
@@ -1862,21 +1692,19 @@ class Studio:
         ) is not None and (
             _normalize_slug(
                 (
-                    __litgen_fallback_14
+                    __litgen_fallback_11
                     if (
-                        __litgen_fallback_14 := None
+                        __litgen_fallback_11 := None
                         if cloud is None
                         else _mapped_to_wire(
                             cloud,
                             {
                                 "AWS": "AWS",
                                 "GCP": "GCP",
-                                "LAMBDA_LABS": "LAMBDA_LABS",
                                 "LIGHTNING": "LIGHTNING",
                                 "NEBIUS": "NEBIUS",
                                 "aws": "AWS",
                                 "gcp": "GCP",
-                                "lambda_labs": "LAMBDA_LABS",
                                 "lightning": "LIGHTNING",
                                 "nebius": "NEBIUS",
                             },
@@ -1885,13 +1713,13 @@ class Studio:
                     )
                     is not None
                     else (
-                        __litgen_fallback_13
-                        if (__litgen_fallback_13 := config_value("cloud_account.name"))
+                        __litgen_fallback_10
+                        if (__litgen_fallback_10 := config_value("cloud_account.name"))
                         is not None
                         else (
-                            __litgen_fallback_12
+                            __litgen_fallback_9
                             if (
-                                __litgen_fallback_12 := (
+                                __litgen_fallback_9 := (
                                     cast(
                                         str | None,
                                         get_path(
@@ -1965,21 +1793,19 @@ class Studio:
         if (
             _normalize_slug(
                 (
-                    __litgen_fallback_17
+                    __litgen_fallback_14
                     if (
-                        __litgen_fallback_17 := None
+                        __litgen_fallback_14 := None
                         if cloud is None
                         else _mapped_to_wire(
                             cloud,
                             {
                                 "AWS": "AWS",
                                 "GCP": "GCP",
-                                "LAMBDA_LABS": "LAMBDA_LABS",
                                 "LIGHTNING": "LIGHTNING",
                                 "NEBIUS": "NEBIUS",
                                 "aws": "AWS",
                                 "gcp": "GCP",
-                                "lambda_labs": "LAMBDA_LABS",
                                 "lightning": "LIGHTNING",
                                 "nebius": "NEBIUS",
                             },
@@ -1988,13 +1814,13 @@ class Studio:
                     )
                     is not None
                     else (
-                        __litgen_fallback_16
-                        if (__litgen_fallback_16 := config_value("cloud_account.name"))
+                        __litgen_fallback_13
+                        if (__litgen_fallback_13 := config_value("cloud_account.name"))
                         is not None
                         else (
-                            __litgen_fallback_15
+                            __litgen_fallback_12
                             if (
-                                __litgen_fallback_15 := (
+                                __litgen_fallback_12 := (
                                     cast(
                                         str | None,
                                         get_path(
@@ -2018,21 +1844,19 @@ class Studio:
         ) is not None and (
             _normalize_slug(
                 (
-                    __litgen_fallback_17
+                    __litgen_fallback_14
                     if (
-                        __litgen_fallback_17 := None
+                        __litgen_fallback_14 := None
                         if cloud is None
                         else _mapped_to_wire(
                             cloud,
                             {
                                 "AWS": "AWS",
                                 "GCP": "GCP",
-                                "LAMBDA_LABS": "LAMBDA_LABS",
                                 "LIGHTNING": "LIGHTNING",
                                 "NEBIUS": "NEBIUS",
                                 "aws": "AWS",
                                 "gcp": "GCP",
-                                "lambda_labs": "LAMBDA_LABS",
                                 "lightning": "LIGHTNING",
                                 "nebius": "NEBIUS",
                             },
@@ -2041,13 +1865,13 @@ class Studio:
                     )
                     is not None
                     else (
-                        __litgen_fallback_16
-                        if (__litgen_fallback_16 := config_value("cloud_account.name"))
+                        __litgen_fallback_13
+                        if (__litgen_fallback_13 := config_value("cloud_account.name"))
                         is not None
                         else (
-                            __litgen_fallback_15
+                            __litgen_fallback_12
                             if (
-                                __litgen_fallback_15 := (
+                                __litgen_fallback_12 := (
                                     cast(
                                         str | None,
                                         get_path(
@@ -2392,8 +2216,8 @@ class Studio:
             _to_wire(
                 _required_value(
                     (
-                        __litgen_fallback_39
-                        if (__litgen_fallback_39 := name) is not None
+                        __litgen_fallback_33
+                        if (__litgen_fallback_33 := name) is not None
                         else (
                             cast(
                                 str | None,
@@ -2414,8 +2238,8 @@ class Studio:
             _to_wire(
                 _required_value(
                     (
-                        __litgen_fallback_38
-                        if (__litgen_fallback_38 := name) is not None
+                        __litgen_fallback_32
+                        if (__litgen_fallback_32 := name) is not None
                         else (
                             cast(
                                 str | None,
@@ -2431,9 +2255,9 @@ class Studio:
             ),
         )
         created_arg_cluster_id = (
-            __litgen_fallback_37
+            __litgen_fallback_31
             if (
-                __litgen_fallback_37 := (
+                __litgen_fallback_31 := (
                     (
                         cast(
                             str | None,
@@ -2446,21 +2270,19 @@ class Studio:
                     if (
                         _normalize_slug(
                             (
-                                __litgen_fallback_35
+                                __litgen_fallback_29
                                 if (
-                                    __litgen_fallback_35 := None
+                                    __litgen_fallback_29 := None
                                     if cloud is None
                                     else _mapped_to_wire(
                                         cloud,
                                         {
                                             "AWS": "AWS",
                                             "GCP": "GCP",
-                                            "LAMBDA_LABS": "LAMBDA_LABS",
                                             "LIGHTNING": "LIGHTNING",
                                             "NEBIUS": "NEBIUS",
                                             "aws": "AWS",
                                             "gcp": "GCP",
-                                            "lambda_labs": "LAMBDA_LABS",
                                             "lightning": "LIGHTNING",
                                             "nebius": "NEBIUS",
                                         },
@@ -2469,17 +2291,17 @@ class Studio:
                                 )
                                 is not None
                                 else (
-                                    __litgen_fallback_34
+                                    __litgen_fallback_28
                                     if (
-                                        __litgen_fallback_34 := config_value(
+                                        __litgen_fallback_28 := config_value(
                                             "cloud_account.name"
                                         )
                                     )
                                     is not None
                                     else (
-                                        __litgen_fallback_33
+                                        __litgen_fallback_27
                                         if (
-                                            __litgen_fallback_33 := (
+                                            __litgen_fallback_27 := (
                                                 cast(
                                                     str | None,
                                                     get_path(
@@ -2505,21 +2327,19 @@ class Studio:
                     and (
                         _normalize_slug(
                             (
-                                __litgen_fallback_35
+                                __litgen_fallback_29
                                 if (
-                                    __litgen_fallback_35 := None
+                                    __litgen_fallback_29 := None
                                     if cloud is None
                                     else _mapped_to_wire(
                                         cloud,
                                         {
                                             "AWS": "AWS",
                                             "GCP": "GCP",
-                                            "LAMBDA_LABS": "LAMBDA_LABS",
                                             "LIGHTNING": "LIGHTNING",
                                             "NEBIUS": "NEBIUS",
                                             "aws": "AWS",
                                             "gcp": "GCP",
-                                            "lambda_labs": "LAMBDA_LABS",
                                             "lightning": "LIGHTNING",
                                             "nebius": "NEBIUS",
                                         },
@@ -2528,17 +2348,17 @@ class Studio:
                                 )
                                 is not None
                                 else (
-                                    __litgen_fallback_34
+                                    __litgen_fallback_28
                                     if (
-                                        __litgen_fallback_34 := config_value(
+                                        __litgen_fallback_28 := config_value(
                                             "cloud_account.name"
                                         )
                                     )
                                     is not None
                                     else (
-                                        __litgen_fallback_33
+                                        __litgen_fallback_27
                                         if (
-                                            __litgen_fallback_33 := (
+                                            __litgen_fallback_27 := (
                                                 cast(
                                                     str | None,
                                                     get_path(
@@ -2575,21 +2395,19 @@ class Studio:
                         if (
                             _normalize_slug(
                                 (
-                                    __litgen_fallback_32
+                                    __litgen_fallback_26
                                     if (
-                                        __litgen_fallback_32 := None
+                                        __litgen_fallback_26 := None
                                         if cloud is None
                                         else _mapped_to_wire(
                                             cloud,
                                             {
                                                 "AWS": "AWS",
                                                 "GCP": "GCP",
-                                                "LAMBDA_LABS": "LAMBDA_LABS",
                                                 "LIGHTNING": "LIGHTNING",
                                                 "NEBIUS": "NEBIUS",
                                                 "aws": "AWS",
                                                 "gcp": "GCP",
-                                                "lambda_labs": "LAMBDA_LABS",
                                                 "lightning": "LIGHTNING",
                                                 "nebius": "NEBIUS",
                                             },
@@ -2598,17 +2416,17 @@ class Studio:
                                     )
                                     is not None
                                     else (
-                                        __litgen_fallback_31
+                                        __litgen_fallback_25
                                         if (
-                                            __litgen_fallback_31 := config_value(
+                                            __litgen_fallback_25 := config_value(
                                                 "cloud_account.name"
                                             )
                                         )
                                         is not None
                                         else (
-                                            __litgen_fallback_30
+                                            __litgen_fallback_24
                                             if (
-                                                __litgen_fallback_30 := (
+                                                __litgen_fallback_24 := (
                                                     cast(
                                                         str | None,
                                                         get_path(
@@ -2634,21 +2452,19 @@ class Studio:
                         and (
                             _normalize_slug(
                                 (
-                                    __litgen_fallback_32
+                                    __litgen_fallback_26
                                     if (
-                                        __litgen_fallback_32 := None
+                                        __litgen_fallback_26 := None
                                         if cloud is None
                                         else _mapped_to_wire(
                                             cloud,
                                             {
                                                 "AWS": "AWS",
                                                 "GCP": "GCP",
-                                                "LAMBDA_LABS": "LAMBDA_LABS",
                                                 "LIGHTNING": "LIGHTNING",
                                                 "NEBIUS": "NEBIUS",
                                                 "aws": "AWS",
                                                 "gcp": "GCP",
-                                                "lambda_labs": "LAMBDA_LABS",
                                                 "lightning": "LIGHTNING",
                                                 "nebius": "NEBIUS",
                                             },
@@ -2657,17 +2473,17 @@ class Studio:
                                     )
                                     is not None
                                     else (
-                                        __litgen_fallback_31
+                                        __litgen_fallback_25
                                         if (
-                                            __litgen_fallback_31 := config_value(
+                                            __litgen_fallback_25 := config_value(
                                                 "cloud_account.name"
                                             )
                                         )
                                         is not None
                                         else (
-                                            __litgen_fallback_30
+                                            __litgen_fallback_24
                                             if (
-                                                __litgen_fallback_30 := (
+                                                __litgen_fallback_24 := (
                                                     cast(
                                                         str | None,
                                                         get_path(
@@ -2696,8 +2512,8 @@ class Studio:
                                     str | None,
                                     get_path(
                                         (
-                                            lambda_labs_account
-                                            if lambda_labs_account is not None
+                                            nebius_account
+                                            if nebius_account is not None
                                             else {}
                                         ),
                                         "id",
@@ -2708,21 +2524,19 @@ class Studio:
                             if (
                                 _normalize_slug(
                                     (
-                                        __litgen_fallback_29
+                                        __litgen_fallback_23
                                         if (
-                                            __litgen_fallback_29 := None
+                                            __litgen_fallback_23 := None
                                             if cloud is None
                                             else _mapped_to_wire(
                                                 cloud,
                                                 {
                                                     "AWS": "AWS",
                                                     "GCP": "GCP",
-                                                    "LAMBDA_LABS": "LAMBDA_LABS",
                                                     "LIGHTNING": "LIGHTNING",
                                                     "NEBIUS": "NEBIUS",
                                                     "aws": "AWS",
                                                     "gcp": "GCP",
-                                                    "lambda_labs": "LAMBDA_LABS",
                                                     "lightning": "LIGHTNING",
                                                     "nebius": "NEBIUS",
                                                 },
@@ -2731,17 +2545,17 @@ class Studio:
                                         )
                                         is not None
                                         else (
-                                            __litgen_fallback_28
+                                            __litgen_fallback_22
                                             if (
-                                                __litgen_fallback_28 := config_value(
+                                                __litgen_fallback_22 := config_value(
                                                     "cloud_account.name"
                                                 )
                                             )
                                             is not None
                                             else (
-                                                __litgen_fallback_27
+                                                __litgen_fallback_21
                                                 if (
-                                                    __litgen_fallback_27 := (
+                                                    __litgen_fallback_21 := (
                                                         cast(
                                                             str | None,
                                                             get_path(
@@ -2768,21 +2582,19 @@ class Studio:
                             and (
                                 _normalize_slug(
                                     (
-                                        __litgen_fallback_29
+                                        __litgen_fallback_23
                                         if (
-                                            __litgen_fallback_29 := None
+                                            __litgen_fallback_23 := None
                                             if cloud is None
                                             else _mapped_to_wire(
                                                 cloud,
                                                 {
                                                     "AWS": "AWS",
                                                     "GCP": "GCP",
-                                                    "LAMBDA_LABS": "LAMBDA_LABS",
                                                     "LIGHTNING": "LIGHTNING",
                                                     "NEBIUS": "NEBIUS",
                                                     "aws": "AWS",
                                                     "gcp": "GCP",
-                                                    "lambda_labs": "LAMBDA_LABS",
                                                     "lightning": "LIGHTNING",
                                                     "nebius": "NEBIUS",
                                                 },
@@ -2791,17 +2603,17 @@ class Studio:
                                         )
                                         is not None
                                         else (
-                                            __litgen_fallback_28
+                                            __litgen_fallback_22
                                             if (
-                                                __litgen_fallback_28 := config_value(
+                                                __litgen_fallback_22 := config_value(
                                                     "cloud_account.name"
                                                 )
                                             )
                                             is not None
                                             else (
-                                                __litgen_fallback_27
+                                                __litgen_fallback_21
                                                 if (
-                                                    __litgen_fallback_27 := (
+                                                    __litgen_fallback_21 := (
                                                         cast(
                                                             str | None,
                                                             get_path(
@@ -2824,15 +2636,15 @@ class Studio:
                                     )
                                 )
                             )
-                            == "lambda_labs"
+                            == "nebius"
                             else (
                                 (
                                     cast(
                                         str | None,
                                         get_path(
                                             (
-                                                nebius_account
-                                                if nebius_account is not None
+                                                lightning_account
+                                                if lightning_account is not None
                                                 else {}
                                             ),
                                             "id",
@@ -2843,21 +2655,19 @@ class Studio:
                                 if (
                                     _normalize_slug(
                                         (
-                                            __litgen_fallback_26
+                                            __litgen_fallback_20
                                             if (
-                                                __litgen_fallback_26 := None
+                                                __litgen_fallback_20 := None
                                                 if cloud is None
                                                 else _mapped_to_wire(
                                                     cloud,
                                                     {
                                                         "AWS": "AWS",
                                                         "GCP": "GCP",
-                                                        "LAMBDA_LABS": "LAMBDA_LABS",
                                                         "LIGHTNING": "LIGHTNING",
                                                         "NEBIUS": "NEBIUS",
                                                         "aws": "AWS",
                                                         "gcp": "GCP",
-                                                        "lambda_labs": "LAMBDA_LABS",
                                                         "lightning": "LIGHTNING",
                                                         "nebius": "NEBIUS",
                                                     },
@@ -2866,18 +2676,18 @@ class Studio:
                                             )
                                             is not None
                                             else (
-                                                __litgen_fallback_25
+                                                __litgen_fallback_19
                                                 if (
-                                                    __litgen_fallback_25
+                                                    __litgen_fallback_19
                                                     := config_value(
                                                         "cloud_account.name"
                                                     )
                                                 )
                                                 is not None
                                                 else (
-                                                    __litgen_fallback_24
+                                                    __litgen_fallback_18
                                                     if (
-                                                        __litgen_fallback_24 := (
+                                                        __litgen_fallback_18 := (
                                                             cast(
                                                                 str | None,
                                                                 get_path(
@@ -2906,21 +2716,19 @@ class Studio:
                                 and (
                                     _normalize_slug(
                                         (
-                                            __litgen_fallback_26
+                                            __litgen_fallback_20
                                             if (
-                                                __litgen_fallback_26 := None
+                                                __litgen_fallback_20 := None
                                                 if cloud is None
                                                 else _mapped_to_wire(
                                                     cloud,
                                                     {
                                                         "AWS": "AWS",
                                                         "GCP": "GCP",
-                                                        "LAMBDA_LABS": "LAMBDA_LABS",
                                                         "LIGHTNING": "LIGHTNING",
                                                         "NEBIUS": "NEBIUS",
                                                         "aws": "AWS",
                                                         "gcp": "GCP",
-                                                        "lambda_labs": "LAMBDA_LABS",
                                                         "lightning": "LIGHTNING",
                                                         "nebius": "NEBIUS",
                                                     },
@@ -2929,18 +2737,18 @@ class Studio:
                                             )
                                             is not None
                                             else (
-                                                __litgen_fallback_25
+                                                __litgen_fallback_19
                                                 if (
-                                                    __litgen_fallback_25
+                                                    __litgen_fallback_19
                                                     := config_value(
                                                         "cloud_account.name"
                                                     )
                                                 )
                                                 is not None
                                                 else (
-                                                    __litgen_fallback_24
+                                                    __litgen_fallback_18
                                                     if (
-                                                        __litgen_fallback_24 := (
+                                                        __litgen_fallback_18 := (
                                                             cast(
                                                                 str | None,
                                                                 get_path(
@@ -2965,201 +2773,56 @@ class Studio:
                                         )
                                     )
                                 )
-                                == "nebius"
+                                == "lightning"
                                 else (
-                                    (
-                                        cast(
-                                            str | None,
-                                            get_path(
-                                                (
-                                                    lightning_account
-                                                    if lightning_account is not None
-                                                    else {}
-                                                ),
-                                                "id",
-                                            ),
-                                        )
-                                        or None
-                                    )
+                                    __litgen_fallback_17
                                     if (
-                                        _normalize_slug(
-                                            (
-                                                __litgen_fallback_23
-                                                if (
-                                                    __litgen_fallback_23 := None
-                                                    if cloud is None
-                                                    else _mapped_to_wire(
-                                                        cloud,
-                                                        {
-                                                            "AWS": "AWS",
-                                                            "GCP": "GCP",
-                                                            "LAMBDA_LABS": "LAMBDA_LABS",
-                                                            "LIGHTNING": "LIGHTNING",
-                                                            "NEBIUS": "NEBIUS",
-                                                            "aws": "AWS",
-                                                            "gcp": "GCP",
-                                                            "lambda_labs": "LAMBDA_LABS",
-                                                            "lightning": "LIGHTNING",
-                                                            "nebius": "NEBIUS",
-                                                        },
-                                                        allow_unknown=True,
-                                                    )
-                                                )
-                                                is not None
-                                                else (
-                                                    __litgen_fallback_22
-                                                    if (
-                                                        __litgen_fallback_22
-                                                        := config_value(
-                                                            "cloud_account.name"
-                                                        )
-                                                    )
-                                                    is not None
-                                                    else (
-                                                        __litgen_fallback_21
-                                                        if (
-                                                            __litgen_fallback_21 := (
-                                                                cast(
-                                                                    str | None,
-                                                                    get_path(
-                                                                        (
-                                                                            current._data
-                                                                            if current
-                                                                            is not None
-                                                                            else {}
-                                                                        ),
-                                                                        "cluster_id",
-                                                                    ),
-                                                                )
-                                                                or None
-                                                            )
-                                                        )
-                                                        is not None
-                                                        else config_value(
-                                                            "cloud_provider.name"
-                                                        )
-                                                    )
-                                                )
-                                            )
+                                        __litgen_fallback_17 := None
+                                        if cloud is None
+                                        else _mapped_to_wire(
+                                            cloud,
+                                            {
+                                                "AWS": "AWS",
+                                                "GCP": "GCP",
+                                                "LIGHTNING": "LIGHTNING",
+                                                "NEBIUS": "NEBIUS",
+                                                "aws": "AWS",
+                                                "gcp": "GCP",
+                                                "lightning": "LIGHTNING",
+                                                "nebius": "NEBIUS",
+                                            },
+                                            allow_unknown=True,
                                         )
                                     )
                                     is not None
-                                    and (
-                                        _normalize_slug(
-                                            (
-                                                __litgen_fallback_23
-                                                if (
-                                                    __litgen_fallback_23 := None
-                                                    if cloud is None
-                                                    else _mapped_to_wire(
-                                                        cloud,
-                                                        {
-                                                            "AWS": "AWS",
-                                                            "GCP": "GCP",
-                                                            "LAMBDA_LABS": "LAMBDA_LABS",
-                                                            "LIGHTNING": "LIGHTNING",
-                                                            "NEBIUS": "NEBIUS",
-                                                            "aws": "AWS",
-                                                            "gcp": "GCP",
-                                                            "lambda_labs": "LAMBDA_LABS",
-                                                            "lightning": "LIGHTNING",
-                                                            "nebius": "NEBIUS",
-                                                        },
-                                                        allow_unknown=True,
-                                                    )
-                                                )
-                                                is not None
-                                                else (
-                                                    __litgen_fallback_22
-                                                    if (
-                                                        __litgen_fallback_22
-                                                        := config_value(
-                                                            "cloud_account.name"
-                                                        )
-                                                    )
-                                                    is not None
-                                                    else (
-                                                        __litgen_fallback_21
-                                                        if (
-                                                            __litgen_fallback_21 := (
-                                                                cast(
-                                                                    str | None,
-                                                                    get_path(
-                                                                        (
-                                                                            current._data
-                                                                            if current
-                                                                            is not None
-                                                                            else {}
-                                                                        ),
-                                                                        "cluster_id",
-                                                                    ),
-                                                                )
-                                                                or None
-                                                            )
-                                                        )
-                                                        is not None
-                                                        else config_value(
-                                                            "cloud_provider.name"
-                                                        )
-                                                    )
-                                                )
-                                            )
-                                        )
-                                    )
-                                    == "lightning"
                                     else (
-                                        __litgen_fallback_20
+                                        __litgen_fallback_16
                                         if (
-                                            __litgen_fallback_20 := None
-                                            if cloud is None
-                                            else _mapped_to_wire(
-                                                cloud,
-                                                {
-                                                    "AWS": "AWS",
-                                                    "GCP": "GCP",
-                                                    "LAMBDA_LABS": "LAMBDA_LABS",
-                                                    "LIGHTNING": "LIGHTNING",
-                                                    "NEBIUS": "NEBIUS",
-                                                    "aws": "AWS",
-                                                    "gcp": "GCP",
-                                                    "lambda_labs": "LAMBDA_LABS",
-                                                    "lightning": "LIGHTNING",
-                                                    "nebius": "NEBIUS",
-                                                },
-                                                allow_unknown=True,
+                                            __litgen_fallback_16 := config_value(
+                                                "cloud_account.name"
                                             )
                                         )
                                         is not None
                                         else (
-                                            __litgen_fallback_19
+                                            __litgen_fallback_15
                                             if (
-                                                __litgen_fallback_19 := config_value(
-                                                    "cloud_account.name"
+                                                __litgen_fallback_15 := (
+                                                    cast(
+                                                        str | None,
+                                                        get_path(
+                                                            (
+                                                                current._data
+                                                                if current is not None
+                                                                else {}
+                                                            ),
+                                                            "cluster_id",
+                                                        ),
+                                                    )
+                                                    or None
                                                 )
                                             )
                                             is not None
-                                            else (
-                                                __litgen_fallback_18
-                                                if (
-                                                    __litgen_fallback_18 := (
-                                                        cast(
-                                                            str | None,
-                                                            get_path(
-                                                                (
-                                                                    current._data
-                                                                    if current
-                                                                    is not None
-                                                                    else {}
-                                                                ),
-                                                                "cluster_id",
-                                                            ),
-                                                        )
-                                                        or None
-                                                    )
-                                                )
-                                                is not None
-                                                else config_value("cloud_provider.name")
-                                            )
+                                            else config_value("cloud_provider.name")
                                         )
                                     )
                                 )
@@ -3170,9 +2833,9 @@ class Studio:
             )
             is not None
             else (
-                __litgen_fallback_36
+                __litgen_fallback_30
                 if (
-                    __litgen_fallback_36 := (
+                    __litgen_fallback_30 := (
                         cast(
                             str | None,
                             get_path(
@@ -3208,9 +2871,9 @@ class Studio:
         created_arg_studio_type = (
             _required_value(
                 (
-                    __litgen_fallback_40
+                    __litgen_fallback_34
                     if (
-                        __litgen_fallback_40 := (
+                        __litgen_fallback_34 := (
                             cast(
                                 str | None,
                                 get_path(
@@ -3247,9 +2910,9 @@ class Studio:
             )
             if studio_type is not None
             else (
-                __litgen_fallback_42
+                __litgen_fallback_36
                 if (
-                    __litgen_fallback_42 := (
+                    __litgen_fallback_36 := (
                         cast(
                             str | None,
                             get_path(
@@ -3262,9 +2925,9 @@ class Studio:
                 )
                 is not None
                 else (
-                    __litgen_fallback_41
+                    __litgen_fallback_35
                     if (
-                        __litgen_fallback_41 := (
+                        __litgen_fallback_35 := (
                             cast(
                                 str | None,
                                 get_path(

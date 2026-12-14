@@ -257,12 +257,6 @@ const getOrganizationJSONFields: Record<string, readonly JSONField[]> = {
       map: false,
     },
     {
-      name: "disallow_lambda_saas",
-      jsonName: "disallowLambdaSaas",
-      message: "",
-      map: false,
-    },
-    {
       name: "disallow_lightning_saas",
       jsonName: "disallowLightningSaas",
       message: "",
@@ -625,12 +619,6 @@ const listOrganizationsJSONFields: Record<string, readonly JSONField[]> = {
     {
       name: "disallow_gcp_saas",
       jsonName: "disallowGcpSaas",
-      message: "",
-      map: false,
-    },
-    {
-      name: "disallow_lambda_saas",
-      jsonName: "disallowLambdaSaas",
       message: "",
       map: false,
     },

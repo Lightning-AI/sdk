@@ -115,7 +115,7 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 	var recipeValue15Present bool
 	if !recipeValue15Present {
 		if cloud != nil {
-			recipeValue15 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LAMBDA_LABS": "LAMBDA_LABS", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lambda_labs": "LAMBDA_LABS", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
+			recipeValue15 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
 			recipeValue15Present = true
 		}
 	}
@@ -191,7 +191,7 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 	var recipeValue21Present bool
 	if !recipeValue21Present {
 		if cloud != nil {
-			recipeValue21 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LAMBDA_LABS": "LAMBDA_LABS", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lambda_labs": "LAMBDA_LABS", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
+			recipeValue21 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
 			recipeValue21Present = true
 		}
 	}
@@ -262,12 +262,12 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 			gcpAccount = gcpAccountCandidate1
 		}
 	}
-	var lambdaLabsAccount map[string]any
+	var nebiusAccount map[string]any
 	var recipeValue27 string
 	var recipeValue27Present bool
 	if !recipeValue27Present {
 		if cloud != nil {
-			recipeValue27 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LAMBDA_LABS": "LAMBDA_LABS", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lambda_labs": "LAMBDA_LABS", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
+			recipeValue27 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
 			recipeValue27Present = true
 		}
 	}
@@ -298,90 +298,14 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 			recipeValue27Present = true
 		}
 	}
-	if recipeValue27Present && strings.ReplaceAll(strings.ToLower(recipeValue27), " ", "-") == string("lambda_labs") {
+	if recipeValue27Present && strings.ReplaceAll(strings.ToLower(recipeValue27), " ", "-") == string("nebius") {
 		recipeStepField22Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
 		recipeStepField22, _ := recipeStepField22Raw.(string)
-		lambdaLabsAccountResponse, err := func() (map[string]any, error) {
-			tr, _ := session()
-			svc := api.NewClusterServiceClient(tr)
-			requestQuery := map[string]string{}
-			requestQuery["project_id"] = fmt.Sprint(recipeStepField22)
-			data, err := svc.ListClusters(ctx, requestQuery)
-			if err != nil {
-				return nil, err
-			}
-			return data, nil
-		}()
-		if err != nil {
-			return nil, err
-		}
-		var lambdaLabsAccountCandidate0 map[string]any
-		var lambdaLabsAccountCandidate1 map[string]any
-		lambdaLabsAccountItems, _ := runtime.AtPath(lambdaLabsAccountResponse, []string{"clusters"}).([]any)
-		for _, rawItem := range lambdaLabsAccountItems {
-			item, ok := rawItem.(map[string]any)
-			if !ok {
-				continue
-			}
-			if lambdaLabsAccountCandidate0 == nil && fmt.Sprint(runtime.AtPath(item, []string{"spec", "cluster_type"})) == fmt.Sprint("CLUSTER_TYPE_GLOBAL") && fmt.Sprint(runtime.AtPath(item, []string{"id"})) == fmt.Sprint(string("lightning-lambda-prod")) {
-				lambdaLabsAccountCandidate0 = item
-			}
-			if lambdaLabsAccountCandidate1 == nil && fmt.Sprint(runtime.AtPath(item, []string{"spec", "cluster_type"})) == fmt.Sprint("CLUSTER_TYPE_GLOBAL") && runtime.AtPath(item, []string{"spec", "lambda_labs_v1"}) != nil {
-				lambdaLabsAccountCandidate1 = item
-			}
-			if lambdaLabsAccountCandidate0 != nil {
-				break
-			}
-		}
-		lambdaLabsAccount = lambdaLabsAccountCandidate0
-		if lambdaLabsAccount == nil {
-			lambdaLabsAccount = lambdaLabsAccountCandidate1
-		}
-	}
-	var nebiusAccount map[string]any
-	var recipeValue33 string
-	var recipeValue33Present bool
-	if !recipeValue33Present {
-		if cloud != nil {
-			recipeValue33 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LAMBDA_LABS": "LAMBDA_LABS", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lambda_labs": "LAMBDA_LABS", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
-			recipeValue33Present = true
-		}
-	}
-	if !recipeValue33Present {
-		recipeConfig29, recipeConfig29Present := runtime.ConfigValue("cloud_account.name")
-		if recipeConfig29Present {
-			recipeValue33 = recipeConfig29
-			recipeValue33Present = true
-		}
-	}
-	if !recipeValue33Present {
-		var recipeStepData30 map[string]any
-		if current != nil {
-			recipeStepData30 = current.data
-		}
-		recipeStepField31Raw := runtime.AtPath(recipeStepData30, []string{"cluster_id"})
-		recipeStepField31, recipeStepField31Present := recipeStepField31Raw.(string)
-		recipeStepField31Present = recipeStepField31Present && recipeStepField31 != ""
-		if recipeStepField31Present {
-			recipeValue33 = recipeStepField31
-			recipeValue33Present = true
-		}
-	}
-	if !recipeValue33Present {
-		recipeConfig32, recipeConfig32Present := runtime.ConfigValue("cloud_provider.name")
-		if recipeConfig32Present {
-			recipeValue33 = recipeConfig32
-			recipeValue33Present = true
-		}
-	}
-	if recipeValue33Present && strings.ReplaceAll(strings.ToLower(recipeValue33), " ", "-") == string("nebius") {
-		recipeStepField28Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
-		recipeStepField28, _ := recipeStepField28Raw.(string)
 		nebiusAccountResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewClusterServiceClient(tr)
 			requestQuery := map[string]string{}
-			requestQuery["project_id"] = fmt.Sprint(recipeStepField28)
+			requestQuery["project_id"] = fmt.Sprint(recipeStepField22)
 			data, err := svc.ListClusters(ctx, requestQuery)
 			if err != nil {
 				return nil, err
@@ -415,49 +339,49 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 		}
 	}
 	var lightningAccount map[string]any
-	var recipeValue39 string
-	var recipeValue39Present bool
-	if !recipeValue39Present {
+	var recipeValue33 string
+	var recipeValue33Present bool
+	if !recipeValue33Present {
 		if cloud != nil {
-			recipeValue39 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LAMBDA_LABS": "LAMBDA_LABS", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lambda_labs": "LAMBDA_LABS", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
-			recipeValue39Present = true
+			recipeValue33 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
+			recipeValue33Present = true
 		}
 	}
-	if !recipeValue39Present {
-		recipeConfig35, recipeConfig35Present := runtime.ConfigValue("cloud_account.name")
-		if recipeConfig35Present {
-			recipeValue39 = recipeConfig35
-			recipeValue39Present = true
+	if !recipeValue33Present {
+		recipeConfig29, recipeConfig29Present := runtime.ConfigValue("cloud_account.name")
+		if recipeConfig29Present {
+			recipeValue33 = recipeConfig29
+			recipeValue33Present = true
 		}
 	}
-	if !recipeValue39Present {
-		var recipeStepData36 map[string]any
+	if !recipeValue33Present {
+		var recipeStepData30 map[string]any
 		if current != nil {
-			recipeStepData36 = current.data
+			recipeStepData30 = current.data
 		}
-		recipeStepField37Raw := runtime.AtPath(recipeStepData36, []string{"cluster_id"})
-		recipeStepField37, recipeStepField37Present := recipeStepField37Raw.(string)
-		recipeStepField37Present = recipeStepField37Present && recipeStepField37 != ""
-		if recipeStepField37Present {
-			recipeValue39 = recipeStepField37
-			recipeValue39Present = true
-		}
-	}
-	if !recipeValue39Present {
-		recipeConfig38, recipeConfig38Present := runtime.ConfigValue("cloud_provider.name")
-		if recipeConfig38Present {
-			recipeValue39 = recipeConfig38
-			recipeValue39Present = true
+		recipeStepField31Raw := runtime.AtPath(recipeStepData30, []string{"cluster_id"})
+		recipeStepField31, recipeStepField31Present := recipeStepField31Raw.(string)
+		recipeStepField31Present = recipeStepField31Present && recipeStepField31 != ""
+		if recipeStepField31Present {
+			recipeValue33 = recipeStepField31
+			recipeValue33Present = true
 		}
 	}
-	if recipeValue39Present && strings.ReplaceAll(strings.ToLower(recipeValue39), " ", "-") == string("lightning") {
-		recipeStepField34Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
-		recipeStepField34, _ := recipeStepField34Raw.(string)
+	if !recipeValue33Present {
+		recipeConfig32, recipeConfig32Present := runtime.ConfigValue("cloud_provider.name")
+		if recipeConfig32Present {
+			recipeValue33 = recipeConfig32
+			recipeValue33Present = true
+		}
+	}
+	if recipeValue33Present && strings.ReplaceAll(strings.ToLower(recipeValue33), " ", "-") == string("lightning") {
+		recipeStepField28Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
+		recipeStepField28, _ := recipeStepField28Raw.(string)
 		lightningAccountResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewClusterServiceClient(tr)
 			requestQuery := map[string]string{}
-			requestQuery["project_id"] = fmt.Sprint(recipeStepField34)
+			requestQuery["project_id"] = fmt.Sprint(recipeStepField28)
 			data, err := svc.ListClusters(ctx, requestQuery)
 			if err != nil {
 				return nil, err
@@ -492,19 +416,19 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 	}
 	var managedExplicit map[string]any
 	if studioType != nil {
-		var recipeStepData40 map[string]any
+		var recipeStepData34 map[string]any
 		if organization != nil {
-			recipeStepData40 = organization.data
+			recipeStepData34 = organization.data
 		}
-		recipeStepField41Raw := runtime.AtPath(recipeStepData40, []string{"id"})
-		recipeStepField41, recipeStepField41Present := recipeStepField41Raw.(string)
-		recipeStepField41Present = recipeStepField41Present && recipeStepField41 != ""
+		recipeStepField35Raw := runtime.AtPath(recipeStepData34, []string{"id"})
+		recipeStepField35, recipeStepField35Present := recipeStepField35Raw.(string)
+		recipeStepField35Present = recipeStepField35Present && recipeStepField35 != ""
 		managedExplicitResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewCloudSpaceEnvironmentTemplateServiceClient(tr)
 			requestQuery := map[string]string{}
-			if recipeStepField41Present {
-				requestQuery["org_id"] = fmt.Sprint(recipeStepField41)
+			if recipeStepField35Present {
+				requestQuery["org_id"] = fmt.Sprint(recipeStepField35)
 			}
 			data, err := svc.ListManagedCloudSpaceEnvironmentTemplates(ctx, requestQuery)
 			if err != nil {
@@ -546,19 +470,19 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 		}
 	}
 	var organizationExplicit map[string]any
-	recipeStepField43Raw := runtime.AtPath(managedExplicit, []string{"id"})
-	recipeStepField43, recipeStepField43Present := recipeStepField43Raw.(string)
-	recipeStepField43Present = recipeStepField43Present && recipeStepField43 != ""
-	recipeStepField44Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_type"})
-	recipeStepField44, _ := recipeStepField44Raw.(string)
-	if studioType != nil && !(recipeStepField43Present) && recipeStepField44 == string("organization") {
-		recipeStepField42Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_id"})
-		recipeStepField42, _ := recipeStepField42Raw.(string)
+	recipeStepField37Raw := runtime.AtPath(managedExplicit, []string{"id"})
+	recipeStepField37, recipeStepField37Present := recipeStepField37Raw.(string)
+	recipeStepField37Present = recipeStepField37Present && recipeStepField37 != ""
+	recipeStepField38Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_type"})
+	recipeStepField38, _ := recipeStepField38Raw.(string)
+	if studioType != nil && !(recipeStepField37Present) && recipeStepField38 == string("organization") {
+		recipeStepField36Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_id"})
+		recipeStepField36, _ := recipeStepField36Raw.(string)
 		organizationExplicitResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewCloudSpaceEnvironmentTemplateServiceClient(tr)
 			requestQuery := map[string]string{}
-			requestQuery["org_id"] = fmt.Sprint(recipeStepField42)
+			requestQuery["org_id"] = fmt.Sprint(recipeStepField36)
 			data, err := svc.ListCloudSpaceEnvironmentTemplates(ctx, requestQuery)
 			if err != nil {
 				return nil, err
@@ -599,27 +523,27 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 		}
 	}
 	var managedDefault map[string]any
-	var recipeStepData47 map[string]any
+	var recipeStepData41 map[string]any
 	if current != nil {
-		recipeStepData47 = current.data
+		recipeStepData41 = current.data
 	}
-	recipeStepField48Raw := runtime.AtPath(recipeStepData47, []string{"id"})
-	recipeStepField48, recipeStepField48Present := recipeStepField48Raw.(string)
-	recipeStepField48Present = recipeStepField48Present && recipeStepField48 != ""
-	if !(studioType != nil) && !(recipeStepField48Present) {
-		var recipeStepData45 map[string]any
+	recipeStepField42Raw := runtime.AtPath(recipeStepData41, []string{"id"})
+	recipeStepField42, recipeStepField42Present := recipeStepField42Raw.(string)
+	recipeStepField42Present = recipeStepField42Present && recipeStepField42 != ""
+	if !(studioType != nil) && !(recipeStepField42Present) {
+		var recipeStepData39 map[string]any
 		if organization != nil {
-			recipeStepData45 = organization.data
+			recipeStepData39 = organization.data
 		}
-		recipeStepField46Raw := runtime.AtPath(recipeStepData45, []string{"id"})
-		recipeStepField46, recipeStepField46Present := recipeStepField46Raw.(string)
-		recipeStepField46Present = recipeStepField46Present && recipeStepField46 != ""
+		recipeStepField40Raw := runtime.AtPath(recipeStepData39, []string{"id"})
+		recipeStepField40, recipeStepField40Present := recipeStepField40Raw.(string)
+		recipeStepField40Present = recipeStepField40Present && recipeStepField40 != ""
 		managedDefaultResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewCloudSpaceEnvironmentTemplateServiceClient(tr)
 			requestQuery := map[string]string{}
-			if recipeStepField46Present {
-				requestQuery["org_id"] = fmt.Sprint(recipeStepField46)
+			if recipeStepField40Present {
+				requestQuery["org_id"] = fmt.Sprint(recipeStepField40)
 			}
 			data, err := svc.ListManagedCloudSpaceEnvironmentTemplates(ctx, requestQuery)
 			if err != nil {
@@ -643,26 +567,26 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 		}
 	}
 	var organizationDefault map[string]any
-	var recipeStepData50 map[string]any
+	var recipeStepData44 map[string]any
 	if current != nil {
-		recipeStepData50 = current.data
+		recipeStepData44 = current.data
 	}
-	recipeStepField51Raw := runtime.AtPath(recipeStepData50, []string{"id"})
-	recipeStepField51, recipeStepField51Present := recipeStepField51Raw.(string)
-	recipeStepField51Present = recipeStepField51Present && recipeStepField51 != ""
-	recipeStepField52Raw := runtime.AtPath(managedDefault, []string{"id"})
-	recipeStepField52, recipeStepField52Present := recipeStepField52Raw.(string)
-	recipeStepField52Present = recipeStepField52Present && recipeStepField52 != ""
-	recipeStepField53Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_type"})
-	recipeStepField53, _ := recipeStepField53Raw.(string)
-	if !(studioType != nil) && !(recipeStepField51Present) && !(recipeStepField52Present) && recipeStepField53 == string("organization") {
-		recipeStepField49Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_id"})
-		recipeStepField49, _ := recipeStepField49Raw.(string)
+	recipeStepField45Raw := runtime.AtPath(recipeStepData44, []string{"id"})
+	recipeStepField45, recipeStepField45Present := recipeStepField45Raw.(string)
+	recipeStepField45Present = recipeStepField45Present && recipeStepField45 != ""
+	recipeStepField46Raw := runtime.AtPath(managedDefault, []string{"id"})
+	recipeStepField46, recipeStepField46Present := recipeStepField46Raw.(string)
+	recipeStepField46Present = recipeStepField46Present && recipeStepField46 != ""
+	recipeStepField47Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_type"})
+	recipeStepField47, _ := recipeStepField47Raw.(string)
+	if !(studioType != nil) && !(recipeStepField45Present) && !(recipeStepField46Present) && recipeStepField47 == string("organization") {
+		recipeStepField43Raw := runtime.AtPath(resolvedTeamspace.data, []string{"owner_id"})
+		recipeStepField43, _ := recipeStepField43Raw.(string)
 		organizationDefaultResponse, err := func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewCloudSpaceEnvironmentTemplateServiceClient(tr)
 			requestQuery := map[string]string{}
-			requestQuery["org_id"] = fmt.Sprint(recipeStepField49)
+			requestQuery["org_id"] = fmt.Sprint(recipeStepField43)
 			data, err := svc.ListCloudSpaceEnvironmentTemplates(ctx, requestQuery)
 			if err != nil {
 				return nil, err
@@ -687,14 +611,14 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 	var suggested map[string]any
 	if !(name != nil) {
 		var err error
-		recipeStepField54Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
-		recipeStepField54, _ := recipeStepField54Raw.(string)
+		recipeStepField48Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
+		recipeStepField48, _ := recipeStepField48Raw.(string)
 		suggested, err = func() (map[string]any, error) {
 			tr, _ := session()
 			svc := api.NewCloudSpaceServiceClient(tr)
 			requestQuery := map[string]string{}
 			requestQuery["purpose"] = fmt.Sprint("CLOUD_SPACE_NAME_PURPOSE_CREATE")
-			data, err := svc.SuggestCloudSpaceName(ctx, recipeStepField54, requestQuery)
+			data, err := svc.SuggestCloudSpaceName(ctx, recipeStepField48, requestQuery)
 			if err != nil {
 				return nil, err
 			}
@@ -704,395 +628,343 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 			return nil, err
 		}
 	}
+	var recipeValue85 string
+	var recipeValue85Present bool
+	if !recipeValue85Present {
+		var recipeValue80 string
+		var recipeValue80Present bool
+		if !recipeValue80Present {
+			if cloud != nil {
+				recipeValue80 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
+				recipeValue80Present = true
+			}
+		}
+		if !recipeValue80Present {
+			recipeConfig76, recipeConfig76Present := runtime.ConfigValue("cloud_account.name")
+			if recipeConfig76Present {
+				recipeValue80 = recipeConfig76
+				recipeValue80Present = true
+			}
+		}
+		if !recipeValue80Present {
+			var recipeStepData77 map[string]any
+			if current != nil {
+				recipeStepData77 = current.data
+			}
+			recipeStepField78Raw := runtime.AtPath(recipeStepData77, []string{"cluster_id"})
+			recipeStepField78, recipeStepField78Present := recipeStepField78Raw.(string)
+			recipeStepField78Present = recipeStepField78Present && recipeStepField78 != ""
+			if recipeStepField78Present {
+				recipeValue80 = recipeStepField78
+				recipeValue80Present = true
+			}
+		}
+		if !recipeValue80Present {
+			recipeConfig79, recipeConfig79Present := runtime.ConfigValue("cloud_provider.name")
+			if recipeConfig79Present {
+				recipeValue80 = recipeConfig79
+				recipeValue80Present = true
+			}
+		}
+		var recipeValue81 string
+		var recipeValue81Present bool
+		if recipeValue80Present && strings.ReplaceAll(strings.ToLower(recipeValue80), " ", "-") == string("aws") {
+			recipeStepField49Raw := runtime.AtPath(awsAccount, []string{"id"})
+			recipeStepField49, recipeStepField49Present := recipeStepField49Raw.(string)
+			recipeStepField49Present = recipeStepField49Present && recipeStepField49 != ""
+			if recipeStepField49Present {
+				recipeValue81 = recipeStepField49
+				recipeValue81Present = true
+			}
+		}
+		if !(recipeValue80Present && strings.ReplaceAll(strings.ToLower(recipeValue80), " ", "-") == string("aws")) {
+			var recipeValue74 string
+			var recipeValue74Present bool
+			if !recipeValue74Present {
+				if cloud != nil {
+					recipeValue74 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
+					recipeValue74Present = true
+				}
+			}
+			if !recipeValue74Present {
+				recipeConfig70, recipeConfig70Present := runtime.ConfigValue("cloud_account.name")
+				if recipeConfig70Present {
+					recipeValue74 = recipeConfig70
+					recipeValue74Present = true
+				}
+			}
+			if !recipeValue74Present {
+				var recipeStepData71 map[string]any
+				if current != nil {
+					recipeStepData71 = current.data
+				}
+				recipeStepField72Raw := runtime.AtPath(recipeStepData71, []string{"cluster_id"})
+				recipeStepField72, recipeStepField72Present := recipeStepField72Raw.(string)
+				recipeStepField72Present = recipeStepField72Present && recipeStepField72 != ""
+				if recipeStepField72Present {
+					recipeValue74 = recipeStepField72
+					recipeValue74Present = true
+				}
+			}
+			if !recipeValue74Present {
+				recipeConfig73, recipeConfig73Present := runtime.ConfigValue("cloud_provider.name")
+				if recipeConfig73Present {
+					recipeValue74 = recipeConfig73
+					recipeValue74Present = true
+				}
+			}
+			var recipeValue75 string
+			var recipeValue75Present bool
+			if recipeValue74Present && strings.ReplaceAll(strings.ToLower(recipeValue74), " ", "-") == string("gcp") {
+				recipeStepField50Raw := runtime.AtPath(gcpAccount, []string{"id"})
+				recipeStepField50, recipeStepField50Present := recipeStepField50Raw.(string)
+				recipeStepField50Present = recipeStepField50Present && recipeStepField50 != ""
+				if recipeStepField50Present {
+					recipeValue75 = recipeStepField50
+					recipeValue75Present = true
+				}
+			}
+			if !(recipeValue74Present && strings.ReplaceAll(strings.ToLower(recipeValue74), " ", "-") == string("gcp")) {
+				var recipeValue68 string
+				var recipeValue68Present bool
+				if !recipeValue68Present {
+					if cloud != nil {
+						recipeValue68 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
+						recipeValue68Present = true
+					}
+				}
+				if !recipeValue68Present {
+					recipeConfig64, recipeConfig64Present := runtime.ConfigValue("cloud_account.name")
+					if recipeConfig64Present {
+						recipeValue68 = recipeConfig64
+						recipeValue68Present = true
+					}
+				}
+				if !recipeValue68Present {
+					var recipeStepData65 map[string]any
+					if current != nil {
+						recipeStepData65 = current.data
+					}
+					recipeStepField66Raw := runtime.AtPath(recipeStepData65, []string{"cluster_id"})
+					recipeStepField66, recipeStepField66Present := recipeStepField66Raw.(string)
+					recipeStepField66Present = recipeStepField66Present && recipeStepField66 != ""
+					if recipeStepField66Present {
+						recipeValue68 = recipeStepField66
+						recipeValue68Present = true
+					}
+				}
+				if !recipeValue68Present {
+					recipeConfig67, recipeConfig67Present := runtime.ConfigValue("cloud_provider.name")
+					if recipeConfig67Present {
+						recipeValue68 = recipeConfig67
+						recipeValue68Present = true
+					}
+				}
+				var recipeValue69 string
+				var recipeValue69Present bool
+				if recipeValue68Present && strings.ReplaceAll(strings.ToLower(recipeValue68), " ", "-") == string("nebius") {
+					recipeStepField51Raw := runtime.AtPath(nebiusAccount, []string{"id"})
+					recipeStepField51, recipeStepField51Present := recipeStepField51Raw.(string)
+					recipeStepField51Present = recipeStepField51Present && recipeStepField51 != ""
+					if recipeStepField51Present {
+						recipeValue69 = recipeStepField51
+						recipeValue69Present = true
+					}
+				}
+				if !(recipeValue68Present && strings.ReplaceAll(strings.ToLower(recipeValue68), " ", "-") == string("nebius")) {
+					var recipeValue62 string
+					var recipeValue62Present bool
+					if !recipeValue62Present {
+						if cloud != nil {
+							recipeValue62 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
+							recipeValue62Present = true
+						}
+					}
+					if !recipeValue62Present {
+						recipeConfig58, recipeConfig58Present := runtime.ConfigValue("cloud_account.name")
+						if recipeConfig58Present {
+							recipeValue62 = recipeConfig58
+							recipeValue62Present = true
+						}
+					}
+					if !recipeValue62Present {
+						var recipeStepData59 map[string]any
+						if current != nil {
+							recipeStepData59 = current.data
+						}
+						recipeStepField60Raw := runtime.AtPath(recipeStepData59, []string{"cluster_id"})
+						recipeStepField60, recipeStepField60Present := recipeStepField60Raw.(string)
+						recipeStepField60Present = recipeStepField60Present && recipeStepField60 != ""
+						if recipeStepField60Present {
+							recipeValue62 = recipeStepField60
+							recipeValue62Present = true
+						}
+					}
+					if !recipeValue62Present {
+						recipeConfig61, recipeConfig61Present := runtime.ConfigValue("cloud_provider.name")
+						if recipeConfig61Present {
+							recipeValue62 = recipeConfig61
+							recipeValue62Present = true
+						}
+					}
+					var recipeValue63 string
+					var recipeValue63Present bool
+					if recipeValue62Present && strings.ReplaceAll(strings.ToLower(recipeValue62), " ", "-") == string("lightning") {
+						recipeStepField52Raw := runtime.AtPath(lightningAccount, []string{"id"})
+						recipeStepField52, recipeStepField52Present := recipeStepField52Raw.(string)
+						recipeStepField52Present = recipeStepField52Present && recipeStepField52 != ""
+						if recipeStepField52Present {
+							recipeValue63 = recipeStepField52
+							recipeValue63Present = true
+						}
+					}
+					if !(recipeValue62Present && strings.ReplaceAll(strings.ToLower(recipeValue62), " ", "-") == string("lightning")) {
+						var recipeValue57 string
+						var recipeValue57Present bool
+						if !recipeValue57Present {
+							if cloud != nil {
+								recipeValue57 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
+								recipeValue57Present = true
+							}
+						}
+						if !recipeValue57Present {
+							recipeConfig53, recipeConfig53Present := runtime.ConfigValue("cloud_account.name")
+							if recipeConfig53Present {
+								recipeValue57 = recipeConfig53
+								recipeValue57Present = true
+							}
+						}
+						if !recipeValue57Present {
+							var recipeStepData54 map[string]any
+							if current != nil {
+								recipeStepData54 = current.data
+							}
+							recipeStepField55Raw := runtime.AtPath(recipeStepData54, []string{"cluster_id"})
+							recipeStepField55, recipeStepField55Present := recipeStepField55Raw.(string)
+							recipeStepField55Present = recipeStepField55Present && recipeStepField55 != ""
+							if recipeStepField55Present {
+								recipeValue57 = recipeStepField55
+								recipeValue57Present = true
+							}
+						}
+						if !recipeValue57Present {
+							recipeConfig56, recipeConfig56Present := runtime.ConfigValue("cloud_provider.name")
+							if recipeConfig56Present {
+								recipeValue57 = recipeConfig56
+								recipeValue57Present = true
+							}
+						}
+						if recipeValue57Present {
+							recipeValue63 = recipeValue57
+							recipeValue63Present = true
+						}
+					}
+					if recipeValue63Present {
+						recipeValue69 = recipeValue63
+						recipeValue69Present = true
+					}
+				}
+				if recipeValue69Present {
+					recipeValue75 = recipeValue69
+					recipeValue75Present = true
+				}
+			}
+			if recipeValue75Present {
+				recipeValue81 = recipeValue75
+				recipeValue81Present = true
+			}
+		}
+		if recipeValue81Present {
+			recipeValue85 = recipeValue81
+			recipeValue85Present = true
+		}
+	}
+	if !recipeValue85Present {
+		recipeStepField82Raw := runtime.AtPath(resolvedTeamspace.data, []string{"project_settings", "preferred_cluster"})
+		recipeStepField82, recipeStepField82Present := recipeStepField82Raw.(string)
+		recipeStepField82Present = recipeStepField82Present && recipeStepField82 != ""
+		if recipeStepField82Present {
+			recipeValue85 = recipeStepField82
+			recipeValue85Present = true
+		}
+	}
+	if !recipeValue85Present {
+		var recipeStepData83 map[string]any
+		if organization != nil {
+			recipeStepData83 = organization.data
+		}
+		recipeStepField84Raw := runtime.AtPath(recipeStepData83, []string{"preferred_cluster"})
+		recipeStepField84, recipeStepField84Present := recipeStepField84Raw.(string)
+		recipeStepField84Present = recipeStepField84Present && recipeStepField84 != ""
+		if recipeStepField84Present {
+			recipeValue85 = recipeStepField84
+			recipeValue85Present = true
+		}
+	}
+	var recipeValue87 string
+	var recipeValue87Present bool
+	if !recipeValue87Present {
+		if name != nil {
+			recipeValue87 = *name
+			recipeValue87Present = true
+		}
+	}
+	if !recipeValue87Present {
+		recipeStepField86Raw := runtime.AtPath(suggested, []string{"name"})
+		recipeStepField86, recipeStepField86Present := recipeStepField86Raw.(string)
+		recipeStepField86Present = recipeStepField86Present && recipeStepField86 != ""
+		if recipeStepField86Present {
+			recipeValue87 = recipeStepField86
+			recipeValue87Present = true
+		}
+	}
+	if !(recipeValue87Present) {
+		return nil, fmt.Errorf("%w: %s", ErrInvalidArgument, "failed to suggest Studio name")
+	}
+	var recipeValue89 string
+	var recipeValue89Present bool
+	if !recipeValue89Present {
+		if name != nil {
+			recipeValue89 = *name
+			recipeValue89Present = true
+		}
+	}
+	if !recipeValue89Present {
+		recipeStepField88Raw := runtime.AtPath(suggested, []string{"name"})
+		recipeStepField88, recipeStepField88Present := recipeStepField88Raw.(string)
+		recipeStepField88Present = recipeStepField88Present && recipeStepField88 != ""
+		if recipeStepField88Present {
+			recipeValue89 = recipeStepField88
+			recipeValue89Present = true
+		}
+	}
+	if !(recipeValue89Present) {
+		return nil, fmt.Errorf("%w: %s", ErrInvalidArgument, "failed to suggest Studio name")
+	}
 	var recipeValue98 string
 	var recipeValue98Present bool
-	if !recipeValue98Present {
-		var recipeValue93 string
-		var recipeValue93Present bool
-		if !recipeValue93Present {
-			if cloud != nil {
-				recipeValue93 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LAMBDA_LABS": "LAMBDA_LABS", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lambda_labs": "LAMBDA_LABS", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
-				recipeValue93Present = true
+	if studioType != nil {
+		var recipeValue92 string
+		var recipeValue92Present bool
+		if !recipeValue92Present {
+			recipeStepField90Raw := runtime.AtPath(managedExplicit, []string{"id"})
+			recipeStepField90, recipeStepField90Present := recipeStepField90Raw.(string)
+			recipeStepField90Present = recipeStepField90Present && recipeStepField90 != ""
+			if recipeStepField90Present {
+				recipeValue92 = recipeStepField90
+				recipeValue92Present = true
 			}
 		}
-		if !recipeValue93Present {
-			recipeConfig89, recipeConfig89Present := runtime.ConfigValue("cloud_account.name")
-			if recipeConfig89Present {
-				recipeValue93 = recipeConfig89
-				recipeValue93Present = true
-			}
-		}
-		if !recipeValue93Present {
-			var recipeStepData90 map[string]any
-			if current != nil {
-				recipeStepData90 = current.data
-			}
-			recipeStepField91Raw := runtime.AtPath(recipeStepData90, []string{"cluster_id"})
+		if !recipeValue92Present {
+			recipeStepField91Raw := runtime.AtPath(organizationExplicit, []string{"id"})
 			recipeStepField91, recipeStepField91Present := recipeStepField91Raw.(string)
 			recipeStepField91Present = recipeStepField91Present && recipeStepField91 != ""
 			if recipeStepField91Present {
-				recipeValue93 = recipeStepField91
-				recipeValue93Present = true
+				recipeValue92 = recipeStepField91
+				recipeValue92Present = true
 			}
 		}
-		if !recipeValue93Present {
-			recipeConfig92, recipeConfig92Present := runtime.ConfigValue("cloud_provider.name")
-			if recipeConfig92Present {
-				recipeValue93 = recipeConfig92
-				recipeValue93Present = true
-			}
-		}
-		var recipeValue94 string
-		var recipeValue94Present bool
-		if recipeValue93Present && strings.ReplaceAll(strings.ToLower(recipeValue93), " ", "-") == string("aws") {
-			recipeStepField55Raw := runtime.AtPath(awsAccount, []string{"id"})
-			recipeStepField55, recipeStepField55Present := recipeStepField55Raw.(string)
-			recipeStepField55Present = recipeStepField55Present && recipeStepField55 != ""
-			if recipeStepField55Present {
-				recipeValue94 = recipeStepField55
-				recipeValue94Present = true
-			}
-		}
-		if !(recipeValue93Present && strings.ReplaceAll(strings.ToLower(recipeValue93), " ", "-") == string("aws")) {
-			var recipeValue87 string
-			var recipeValue87Present bool
-			if !recipeValue87Present {
-				if cloud != nil {
-					recipeValue87 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LAMBDA_LABS": "LAMBDA_LABS", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lambda_labs": "LAMBDA_LABS", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
-					recipeValue87Present = true
-				}
-			}
-			if !recipeValue87Present {
-				recipeConfig83, recipeConfig83Present := runtime.ConfigValue("cloud_account.name")
-				if recipeConfig83Present {
-					recipeValue87 = recipeConfig83
-					recipeValue87Present = true
-				}
-			}
-			if !recipeValue87Present {
-				var recipeStepData84 map[string]any
-				if current != nil {
-					recipeStepData84 = current.data
-				}
-				recipeStepField85Raw := runtime.AtPath(recipeStepData84, []string{"cluster_id"})
-				recipeStepField85, recipeStepField85Present := recipeStepField85Raw.(string)
-				recipeStepField85Present = recipeStepField85Present && recipeStepField85 != ""
-				if recipeStepField85Present {
-					recipeValue87 = recipeStepField85
-					recipeValue87Present = true
-				}
-			}
-			if !recipeValue87Present {
-				recipeConfig86, recipeConfig86Present := runtime.ConfigValue("cloud_provider.name")
-				if recipeConfig86Present {
-					recipeValue87 = recipeConfig86
-					recipeValue87Present = true
-				}
-			}
-			var recipeValue88 string
-			var recipeValue88Present bool
-			if recipeValue87Present && strings.ReplaceAll(strings.ToLower(recipeValue87), " ", "-") == string("gcp") {
-				recipeStepField56Raw := runtime.AtPath(gcpAccount, []string{"id"})
-				recipeStepField56, recipeStepField56Present := recipeStepField56Raw.(string)
-				recipeStepField56Present = recipeStepField56Present && recipeStepField56 != ""
-				if recipeStepField56Present {
-					recipeValue88 = recipeStepField56
-					recipeValue88Present = true
-				}
-			}
-			if !(recipeValue87Present && strings.ReplaceAll(strings.ToLower(recipeValue87), " ", "-") == string("gcp")) {
-				var recipeValue81 string
-				var recipeValue81Present bool
-				if !recipeValue81Present {
-					if cloud != nil {
-						recipeValue81 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LAMBDA_LABS": "LAMBDA_LABS", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lambda_labs": "LAMBDA_LABS", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
-						recipeValue81Present = true
-					}
-				}
-				if !recipeValue81Present {
-					recipeConfig77, recipeConfig77Present := runtime.ConfigValue("cloud_account.name")
-					if recipeConfig77Present {
-						recipeValue81 = recipeConfig77
-						recipeValue81Present = true
-					}
-				}
-				if !recipeValue81Present {
-					var recipeStepData78 map[string]any
-					if current != nil {
-						recipeStepData78 = current.data
-					}
-					recipeStepField79Raw := runtime.AtPath(recipeStepData78, []string{"cluster_id"})
-					recipeStepField79, recipeStepField79Present := recipeStepField79Raw.(string)
-					recipeStepField79Present = recipeStepField79Present && recipeStepField79 != ""
-					if recipeStepField79Present {
-						recipeValue81 = recipeStepField79
-						recipeValue81Present = true
-					}
-				}
-				if !recipeValue81Present {
-					recipeConfig80, recipeConfig80Present := runtime.ConfigValue("cloud_provider.name")
-					if recipeConfig80Present {
-						recipeValue81 = recipeConfig80
-						recipeValue81Present = true
-					}
-				}
-				var recipeValue82 string
-				var recipeValue82Present bool
-				if recipeValue81Present && strings.ReplaceAll(strings.ToLower(recipeValue81), " ", "-") == string("lambda_labs") {
-					recipeStepField57Raw := runtime.AtPath(lambdaLabsAccount, []string{"id"})
-					recipeStepField57, recipeStepField57Present := recipeStepField57Raw.(string)
-					recipeStepField57Present = recipeStepField57Present && recipeStepField57 != ""
-					if recipeStepField57Present {
-						recipeValue82 = recipeStepField57
-						recipeValue82Present = true
-					}
-				}
-				if !(recipeValue81Present && strings.ReplaceAll(strings.ToLower(recipeValue81), " ", "-") == string("lambda_labs")) {
-					var recipeValue75 string
-					var recipeValue75Present bool
-					if !recipeValue75Present {
-						if cloud != nil {
-							recipeValue75 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LAMBDA_LABS": "LAMBDA_LABS", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lambda_labs": "LAMBDA_LABS", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
-							recipeValue75Present = true
-						}
-					}
-					if !recipeValue75Present {
-						recipeConfig71, recipeConfig71Present := runtime.ConfigValue("cloud_account.name")
-						if recipeConfig71Present {
-							recipeValue75 = recipeConfig71
-							recipeValue75Present = true
-						}
-					}
-					if !recipeValue75Present {
-						var recipeStepData72 map[string]any
-						if current != nil {
-							recipeStepData72 = current.data
-						}
-						recipeStepField73Raw := runtime.AtPath(recipeStepData72, []string{"cluster_id"})
-						recipeStepField73, recipeStepField73Present := recipeStepField73Raw.(string)
-						recipeStepField73Present = recipeStepField73Present && recipeStepField73 != ""
-						if recipeStepField73Present {
-							recipeValue75 = recipeStepField73
-							recipeValue75Present = true
-						}
-					}
-					if !recipeValue75Present {
-						recipeConfig74, recipeConfig74Present := runtime.ConfigValue("cloud_provider.name")
-						if recipeConfig74Present {
-							recipeValue75 = recipeConfig74
-							recipeValue75Present = true
-						}
-					}
-					var recipeValue76 string
-					var recipeValue76Present bool
-					if recipeValue75Present && strings.ReplaceAll(strings.ToLower(recipeValue75), " ", "-") == string("nebius") {
-						recipeStepField58Raw := runtime.AtPath(nebiusAccount, []string{"id"})
-						recipeStepField58, recipeStepField58Present := recipeStepField58Raw.(string)
-						recipeStepField58Present = recipeStepField58Present && recipeStepField58 != ""
-						if recipeStepField58Present {
-							recipeValue76 = recipeStepField58
-							recipeValue76Present = true
-						}
-					}
-					if !(recipeValue75Present && strings.ReplaceAll(strings.ToLower(recipeValue75), " ", "-") == string("nebius")) {
-						var recipeValue69 string
-						var recipeValue69Present bool
-						if !recipeValue69Present {
-							if cloud != nil {
-								recipeValue69 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LAMBDA_LABS": "LAMBDA_LABS", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lambda_labs": "LAMBDA_LABS", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
-								recipeValue69Present = true
-							}
-						}
-						if !recipeValue69Present {
-							recipeConfig65, recipeConfig65Present := runtime.ConfigValue("cloud_account.name")
-							if recipeConfig65Present {
-								recipeValue69 = recipeConfig65
-								recipeValue69Present = true
-							}
-						}
-						if !recipeValue69Present {
-							var recipeStepData66 map[string]any
-							if current != nil {
-								recipeStepData66 = current.data
-							}
-							recipeStepField67Raw := runtime.AtPath(recipeStepData66, []string{"cluster_id"})
-							recipeStepField67, recipeStepField67Present := recipeStepField67Raw.(string)
-							recipeStepField67Present = recipeStepField67Present && recipeStepField67 != ""
-							if recipeStepField67Present {
-								recipeValue69 = recipeStepField67
-								recipeValue69Present = true
-							}
-						}
-						if !recipeValue69Present {
-							recipeConfig68, recipeConfig68Present := runtime.ConfigValue("cloud_provider.name")
-							if recipeConfig68Present {
-								recipeValue69 = recipeConfig68
-								recipeValue69Present = true
-							}
-						}
-						var recipeValue70 string
-						var recipeValue70Present bool
-						if recipeValue69Present && strings.ReplaceAll(strings.ToLower(recipeValue69), " ", "-") == string("lightning") {
-							recipeStepField59Raw := runtime.AtPath(lightningAccount, []string{"id"})
-							recipeStepField59, recipeStepField59Present := recipeStepField59Raw.(string)
-							recipeStepField59Present = recipeStepField59Present && recipeStepField59 != ""
-							if recipeStepField59Present {
-								recipeValue70 = recipeStepField59
-								recipeValue70Present = true
-							}
-						}
-						if !(recipeValue69Present && strings.ReplaceAll(strings.ToLower(recipeValue69), " ", "-") == string("lightning")) {
-							var recipeValue64 string
-							var recipeValue64Present bool
-							if !recipeValue64Present {
-								if cloud != nil {
-									recipeValue64 = runtime.MappedToWire(string(*cloud), map[string]string{"AWS": "AWS", "GCP": "GCP", "LAMBDA_LABS": "LAMBDA_LABS", "LIGHTNING": "LIGHTNING", "NEBIUS": "NEBIUS", "aws": "AWS", "gcp": "GCP", "lambda_labs": "LAMBDA_LABS", "lightning": "LIGHTNING", "nebius": "NEBIUS"})
-									recipeValue64Present = true
-								}
-							}
-							if !recipeValue64Present {
-								recipeConfig60, recipeConfig60Present := runtime.ConfigValue("cloud_account.name")
-								if recipeConfig60Present {
-									recipeValue64 = recipeConfig60
-									recipeValue64Present = true
-								}
-							}
-							if !recipeValue64Present {
-								var recipeStepData61 map[string]any
-								if current != nil {
-									recipeStepData61 = current.data
-								}
-								recipeStepField62Raw := runtime.AtPath(recipeStepData61, []string{"cluster_id"})
-								recipeStepField62, recipeStepField62Present := recipeStepField62Raw.(string)
-								recipeStepField62Present = recipeStepField62Present && recipeStepField62 != ""
-								if recipeStepField62Present {
-									recipeValue64 = recipeStepField62
-									recipeValue64Present = true
-								}
-							}
-							if !recipeValue64Present {
-								recipeConfig63, recipeConfig63Present := runtime.ConfigValue("cloud_provider.name")
-								if recipeConfig63Present {
-									recipeValue64 = recipeConfig63
-									recipeValue64Present = true
-								}
-							}
-							if recipeValue64Present {
-								recipeValue70 = recipeValue64
-								recipeValue70Present = true
-							}
-						}
-						if recipeValue70Present {
-							recipeValue76 = recipeValue70
-							recipeValue76Present = true
-						}
-					}
-					if recipeValue76Present {
-						recipeValue82 = recipeValue76
-						recipeValue82Present = true
-					}
-				}
-				if recipeValue82Present {
-					recipeValue88 = recipeValue82
-					recipeValue88Present = true
-				}
-			}
-			if recipeValue88Present {
-				recipeValue94 = recipeValue88
-				recipeValue94Present = true
-			}
-		}
-		if recipeValue94Present {
-			recipeValue98 = recipeValue94
-			recipeValue98Present = true
-		}
-	}
-	if !recipeValue98Present {
-		recipeStepField95Raw := runtime.AtPath(resolvedTeamspace.data, []string{"project_settings", "preferred_cluster"})
-		recipeStepField95, recipeStepField95Present := recipeStepField95Raw.(string)
-		recipeStepField95Present = recipeStepField95Present && recipeStepField95 != ""
-		if recipeStepField95Present {
-			recipeValue98 = recipeStepField95
-			recipeValue98Present = true
-		}
-	}
-	if !recipeValue98Present {
-		var recipeStepData96 map[string]any
-		if organization != nil {
-			recipeStepData96 = organization.data
-		}
-		recipeStepField97Raw := runtime.AtPath(recipeStepData96, []string{"preferred_cluster"})
-		recipeStepField97, recipeStepField97Present := recipeStepField97Raw.(string)
-		recipeStepField97Present = recipeStepField97Present && recipeStepField97 != ""
-		if recipeStepField97Present {
-			recipeValue98 = recipeStepField97
-			recipeValue98Present = true
-		}
-	}
-	var recipeValue100 string
-	var recipeValue100Present bool
-	if !recipeValue100Present {
-		if name != nil {
-			recipeValue100 = *name
-			recipeValue100Present = true
-		}
-	}
-	if !recipeValue100Present {
-		recipeStepField99Raw := runtime.AtPath(suggested, []string{"name"})
-		recipeStepField99, recipeStepField99Present := recipeStepField99Raw.(string)
-		recipeStepField99Present = recipeStepField99Present && recipeStepField99 != ""
-		if recipeStepField99Present {
-			recipeValue100 = recipeStepField99
-			recipeValue100Present = true
-		}
-	}
-	if !(recipeValue100Present) {
-		return nil, fmt.Errorf("%w: %s", ErrInvalidArgument, "failed to suggest Studio name")
-	}
-	var recipeValue102 string
-	var recipeValue102Present bool
-	if !recipeValue102Present {
-		if name != nil {
-			recipeValue102 = *name
-			recipeValue102Present = true
-		}
-	}
-	if !recipeValue102Present {
-		recipeStepField101Raw := runtime.AtPath(suggested, []string{"name"})
-		recipeStepField101, recipeStepField101Present := recipeStepField101Raw.(string)
-		recipeStepField101Present = recipeStepField101Present && recipeStepField101 != ""
-		if recipeStepField101Present {
-			recipeValue102 = recipeStepField101
-			recipeValue102Present = true
-		}
-	}
-	if !(recipeValue102Present) {
-		return nil, fmt.Errorf("%w: %s", ErrInvalidArgument, "failed to suggest Studio name")
-	}
-	var recipeValue111 string
-	var recipeValue111Present bool
-	if studioType != nil {
-		var recipeValue105 string
-		var recipeValue105Present bool
-		if !recipeValue105Present {
-			recipeStepField103Raw := runtime.AtPath(managedExplicit, []string{"id"})
-			recipeStepField103, recipeStepField103Present := recipeStepField103Raw.(string)
-			recipeStepField103Present = recipeStepField103Present && recipeStepField103 != ""
-			if recipeStepField103Present {
-				recipeValue105 = recipeStepField103
-				recipeValue105Present = true
-			}
-		}
-		if !recipeValue105Present {
-			recipeStepField104Raw := runtime.AtPath(organizationExplicit, []string{"id"})
-			recipeStepField104, recipeStepField104Present := recipeStepField104Raw.(string)
-			recipeStepField104Present = recipeStepField104Present && recipeStepField104 != ""
-			if recipeStepField104Present {
-				recipeValue105 = recipeStepField104
-				recipeValue105Present = true
-			}
-		}
-		if !(recipeValue105Present) {
+		if !(recipeValue92Present) {
 			return nil, fmt.Errorf("%w: %s", ErrInvalidArgument, "studio type "+fmt.Sprint(func() any {
 				if studioType == nil {
 					return ""
@@ -1100,65 +972,65 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 				return *studioType
 			}())+" not found")
 		}
-		recipeValue111 = recipeValue105
-		recipeValue111Present = true
+		recipeValue98 = recipeValue92
+		recipeValue98Present = true
 	}
 	if !(studioType != nil) {
-		var recipeValue110 string
-		var recipeValue110Present bool
-		if !recipeValue110Present {
-			var recipeStepData106 map[string]any
+		var recipeValue97 string
+		var recipeValue97Present bool
+		if !recipeValue97Present {
+			var recipeStepData93 map[string]any
 			if current != nil {
-				recipeStepData106 = current.data
+				recipeStepData93 = current.data
 			}
-			recipeStepField107Raw := runtime.AtPath(recipeStepData106, []string{"environment_template_id"})
-			recipeStepField107, recipeStepField107Present := recipeStepField107Raw.(string)
-			recipeStepField107Present = recipeStepField107Present && recipeStepField107 != ""
-			if recipeStepField107Present {
-				recipeValue110 = recipeStepField107
-				recipeValue110Present = true
-			}
-		}
-		if !recipeValue110Present {
-			recipeStepField108Raw := runtime.AtPath(managedDefault, []string{"id"})
-			recipeStepField108, recipeStepField108Present := recipeStepField108Raw.(string)
-			recipeStepField108Present = recipeStepField108Present && recipeStepField108 != ""
-			if recipeStepField108Present {
-				recipeValue110 = recipeStepField108
-				recipeValue110Present = true
+			recipeStepField94Raw := runtime.AtPath(recipeStepData93, []string{"environment_template_id"})
+			recipeStepField94, recipeStepField94Present := recipeStepField94Raw.(string)
+			recipeStepField94Present = recipeStepField94Present && recipeStepField94 != ""
+			if recipeStepField94Present {
+				recipeValue97 = recipeStepField94
+				recipeValue97Present = true
 			}
 		}
-		if !recipeValue110Present {
-			recipeStepField109Raw := runtime.AtPath(organizationDefault, []string{"id"})
-			recipeStepField109, recipeStepField109Present := recipeStepField109Raw.(string)
-			recipeStepField109Present = recipeStepField109Present && recipeStepField109 != ""
-			if recipeStepField109Present {
-				recipeValue110 = recipeStepField109
-				recipeValue110Present = true
+		if !recipeValue97Present {
+			recipeStepField95Raw := runtime.AtPath(managedDefault, []string{"id"})
+			recipeStepField95, recipeStepField95Present := recipeStepField95Raw.(string)
+			recipeStepField95Present = recipeStepField95Present && recipeStepField95 != ""
+			if recipeStepField95Present {
+				recipeValue97 = recipeStepField95
+				recipeValue97Present = true
 			}
 		}
-		if recipeValue110Present {
-			recipeValue111 = recipeValue110
-			recipeValue111Present = true
+		if !recipeValue97Present {
+			recipeStepField96Raw := runtime.AtPath(organizationDefault, []string{"id"})
+			recipeStepField96, recipeStepField96Present := recipeStepField96Raw.(string)
+			recipeStepField96Present = recipeStepField96Present && recipeStepField96 != ""
+			if recipeStepField96Present {
+				recipeValue97 = recipeStepField96
+				recipeValue97Present = true
+			}
+		}
+		if recipeValue97Present {
+			recipeValue98 = recipeValue97
+			recipeValue98Present = true
 		}
 	}
-	recipeStepField112Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
-	recipeStepField112, _ := recipeStepField112Raw.(string)
+	recipeStepField99Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
+	recipeStepField99, _ := recipeStepField99Raw.(string)
 	created, err := func() (*Studio, error) {
 		tr, ctxv := session()
 		svc := api.NewCloudSpaceServiceClient(tr)
 		requestQuery := map[string]string{}
 		requestBody := map[string]any{}
-		runtime.SetPath(requestBody, []string{"name"}, recipeValue102)
-		runtime.SetPath(requestBody, []string{"display_name"}, recipeValue100)
-		if recipeValue98Present {
-			runtime.SetPath(requestBody, []string{"cluster_id"}, recipeValue98)
+		runtime.SetPath(requestBody, []string{"name"}, recipeValue89)
+		runtime.SetPath(requestBody, []string{"display_name"}, recipeValue87)
+		if recipeValue85Present {
+			runtime.SetPath(requestBody, []string{"cluster_id"}, recipeValue85)
 		}
 		runtime.SetPath(requestBody, []string{"seed_files"}, []*CloudSpaceSeedFile{&CloudSpaceSeedFile{Contents: string("print('Hello, Lightning World!')\n"), Path: string("main.py")}})
-		if recipeValue111Present {
-			runtime.SetPath(requestBody, []string{"cloud_space_environment_template_id"}, recipeValue111)
+		if recipeValue98Present {
+			runtime.SetPath(requestBody, []string{"cloud_space_environment_template_id"}, recipeValue98)
 		}
-		data, err := svc.CreateCloudSpace(ctx, recipeStepField112, requestQuery, requestBody)
+		data, err := svc.CreateCloudSpace(ctx, recipeStepField99, requestQuery, requestBody)
 		if err != nil {
 			return nil, err
 		}
@@ -1167,23 +1039,23 @@ func CreateStudio(ctx context.Context, options ...StudioCreateOptions) (*Studio,
 	if err != nil {
 		return nil, err
 	}
-	recipeStepField113Raw := runtime.AtPath(created.data, []string{"id"})
-	recipeStepField113, _ := recipeStepField113Raw.(string)
-	recipeStepField114Raw := runtime.AtPath(created.data, []string{"cluster_id"})
-	recipeStepField114, recipeStepField114Present := recipeStepField114Raw.(string)
-	recipeStepField114Present = recipeStepField114Present && recipeStepField114 != ""
-	recipeStepField115Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
-	recipeStepField115, _ := recipeStepField115Raw.(string)
+	recipeStepField100Raw := runtime.AtPath(created.data, []string{"id"})
+	recipeStepField100, _ := recipeStepField100Raw.(string)
+	recipeStepField101Raw := runtime.AtPath(created.data, []string{"cluster_id"})
+	recipeStepField101, recipeStepField101Present := recipeStepField101Raw.(string)
+	recipeStepField101Present = recipeStepField101Present && recipeStepField101 != ""
+	recipeStepField102Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
+	recipeStepField102, _ := recipeStepField102Raw.(string)
 	if _, err := func() (map[string]any, error) {
 		tr, _ := session()
 		svc := api.NewCloudSpaceServiceClient(tr)
 		requestQuery := map[string]string{}
 		requestBody := map[string]any{}
-		if recipeStepField114Present {
-			runtime.SetPath(requestBody, []string{"cluster_id"}, recipeStepField114)
+		if recipeStepField101Present {
+			runtime.SetPath(requestBody, []string{"cluster_id"}, recipeStepField101)
 		}
 		runtime.SetPath(requestBody, []string{"local_source"}, true)
-		data, err := svc.CreateLightningRun(ctx, recipeStepField115, fmt.Sprint(recipeStepField113), requestQuery, requestBody)
+		data, err := svc.CreateLightningRun(ctx, recipeStepField102, fmt.Sprint(recipeStepField100), requestQuery, requestBody)
 		if err != nil {
 			return nil, err
 		}

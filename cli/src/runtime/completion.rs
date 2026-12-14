@@ -786,7 +786,7 @@ const VALUES: &[ValueSpec] = &[
         kind: Kind::Listed {
             resource: "lightning.ai/CloudAccount",
             value: "cluster_id",
-            extra: &["aws", "gcp", "lambda_labs", "nebius", "lightning"],
+            extra: &["aws", "gcp", "nebius", "lightning"],
         },
     },
     ValueSpec {
@@ -880,7 +880,7 @@ const VALUES: &[ValueSpec] = &[
         kind: Kind::Listed {
             resource: "lightning.ai/CloudAccount",
             value: "cluster_id",
-            extra: &["aws", "gcp", "lambda_labs", "nebius", "lightning"],
+            extra: &["aws", "gcp", "nebius", "lightning"],
         },
     },
     ValueSpec {

@@ -86,7 +86,6 @@ var ClusterServiceClientListClustersJSONFields = map[string][]runtime.JSONField{
 		{Name: "driver", JSONName: "driver", Message: "", Map: false},
 		{Name: "aws_v1", JSONName: "awsV1", Message: "grid.v1.AWSDirectV1", Map: false},
 		{Name: "google_cloud_v1", JSONName: "googleCloudV1", Message: "grid.v1.GoogleCloudDirectV1", Map: false},
-		{Name: "lambda_labs_v1", JSONName: "lambdaLabsV1", Message: "grid.v1.LambdaLabsDirectV1", Map: false},
 		{Name: "cloudflare_v1", JSONName: "cloudflareV1", Message: "grid.v1.CloudflareV1", Map: false},
 		{Name: "nebius_v1", JSONName: "nebiusV1", Message: "grid.v1.NebiusDirectV1", Map: false},
 		{Name: "kubernetes_v1", JSONName: "kubernetesV1", Message: "grid.v1.KubernetesDirectV1", Map: false},
@@ -336,12 +335,6 @@ var ClusterServiceClientListClustersJSONFields = map[string][]runtime.JSONField{
 		{Name: "state", JSONName: "state", Message: "", Map: false},
 		{Name: "reason", JSONName: "reason", Message: "", Map: false},
 	},
-	"grid.v1.LambdaLabsDirectV1": {
-		{Name: "primary_region", JSONName: "primaryRegion", Message: "", Map: false},
-		{Name: "regions", JSONName: "regions", Message: "", Map: false},
-		{Name: "credentials_secret_id", JSONName: "credentialsSecretId", Message: "", Map: false},
-		{Name: "subnet_cidr_ranges", JSONName: "subnetCidrRanges", Message: "", Map: false},
-	},
 	"grid.v1.LightningElasticClusterV1": {},
 	"grid.v1.MachineDirectV1": {
 		{Name: "tailscale_auth_key_secret_id", JSONName: "tailscaleAuthKeySecretId", Message: "", Map: false},
@@ -506,7 +499,6 @@ var ClusterServiceClientListProjectClustersJSONFields = map[string][]runtime.JSO
 		{Name: "driver", JSONName: "driver", Message: "", Map: false},
 		{Name: "aws_v1", JSONName: "awsV1", Message: "grid.v1.AWSDirectV1", Map: false},
 		{Name: "google_cloud_v1", JSONName: "googleCloudV1", Message: "grid.v1.GoogleCloudDirectV1", Map: false},
-		{Name: "lambda_labs_v1", JSONName: "lambdaLabsV1", Message: "grid.v1.LambdaLabsDirectV1", Map: false},
 		{Name: "cloudflare_v1", JSONName: "cloudflareV1", Message: "grid.v1.CloudflareV1", Map: false},
 		{Name: "nebius_v1", JSONName: "nebiusV1", Message: "grid.v1.NebiusDirectV1", Map: false},
 		{Name: "kubernetes_v1", JSONName: "kubernetesV1", Message: "grid.v1.KubernetesDirectV1", Map: false},
@@ -754,12 +746,6 @@ var ClusterServiceClientListProjectClustersJSONFields = map[string][]runtime.JSO
 	"grid.v1.KubernetesDirectV1Status": {
 		{Name: "state", JSONName: "state", Message: "", Map: false},
 		{Name: "reason", JSONName: "reason", Message: "", Map: false},
-	},
-	"grid.v1.LambdaLabsDirectV1": {
-		{Name: "primary_region", JSONName: "primaryRegion", Message: "", Map: false},
-		{Name: "regions", JSONName: "regions", Message: "", Map: false},
-		{Name: "credentials_secret_id", JSONName: "credentialsSecretId", Message: "", Map: false},
-		{Name: "subnet_cidr_ranges", JSONName: "subnetCidrRanges", Message: "", Map: false},
 	},
 	"grid.v1.LightningElasticClusterV1": {},
 	"grid.v1.MachineDirectV1": {

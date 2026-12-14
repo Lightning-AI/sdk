@@ -846,12 +846,10 @@ export class Studio {
               {
                 AWS: "AWS",
                 GCP: "GCP",
-                LAMBDA_LABS: "LAMBDA_LABS",
                 LIGHTNING: "LIGHTNING",
                 NEBIUS: "NEBIUS",
                 aws: "AWS",
                 gcp: "GCP",
-                lambda_labs: "LAMBDA_LABS",
                 lightning: "LIGHTNING",
                 nebius: "NEBIUS",
               } as Record<string, string>
@@ -873,12 +871,10 @@ export class Studio {
               {
                 AWS: "AWS",
                 GCP: "GCP",
-                LAMBDA_LABS: "LAMBDA_LABS",
                 LIGHTNING: "LIGHTNING",
                 NEBIUS: "NEBIUS",
                 aws: "AWS",
                 gcp: "GCP",
-                lambda_labs: "LAMBDA_LABS",
                 lightning: "LIGHTNING",
                 nebius: "NEBIUS",
               } as Record<string, string>
@@ -961,12 +957,10 @@ export class Studio {
               {
                 AWS: "AWS",
                 GCP: "GCP",
-                LAMBDA_LABS: "LAMBDA_LABS",
                 LIGHTNING: "LIGHTNING",
                 NEBIUS: "NEBIUS",
                 aws: "AWS",
                 gcp: "GCP",
-                lambda_labs: "LAMBDA_LABS",
                 lightning: "LIGHTNING",
                 nebius: "NEBIUS",
               } as Record<string, string>
@@ -988,12 +982,10 @@ export class Studio {
               {
                 AWS: "AWS",
                 GCP: "GCP",
-                LAMBDA_LABS: "LAMBDA_LABS",
                 LIGHTNING: "LIGHTNING",
                 NEBIUS: "NEBIUS",
                 aws: "AWS",
                 gcp: "GCP",
-                lambda_labs: "LAMBDA_LABS",
                 lightning: "LIGHTNING",
                 nebius: "NEBIUS",
               } as Record<string, string>
@@ -1067,126 +1059,6 @@ export class Studio {
       }
       gcpAccount = gcpAccountCandidate0 ?? gcpAccountCandidate1;
     }
-    let lambdaLabsAccount: Record<string, unknown> | undefined;
-    if (
-      normalizeSlug(
-        (options.cloud === undefined
-          ? undefined
-          : ((
-              {
-                AWS: "AWS",
-                GCP: "GCP",
-                LAMBDA_LABS: "LAMBDA_LABS",
-                LIGHTNING: "LIGHTNING",
-                NEBIUS: "NEBIUS",
-                aws: "AWS",
-                gcp: "GCP",
-                lambda_labs: "LAMBDA_LABS",
-                lightning: "LIGHTNING",
-                nebius: "NEBIUS",
-              } as Record<string, string>
-            )[String(options.cloud)] ?? String(options.cloud))) ??
-          configValue("cloud_account.name") ??
-          ((readPath(
-            current
-              ? (current as unknown as { data: Record<string, unknown> }).data
-              : {},
-            ["cluster_id"],
-          ) as string | undefined) ||
-            undefined) ??
-          configValue("cloud_provider.name"),
-      ) !== undefined &&
-      normalizeSlug(
-        (options.cloud === undefined
-          ? undefined
-          : ((
-              {
-                AWS: "AWS",
-                GCP: "GCP",
-                LAMBDA_LABS: "LAMBDA_LABS",
-                LIGHTNING: "LIGHTNING",
-                NEBIUS: "NEBIUS",
-                aws: "AWS",
-                gcp: "GCP",
-                lambda_labs: "LAMBDA_LABS",
-                lightning: "LIGHTNING",
-                nebius: "NEBIUS",
-              } as Record<string, string>
-            )[String(options.cloud)] ?? String(options.cloud))) ??
-          configValue("cloud_account.name") ??
-          ((readPath(
-            current
-              ? (current as unknown as { data: Record<string, unknown> }).data
-              : {},
-            ["cluster_id"],
-          ) as string | undefined) ||
-            undefined) ??
-          configValue("cloud_provider.name"),
-      ) === "lambda_labs"
-    ) {
-      const lambdaLabsAccountResponseRecipeTransport = new Transport();
-      const lambdaLabsAccountResponseRecipeClient = new ClusterServiceClient(
-        lambdaLabsAccountResponseRecipeTransport,
-      );
-      const lambdaLabsAccountResponseRecipeQuery: Record<string, string> = {};
-      lambdaLabsAccountResponseRecipeQuery["project_id"] = String(
-        globalThis.String(
-          readPath(
-            (resolvedTeamspace as unknown as { data: Record<string, unknown> })
-              .data,
-            ["id"],
-          ) ?? "",
-        ),
-      );
-      const lambdaLabsAccountResponseRecipeData =
-        await lambdaLabsAccountResponseRecipeClient.listClusters(
-          lambdaLabsAccountResponseRecipeQuery,
-        );
-      const lambdaLabsAccountResponse = lambdaLabsAccountResponseRecipeData;
-      let lambdaLabsAccountCandidate0: Record<string, unknown> | undefined;
-      const lambdaLabsAccountMatch0_0 = "CLUSTER_TYPE_GLOBAL";
-      const lambdaLabsAccountMatch0_1 = "lightning-lambda-prod";
-      let lambdaLabsAccountCandidate1: Record<string, unknown> | undefined;
-      const lambdaLabsAccountMatch1_0 = "CLUSTER_TYPE_GLOBAL";
-      const lambdaLabsAccountItemsValue = readPath(lambdaLabsAccountResponse, [
-        "clusters",
-      ]);
-      const lambdaLabsAccountItems: unknown[] = Array.isArray(
-        lambdaLabsAccountItemsValue,
-      )
-        ? lambdaLabsAccountItemsValue
-        : [];
-      for (const rawItem of lambdaLabsAccountItems) {
-        if (
-          rawItem === null ||
-          typeof rawItem !== "object" ||
-          Array.isArray(rawItem)
-        )
-          continue;
-        const item = rawItem as Record<string, unknown>;
-        if (
-          lambdaLabsAccountCandidate0 === undefined &&
-          globalThis.String(readPath(item, ["spec", "cluster_type"]) ?? "") ===
-            globalThis.String(lambdaLabsAccountMatch0_0) &&
-          globalThis.String(readPath(item, ["id"]) ?? "") ===
-            globalThis.String(lambdaLabsAccountMatch0_1)
-        ) {
-          lambdaLabsAccountCandidate0 = item;
-        }
-        if (
-          lambdaLabsAccountCandidate1 === undefined &&
-          globalThis.String(readPath(item, ["spec", "cluster_type"]) ?? "") ===
-            globalThis.String(lambdaLabsAccountMatch1_0) &&
-          readPath(item, ["spec", "lambda_labs_v1"]) !== undefined &&
-          readPath(item, ["spec", "lambda_labs_v1"]) !== null
-        ) {
-          lambdaLabsAccountCandidate1 = item;
-        }
-        if (lambdaLabsAccountCandidate0 !== undefined) break;
-      }
-      lambdaLabsAccount =
-        lambdaLabsAccountCandidate0 ?? lambdaLabsAccountCandidate1;
-    }
     let nebiusAccount: Record<string, unknown> | undefined;
     if (
       normalizeSlug(
@@ -1196,12 +1068,10 @@ export class Studio {
               {
                 AWS: "AWS",
                 GCP: "GCP",
-                LAMBDA_LABS: "LAMBDA_LABS",
                 LIGHTNING: "LIGHTNING",
                 NEBIUS: "NEBIUS",
                 aws: "AWS",
                 gcp: "GCP",
-                lambda_labs: "LAMBDA_LABS",
                 lightning: "LIGHTNING",
                 nebius: "NEBIUS",
               } as Record<string, string>
@@ -1223,12 +1093,10 @@ export class Studio {
               {
                 AWS: "AWS",
                 GCP: "GCP",
-                LAMBDA_LABS: "LAMBDA_LABS",
                 LIGHTNING: "LIGHTNING",
                 NEBIUS: "NEBIUS",
                 aws: "AWS",
                 gcp: "GCP",
-                lambda_labs: "LAMBDA_LABS",
                 lightning: "LIGHTNING",
                 nebius: "NEBIUS",
               } as Record<string, string>
@@ -1315,12 +1183,10 @@ export class Studio {
               {
                 AWS: "AWS",
                 GCP: "GCP",
-                LAMBDA_LABS: "LAMBDA_LABS",
                 LIGHTNING: "LIGHTNING",
                 NEBIUS: "NEBIUS",
                 aws: "AWS",
                 gcp: "GCP",
-                lambda_labs: "LAMBDA_LABS",
                 lightning: "LIGHTNING",
                 nebius: "NEBIUS",
               } as Record<string, string>
@@ -1342,12 +1208,10 @@ export class Studio {
               {
                 AWS: "AWS",
                 GCP: "GCP",
-                LAMBDA_LABS: "LAMBDA_LABS",
                 LIGHTNING: "LIGHTNING",
                 NEBIUS: "NEBIUS",
                 aws: "AWS",
                 gcp: "GCP",
-                lambda_labs: "LAMBDA_LABS",
                 lightning: "LIGHTNING",
                 nebius: "NEBIUS",
               } as Record<string, string>
@@ -1805,12 +1669,10 @@ export class Studio {
               {
                 AWS: "AWS",
                 GCP: "GCP",
-                LAMBDA_LABS: "LAMBDA_LABS",
                 LIGHTNING: "LIGHTNING",
                 NEBIUS: "NEBIUS",
                 aws: "AWS",
                 gcp: "GCP",
-                lambda_labs: "LAMBDA_LABS",
                 lightning: "LIGHTNING",
                 nebius: "NEBIUS",
               } as Record<string, string>
@@ -1832,12 +1694,10 @@ export class Studio {
               {
                 AWS: "AWS",
                 GCP: "GCP",
-                LAMBDA_LABS: "LAMBDA_LABS",
                 LIGHTNING: "LIGHTNING",
                 NEBIUS: "NEBIUS",
                 aws: "AWS",
                 gcp: "GCP",
-                lambda_labs: "LAMBDA_LABS",
                 lightning: "LIGHTNING",
                 nebius: "NEBIUS",
               } as Record<string, string>
@@ -1861,12 +1721,10 @@ export class Studio {
                     {
                       AWS: "AWS",
                       GCP: "GCP",
-                      LAMBDA_LABS: "LAMBDA_LABS",
                       LIGHTNING: "LIGHTNING",
                       NEBIUS: "NEBIUS",
                       aws: "AWS",
                       gcp: "GCP",
-                      lambda_labs: "LAMBDA_LABS",
                       lightning: "LIGHTNING",
                       nebius: "NEBIUS",
                     } as Record<string, string>
@@ -1889,12 +1747,10 @@ export class Studio {
                     {
                       AWS: "AWS",
                       GCP: "GCP",
-                      LAMBDA_LABS: "LAMBDA_LABS",
                       LIGHTNING: "LIGHTNING",
                       NEBIUS: "NEBIUS",
                       aws: "AWS",
                       gcp: "GCP",
-                      lambda_labs: "LAMBDA_LABS",
                       lightning: "LIGHTNING",
                       nebius: "NEBIUS",
                     } as Record<string, string>
@@ -1919,12 +1775,10 @@ export class Studio {
                       {
                         AWS: "AWS",
                         GCP: "GCP",
-                        LAMBDA_LABS: "LAMBDA_LABS",
                         LIGHTNING: "LIGHTNING",
                         NEBIUS: "NEBIUS",
                         aws: "AWS",
                         gcp: "GCP",
-                        lambda_labs: "LAMBDA_LABS",
                         lightning: "LIGHTNING",
                         nebius: "NEBIUS",
                       } as Record<string, string>
@@ -1950,12 +1804,10 @@ export class Studio {
                       {
                         AWS: "AWS",
                         GCP: "GCP",
-                        LAMBDA_LABS: "LAMBDA_LABS",
                         LIGHTNING: "LIGHTNING",
                         NEBIUS: "NEBIUS",
                         aws: "AWS",
                         gcp: "GCP",
-                        lambda_labs: "LAMBDA_LABS",
                         lightning: "LIGHTNING",
                         nebius: "NEBIUS",
                       } as Record<string, string>
@@ -1973,9 +1825,9 @@ export class Studio {
                   ) as string | undefined) ||
                     undefined) ??
                   configValue("cloud_provider.name"),
-              ) === "lambda_labs"
-            ? (readPath(lambdaLabsAccount ?? {}, ["id"]) as
-                string | undefined) || undefined
+              ) === "nebius"
+            ? (readPath(nebiusAccount ?? {}, ["id"]) as string | undefined) ||
+              undefined
             : normalizeSlug(
                   (options.cloud === undefined
                     ? undefined
@@ -1983,12 +1835,10 @@ export class Studio {
                         {
                           AWS: "AWS",
                           GCP: "GCP",
-                          LAMBDA_LABS: "LAMBDA_LABS",
                           LIGHTNING: "LIGHTNING",
                           NEBIUS: "NEBIUS",
                           aws: "AWS",
                           gcp: "GCP",
-                          lambda_labs: "LAMBDA_LABS",
                           lightning: "LIGHTNING",
                           nebius: "NEBIUS",
                         } as Record<string, string>
@@ -2014,12 +1864,10 @@ export class Studio {
                         {
                           AWS: "AWS",
                           GCP: "GCP",
-                          LAMBDA_LABS: "LAMBDA_LABS",
                           LIGHTNING: "LIGHTNING",
                           NEBIUS: "NEBIUS",
                           aws: "AWS",
                           gcp: "GCP",
-                          lambda_labs: "LAMBDA_LABS",
                           lightning: "LIGHTNING",
                           nebius: "NEBIUS",
                         } as Record<string, string>
@@ -2037,102 +1885,33 @@ export class Studio {
                     ) as string | undefined) ||
                       undefined) ??
                     configValue("cloud_provider.name"),
-                ) === "nebius"
-              ? (readPath(nebiusAccount ?? {}, ["id"]) as string | undefined) ||
-                undefined
-              : normalizeSlug(
-                    (options.cloud === undefined
-                      ? undefined
-                      : ((
-                          {
-                            AWS: "AWS",
-                            GCP: "GCP",
-                            LAMBDA_LABS: "LAMBDA_LABS",
-                            LIGHTNING: "LIGHTNING",
-                            NEBIUS: "NEBIUS",
-                            aws: "AWS",
-                            gcp: "GCP",
-                            lambda_labs: "LAMBDA_LABS",
-                            lightning: "LIGHTNING",
-                            nebius: "NEBIUS",
-                          } as Record<string, string>
-                        )[String(options.cloud)] ?? String(options.cloud))) ??
-                      configValue("cloud_account.name") ??
-                      ((readPath(
-                        current
-                          ? (
-                              current as unknown as {
-                                data: Record<string, unknown>;
-                              }
-                            ).data
-                          : {},
-                        ["cluster_id"],
-                      ) as string | undefined) ||
-                        undefined) ??
-                      configValue("cloud_provider.name"),
-                  ) !== undefined &&
-                  normalizeSlug(
-                    (options.cloud === undefined
-                      ? undefined
-                      : ((
-                          {
-                            AWS: "AWS",
-                            GCP: "GCP",
-                            LAMBDA_LABS: "LAMBDA_LABS",
-                            LIGHTNING: "LIGHTNING",
-                            NEBIUS: "NEBIUS",
-                            aws: "AWS",
-                            gcp: "GCP",
-                            lambda_labs: "LAMBDA_LABS",
-                            lightning: "LIGHTNING",
-                            nebius: "NEBIUS",
-                          } as Record<string, string>
-                        )[String(options.cloud)] ?? String(options.cloud))) ??
-                      configValue("cloud_account.name") ??
-                      ((readPath(
-                        current
-                          ? (
-                              current as unknown as {
-                                data: Record<string, unknown>;
-                              }
-                            ).data
-                          : {},
-                        ["cluster_id"],
-                      ) as string | undefined) ||
-                        undefined) ??
-                      configValue("cloud_provider.name"),
-                  ) === "lightning"
-                ? (readPath(lightningAccount ?? {}, ["id"]) as
-                    string | undefined) || undefined
-                : ((options.cloud === undefined
-                    ? undefined
-                    : ((
-                        {
-                          AWS: "AWS",
-                          GCP: "GCP",
-                          LAMBDA_LABS: "LAMBDA_LABS",
-                          LIGHTNING: "LIGHTNING",
-                          NEBIUS: "NEBIUS",
-                          aws: "AWS",
-                          gcp: "GCP",
-                          lambda_labs: "LAMBDA_LABS",
-                          lightning: "LIGHTNING",
-                          nebius: "NEBIUS",
-                        } as Record<string, string>
-                      )[String(options.cloud)] ?? String(options.cloud))) ??
-                  configValue("cloud_account.name") ??
-                  ((readPath(
-                    current
-                      ? (
-                          current as unknown as {
-                            data: Record<string, unknown>;
-                          }
-                        ).data
-                      : {},
-                    ["cluster_id"],
-                  ) as string | undefined) ||
-                    undefined) ??
-                  configValue("cloud_provider.name"))) ??
+                ) === "lightning"
+              ? (readPath(lightningAccount ?? {}, ["id"]) as
+                  string | undefined) || undefined
+              : ((options.cloud === undefined
+                  ? undefined
+                  : ((
+                      {
+                        AWS: "AWS",
+                        GCP: "GCP",
+                        LIGHTNING: "LIGHTNING",
+                        NEBIUS: "NEBIUS",
+                        aws: "AWS",
+                        gcp: "GCP",
+                        lightning: "LIGHTNING",
+                        nebius: "NEBIUS",
+                      } as Record<string, string>
+                    )[String(options.cloud)] ?? String(options.cloud))) ??
+                configValue("cloud_account.name") ??
+                ((readPath(
+                  current
+                    ? (current as unknown as { data: Record<string, unknown> })
+                        .data
+                    : {},
+                  ["cluster_id"],
+                ) as string | undefined) ||
+                  undefined) ??
+                configValue("cloud_provider.name"))) ??
       ((readPath(
         (resolvedTeamspace as unknown as { data: Record<string, unknown> })
           .data,
