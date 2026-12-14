@@ -100,7 +100,6 @@ impl<'a> OrganizationsServiceClient<'a> {
                     ("domain", "domain", "", false),
                     ("twitter_username", "twitterUsername", "", false),
                     ("email", "email", "", false),
-                    ("allow_guest", "allowGuest", "", false),
                     ("featured_gallery", "featuredGallery", "", false),
                     ("auto_join_domains", "autoJoinDomains", "", false),
                     (
@@ -345,7 +344,6 @@ impl<'a> OrganizationsServiceClient<'a> {
                     ("domain", "domain", "", false),
                     ("twitter_username", "twitterUsername", "", false),
                     ("email", "email", "", false),
-                    ("allow_guest", "allowGuest", "", false),
                     ("featured_gallery", "featuredGallery", "", false),
                     ("auto_join_domains", "autoJoinDomains", "", false),
                     (

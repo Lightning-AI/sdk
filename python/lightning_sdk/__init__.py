@@ -65,6 +65,7 @@ from lightning_sdk.enums import (
     DeploymentTemplateParameterPlacement,
     DeploymentTemplateParameterType,
     EndpointType,
+    EndpointVisibilityLevel,
     FolderLocation,
     ImageState,
     JobState,
@@ -171,6 +172,7 @@ from lightning_sdk.values import (
     Endpoint,
     EndpointAuth,
     EndpointPrewarm,
+    EndpointVisibility,
     EnvVar,
     FloatValue,
     GCSFolderDataConnection,
@@ -209,6 +211,7 @@ from lightning_sdk.values import (
     wait_for_timeout,
     wait_for_url,
 )
+from lightning_sdk.workload_tag import WorkloadTag
 
 __all__ = [
     "Config",
@@ -272,6 +275,7 @@ __all__ = [
     "Studio",
     "Teamspace",
     "User",
+    "WorkloadTag",
     "AlertMethod",
     "AutoscalingOverflowPolicy",
     "BillingActivityGroupBy",
@@ -293,6 +297,7 @@ __all__ = [
     "DeploymentTemplateParameterPlacement",
     "DeploymentTemplateParameterType",
     "EndpointType",
+    "EndpointVisibilityLevel",
     "FolderLocation",
     "ImageState",
     "JobState",
@@ -338,6 +343,7 @@ __all__ = [
     "Endpoint",
     "EndpointAuth",
     "EndpointPrewarm",
+    "EndpointVisibility",
     "EnvVar",
     "FloatValue",
     "GCSFolderDataConnection",

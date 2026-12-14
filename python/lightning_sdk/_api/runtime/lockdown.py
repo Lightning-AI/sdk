@@ -206,7 +206,11 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+/execute/[^/]+/stream"),
         ("studio-commands",),
     ),
-    ("PUT", re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+/fork"), ()),
+    (
+        "PUT",
+        re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+/fork"),
+        ("studio-duplication",),
+    ),
     (
         "PUT",
         re.compile("/v1/projects/[^/]+/cloudspaces/[^/]+/sleepconfig"),
@@ -296,6 +300,7 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         re.compile("/v1/projects/[^/]+/secrets/[^/]+"),
         ("teamspace-secrets-write",),
     ),
+    ("GET", re.compile("/v1/projects/[^/]+/workload-tags"), ("job-lifecycle",)),
     (
         "PUT",
         re.compile("/v1/projects/[^/]+/workloads/[^/]+/[^/]+/tags"),

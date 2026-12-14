@@ -93,6 +93,77 @@ export async function findOne(
   throw new NotFoundError(`no such ${itemsField}: ${want}`);
 }
 
+// As Go's strings.ToLower(strings.Join(strings.Fields(value), " ")): only
+// Unicode White_Space separates words, and each character is lowercased on its
+// own, so there is no final sigma and U+0130 becomes i.
+function normalizeName(value: string): string {
+  return Array.from(value, (char) =>
+    char === "\u0130" ? "i" : char.toLowerCase(),
+  )
+    .join("")
+    .split(
+      /[\t-\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/,
+    )
+    .filter((word) => word !== "")
+    .join(" ");
+}
+
+/**
+ * Quote a name for a message as Python's repr quotes a str: in single quotes,
+ * or double quotes when it holds a ' and no ", with backslashes, the quote and
+ * control characters escaped.
+ */
+export function quoteName(name: string): string {
+  const quote = name.includes("'") && !name.includes('"') ? '"' : "'";
+  let out = quote;
+  for (const char of name) {
+    const code = char.codePointAt(0) ?? 0;
+    if (char === "\\") out += "\\\\";
+    else if (char === "\n") out += "\\n";
+    else if (char === "\r") out += "\\r";
+    else if (char === "\t") out += "\\t";
+    else if (char === quote) out += "\\" + char;
+    else if (code < 0x20 || (code >= 0x7f && code < 0xa0))
+      out += "\\x" + code.toString(16).padStart(2, "0");
+    else out += char;
+  }
+  return out + quote;
+}
+
+/**
+ * findOne for a name lookup that can compare names normalised, and can give
+ * notFound the sought name and the names listed, sorted, for the
+ * NotFoundError's message.
+ */
+export async function findOneNamed(
+  fetchPage: (token?: string) => Promise<Record<string, unknown>>,
+  itemsField: string,
+  nextTokenField: string,
+  fields: readonly string[],
+  want: string,
+  normalize: boolean,
+  notFound?: (want: string, candidates: readonly string[]) => string,
+): Promise<Record<string, unknown>> {
+  const sought = normalize ? normalizeName(want) : want;
+  const candidates: string[] = [];
+  for await (const item of paginate(fetchPage, itemsField, nextTokenField)) {
+    const name = item[fields[0]];
+    if (typeof name === "string" && name !== "") candidates.push(name);
+    const matches = fields.some((key) => {
+      const value = item[key];
+      return (
+        typeof value === "string" &&
+        (normalize ? normalizeName(value) : value) === sought
+      );
+    });
+    if (matches) return item;
+  }
+  if (notFound === undefined)
+    throw new NotFoundError(`no such ${itemsField}: ${want}`);
+  candidates.sort();
+  throw new NotFoundError(notFound(want, candidates));
+}
+
 /** Keep the candidate owner ids every named owner shares, in the first one's order. */
 export function agreeOwners(
   named: ReadonlyArray<readonly [string, readonly string[]]>,

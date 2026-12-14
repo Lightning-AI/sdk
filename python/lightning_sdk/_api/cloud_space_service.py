@@ -74,7 +74,6 @@ _create_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("featured", "featured", "", False),
         ("is_favorite", "isFavorite", "", False),
         ("hide_files", "hideFiles", "", False),
-        ("multi_user_edit", "multiUserEdit", "", False),
         ("license_url", "licenseUrl", "", False),
         (
             "publications",
@@ -100,7 +99,6 @@ _create_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
             False,
         ),
         ("cache_data_connection_id", "cacheDataConnectionId", "", False),
-        ("visibility", "visibility", "external.v1.ResourceVisibility", False),
         ("disable_secrets", "disableSecrets", "", False),
         ("sandbox", "sandbox", "", False),
         (
@@ -113,6 +111,7 @@ _create_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("stop_phase", "stopPhase", "", False),
         ("stop_detail", "stopDetail", "", False),
         ("stopped_at", "stoppedAt", "", False),
+        ("env_snapshots_size_bytes", "envSnapshotsSizeBytes", "", False),
     ],
     "external.v1.CloudSpaceEnvironmentConfig": [
         ("environment_type", "environmentType", "", False),
@@ -227,34 +226,14 @@ _create_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("cloud_space_version_id", "cloudSpaceVersionId", "", False),
         ("featured", "featured", "", False),
     ],
-    "external.v1.CollabSession": [
-        ("id", "id", "", False),
-        ("cloudspace_id", "cloudspaceId", "", False),
-        ("owner_id", "ownerId", "", False),
-        ("user_ids", "userIds", "", False),
-        ("project_id", "projectId", "", False),
-    ],
     "external.v1.GetCloudSpaceInstanceStatusResponse": [
         ("requested", "requested", "external.v1.CloudSpaceInstanceStatus", False),
         ("in_use", "inUse", "external.v1.CloudSpaceInstanceStatus", False),
-        (
-            "collab_status",
-            "collabStatus",
-            "grid.v1.CloudSpaceInstanceCollabStatus",
-            False,
-        ),
-        ("collab_session", "collabSession", "external.v1.CollabSession", False),
     ],
     "external.v1.ResourceTag": [
         ("id", "id", "", False),
         ("name", "name", "", False),
         ("internal", "internal", "", False),
-    ],
-    "external.v1.ResourceVisibility": [
-        ("all_users", "allUsers", "", False),
-        ("user_ids", "userIds", "", False),
-        ("all_org_users", "allOrgUsers", "", False),
-        ("org_ids", "orgIds", "", False),
     ],
     "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
         ("project_id", "projectId", "", False),
@@ -267,12 +246,6 @@ _create_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ),
         ("ide", "ide", "", False),
         ("port_plugin_port", "portPluginPort", "", False),
-    ],
-    "grid.v1.CloudSpaceInstanceCollabStatus": [
-        ("is_live", "isLive", "", False),
-        ("editor_user_id", "editorUserId", "", False),
-        ("viewer_user_ids", "viewerUserIds", "", False),
-        ("edit_request_queue_user_ids", "editRequestQueueUserIds", "", False),
     ],
     "grid.v1.CloudSpaceInstanceStageProgress": [
         ("stage", "stage", "", False),
@@ -511,7 +484,6 @@ _create_lightning_run_json_fields: dict[str, list[tuple[str, str, str, bool]]] =
     ],
     "grid.v1.GcpDataConnection": [
         ("source", "source", "", False),
-        ("available_in_non_gcp_providers", "availableInNonGcpProviders", "", False),
     ],
     "grid.v1.ImageSpec": [
         ("image", "image", "", False),
@@ -738,7 +710,6 @@ _fork_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("featured", "featured", "", False),
         ("is_favorite", "isFavorite", "", False),
         ("hide_files", "hideFiles", "", False),
-        ("multi_user_edit", "multiUserEdit", "", False),
         ("license_url", "licenseUrl", "", False),
         (
             "publications",
@@ -764,7 +735,6 @@ _fork_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
             False,
         ),
         ("cache_data_connection_id", "cacheDataConnectionId", "", False),
-        ("visibility", "visibility", "external.v1.ResourceVisibility", False),
         ("disable_secrets", "disableSecrets", "", False),
         ("sandbox", "sandbox", "", False),
         (
@@ -777,6 +747,7 @@ _fork_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("stop_phase", "stopPhase", "", False),
         ("stop_detail", "stopDetail", "", False),
         ("stopped_at", "stoppedAt", "", False),
+        ("env_snapshots_size_bytes", "envSnapshotsSizeBytes", "", False),
     ],
     "external.v1.CloudSpaceEnvironmentConfig": [
         ("environment_type", "environmentType", "", False),
@@ -891,34 +862,14 @@ _fork_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("cloud_space_version_id", "cloudSpaceVersionId", "", False),
         ("featured", "featured", "", False),
     ],
-    "external.v1.CollabSession": [
-        ("id", "id", "", False),
-        ("cloudspace_id", "cloudspaceId", "", False),
-        ("owner_id", "ownerId", "", False),
-        ("user_ids", "userIds", "", False),
-        ("project_id", "projectId", "", False),
-    ],
     "external.v1.GetCloudSpaceInstanceStatusResponse": [
         ("requested", "requested", "external.v1.CloudSpaceInstanceStatus", False),
         ("in_use", "inUse", "external.v1.CloudSpaceInstanceStatus", False),
-        (
-            "collab_status",
-            "collabStatus",
-            "grid.v1.CloudSpaceInstanceCollabStatus",
-            False,
-        ),
-        ("collab_session", "collabSession", "external.v1.CollabSession", False),
     ],
     "external.v1.ResourceTag": [
         ("id", "id", "", False),
         ("name", "name", "", False),
         ("internal", "internal", "", False),
-    ],
-    "external.v1.ResourceVisibility": [
-        ("all_users", "allUsers", "", False),
-        ("user_ids", "userIds", "", False),
-        ("all_org_users", "allOrgUsers", "", False),
-        ("org_ids", "orgIds", "", False),
     ],
     "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
         ("project_id", "projectId", "", False),
@@ -931,12 +882,6 @@ _fork_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ),
         ("ide", "ide", "", False),
         ("port_plugin_port", "portPluginPort", "", False),
-    ],
-    "grid.v1.CloudSpaceInstanceCollabStatus": [
-        ("is_live", "isLive", "", False),
-        ("editor_user_id", "editorUserId", "", False),
-        ("viewer_user_ids", "viewerUserIds", "", False),
-        ("edit_request_queue_user_ids", "editRequestQueueUserIds", "", False),
     ],
     "grid.v1.CloudSpaceInstanceStageProgress": [
         ("stage", "stage", "", False),
@@ -1038,7 +983,6 @@ _get_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("featured", "featured", "", False),
         ("is_favorite", "isFavorite", "", False),
         ("hide_files", "hideFiles", "", False),
-        ("multi_user_edit", "multiUserEdit", "", False),
         ("license_url", "licenseUrl", "", False),
         (
             "publications",
@@ -1064,7 +1008,6 @@ _get_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
             False,
         ),
         ("cache_data_connection_id", "cacheDataConnectionId", "", False),
-        ("visibility", "visibility", "external.v1.ResourceVisibility", False),
         ("disable_secrets", "disableSecrets", "", False),
         ("sandbox", "sandbox", "", False),
         (
@@ -1077,6 +1020,7 @@ _get_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("stop_phase", "stopPhase", "", False),
         ("stop_detail", "stopDetail", "", False),
         ("stopped_at", "stoppedAt", "", False),
+        ("env_snapshots_size_bytes", "envSnapshotsSizeBytes", "", False),
     ],
     "external.v1.CloudSpaceEnvironmentConfig": [
         ("environment_type", "environmentType", "", False),
@@ -1191,34 +1135,14 @@ _get_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("cloud_space_version_id", "cloudSpaceVersionId", "", False),
         ("featured", "featured", "", False),
     ],
-    "external.v1.CollabSession": [
-        ("id", "id", "", False),
-        ("cloudspace_id", "cloudspaceId", "", False),
-        ("owner_id", "ownerId", "", False),
-        ("user_ids", "userIds", "", False),
-        ("project_id", "projectId", "", False),
-    ],
     "external.v1.GetCloudSpaceInstanceStatusResponse": [
         ("requested", "requested", "external.v1.CloudSpaceInstanceStatus", False),
         ("in_use", "inUse", "external.v1.CloudSpaceInstanceStatus", False),
-        (
-            "collab_status",
-            "collabStatus",
-            "grid.v1.CloudSpaceInstanceCollabStatus",
-            False,
-        ),
-        ("collab_session", "collabSession", "external.v1.CollabSession", False),
     ],
     "external.v1.ResourceTag": [
         ("id", "id", "", False),
         ("name", "name", "", False),
         ("internal", "internal", "", False),
-    ],
-    "external.v1.ResourceVisibility": [
-        ("all_users", "allUsers", "", False),
-        ("user_ids", "userIds", "", False),
-        ("all_org_users", "allOrgUsers", "", False),
-        ("org_ids", "orgIds", "", False),
     ],
     "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
         ("project_id", "projectId", "", False),
@@ -1231,12 +1155,6 @@ _get_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ),
         ("ide", "ide", "", False),
         ("port_plugin_port", "portPluginPort", "", False),
-    ],
-    "grid.v1.CloudSpaceInstanceCollabStatus": [
-        ("is_live", "isLive", "", False),
-        ("editor_user_id", "editorUserId", "", False),
-        ("viewer_user_ids", "viewerUserIds", "", False),
-        ("edit_request_queue_user_ids", "editRequestQueueUserIds", "", False),
     ],
     "grid.v1.CloudSpaceInstanceStageProgress": [
         ("stage", "stage", "", False),
@@ -1383,23 +1301,9 @@ _get_cloud_space_instance_status_json_fields: dict[
         ("start_after_transfer", "startAfterTransfer", "", False),
         ("expected_completion_time", "expectedCompletionTime", "", False),
     ],
-    "external.v1.CollabSession": [
-        ("id", "id", "", False),
-        ("cloudspace_id", "cloudspaceId", "", False),
-        ("owner_id", "ownerId", "", False),
-        ("user_ids", "userIds", "", False),
-        ("project_id", "projectId", "", False),
-    ],
     "external.v1.GetCloudSpaceInstanceStatusResponse": [
         ("requested", "requested", "external.v1.CloudSpaceInstanceStatus", False),
         ("in_use", "inUse", "external.v1.CloudSpaceInstanceStatus", False),
-        (
-            "collab_status",
-            "collabStatus",
-            "grid.v1.CloudSpaceInstanceCollabStatus",
-            False,
-        ),
-        ("collab_session", "collabSession", "external.v1.CollabSession", False),
     ],
     "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
         ("project_id", "projectId", "", False),
@@ -1412,12 +1316,6 @@ _get_cloud_space_instance_status_json_fields: dict[
         ),
         ("ide", "ide", "", False),
         ("port_plugin_port", "portPluginPort", "", False),
-    ],
-    "grid.v1.CloudSpaceInstanceCollabStatus": [
-        ("is_live", "isLive", "", False),
-        ("editor_user_id", "editorUserId", "", False),
-        ("viewer_user_ids", "viewerUserIds", "", False),
-        ("edit_request_queue_user_ids", "editRequestQueueUserIds", "", False),
     ],
     "grid.v1.CloudSpaceInstanceStageProgress": [
         ("stage", "stage", "", False),
@@ -1523,7 +1421,6 @@ _list_cloud_spaces_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("featured", "featured", "", False),
         ("is_favorite", "isFavorite", "", False),
         ("hide_files", "hideFiles", "", False),
-        ("multi_user_edit", "multiUserEdit", "", False),
         ("license_url", "licenseUrl", "", False),
         (
             "publications",
@@ -1549,7 +1446,6 @@ _list_cloud_spaces_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
             False,
         ),
         ("cache_data_connection_id", "cacheDataConnectionId", "", False),
-        ("visibility", "visibility", "external.v1.ResourceVisibility", False),
         ("disable_secrets", "disableSecrets", "", False),
         ("sandbox", "sandbox", "", False),
         (
@@ -1562,6 +1458,7 @@ _list_cloud_spaces_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("stop_phase", "stopPhase", "", False),
         ("stop_detail", "stopDetail", "", False),
         ("stopped_at", "stoppedAt", "", False),
+        ("env_snapshots_size_bytes", "envSnapshotsSizeBytes", "", False),
     ],
     "external.v1.CloudSpaceEnvironmentConfig": [
         ("environment_type", "environmentType", "", False),
@@ -1676,23 +1573,9 @@ _list_cloud_spaces_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("cloud_space_version_id", "cloudSpaceVersionId", "", False),
         ("featured", "featured", "", False),
     ],
-    "external.v1.CollabSession": [
-        ("id", "id", "", False),
-        ("cloudspace_id", "cloudspaceId", "", False),
-        ("owner_id", "ownerId", "", False),
-        ("user_ids", "userIds", "", False),
-        ("project_id", "projectId", "", False),
-    ],
     "external.v1.GetCloudSpaceInstanceStatusResponse": [
         ("requested", "requested", "external.v1.CloudSpaceInstanceStatus", False),
         ("in_use", "inUse", "external.v1.CloudSpaceInstanceStatus", False),
-        (
-            "collab_status",
-            "collabStatus",
-            "grid.v1.CloudSpaceInstanceCollabStatus",
-            False,
-        ),
-        ("collab_session", "collabSession", "external.v1.CollabSession", False),
     ],
     "external.v1.ListCloudSpacesResponse": [
         ("cloudspaces", "cloudspaces", "external.v1.CloudSpace", False),
@@ -1703,12 +1586,6 @@ _list_cloud_spaces_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("id", "id", "", False),
         ("name", "name", "", False),
         ("internal", "internal", "", False),
-    ],
-    "external.v1.ResourceVisibility": [
-        ("all_users", "allUsers", "", False),
-        ("user_ids", "userIds", "", False),
-        ("all_org_users", "allOrgUsers", "", False),
-        ("org_ids", "orgIds", "", False),
     ],
     "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
         ("project_id", "projectId", "", False),
@@ -1721,12 +1598,6 @@ _list_cloud_spaces_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ),
         ("ide", "ide", "", False),
         ("port_plugin_port", "portPluginPort", "", False),
-    ],
-    "grid.v1.CloudSpaceInstanceCollabStatus": [
-        ("is_live", "isLive", "", False),
-        ("editor_user_id", "editorUserId", "", False),
-        ("viewer_user_ids", "viewerUserIds", "", False),
-        ("edit_request_queue_user_ids", "editRequestQueueUserIds", "", False),
     ],
     "grid.v1.CloudSpaceInstanceStageProgress": [
         ("stage", "stage", "", False),
@@ -1850,7 +1721,6 @@ _update_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("featured", "featured", "", False),
         ("is_favorite", "isFavorite", "", False),
         ("hide_files", "hideFiles", "", False),
-        ("multi_user_edit", "multiUserEdit", "", False),
         ("license_url", "licenseUrl", "", False),
         (
             "publications",
@@ -1876,7 +1746,6 @@ _update_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
             False,
         ),
         ("cache_data_connection_id", "cacheDataConnectionId", "", False),
-        ("visibility", "visibility", "external.v1.ResourceVisibility", False),
         ("disable_secrets", "disableSecrets", "", False),
         ("sandbox", "sandbox", "", False),
         (
@@ -1889,6 +1758,7 @@ _update_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("stop_phase", "stopPhase", "", False),
         ("stop_detail", "stopDetail", "", False),
         ("stopped_at", "stoppedAt", "", False),
+        ("env_snapshots_size_bytes", "envSnapshotsSizeBytes", "", False),
     ],
     "external.v1.CloudSpaceEnvironmentConfig": [
         ("environment_type", "environmentType", "", False),
@@ -2003,34 +1873,14 @@ _update_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("cloud_space_version_id", "cloudSpaceVersionId", "", False),
         ("featured", "featured", "", False),
     ],
-    "external.v1.CollabSession": [
-        ("id", "id", "", False),
-        ("cloudspace_id", "cloudspaceId", "", False),
-        ("owner_id", "ownerId", "", False),
-        ("user_ids", "userIds", "", False),
-        ("project_id", "projectId", "", False),
-    ],
     "external.v1.GetCloudSpaceInstanceStatusResponse": [
         ("requested", "requested", "external.v1.CloudSpaceInstanceStatus", False),
         ("in_use", "inUse", "external.v1.CloudSpaceInstanceStatus", False),
-        (
-            "collab_status",
-            "collabStatus",
-            "grid.v1.CloudSpaceInstanceCollabStatus",
-            False,
-        ),
-        ("collab_session", "collabSession", "external.v1.CollabSession", False),
     ],
     "external.v1.ResourceTag": [
         ("id", "id", "", False),
         ("name", "name", "", False),
         ("internal", "internal", "", False),
-    ],
-    "external.v1.ResourceVisibility": [
-        ("all_users", "allUsers", "", False),
-        ("user_ids", "userIds", "", False),
-        ("all_org_users", "allOrgUsers", "", False),
-        ("org_ids", "orgIds", "", False),
     ],
     "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
         ("project_id", "projectId", "", False),
@@ -2043,12 +1893,6 @@ _update_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ),
         ("ide", "ide", "", False),
         ("port_plugin_port", "portPluginPort", "", False),
-    ],
-    "grid.v1.CloudSpaceInstanceCollabStatus": [
-        ("is_live", "isLive", "", False),
-        ("editor_user_id", "editorUserId", "", False),
-        ("viewer_user_ids", "viewerUserIds", "", False),
-        ("edit_request_queue_user_ids", "editRequestQueueUserIds", "", False),
     ],
     "grid.v1.CloudSpaceInstanceStageProgress": [
         ("stage", "stage", "", False),

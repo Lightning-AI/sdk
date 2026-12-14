@@ -367,6 +367,19 @@ export const EndpointType = {
 
 export type EndpointType = (typeof EndpointType)[keyof typeof EndpointType];
 
+/** Accepted EndpointVisibilityLevel values. */
+export const EndpointVisibilityLevel = {
+  ENDPOINT_VISIBILITY_LEVEL_UNSPECIFIED:
+    "ENDPOINT_VISIBILITY_LEVEL_UNSPECIFIED",
+  ENDPOINT_VISIBILITY_LEVEL_OWNER: "ENDPOINT_VISIBILITY_LEVEL_OWNER",
+  ENDPOINT_VISIBILITY_LEVEL_TEAMSPACE: "ENDPOINT_VISIBILITY_LEVEL_TEAMSPACE",
+  ENDPOINT_VISIBILITY_LEVEL_ORG: "ENDPOINT_VISIBILITY_LEVEL_ORG",
+  ENDPOINT_VISIBILITY_LEVEL_PUBLIC: "ENDPOINT_VISIBILITY_LEVEL_PUBLIC",
+} as const;
+
+export type EndpointVisibilityLevel =
+  (typeof EndpointVisibilityLevel)[keyof typeof EndpointVisibilityLevel];
+
 /**
  * Where a teamspace folder is stored.
  */

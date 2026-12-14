@@ -254,6 +254,7 @@ var ClusterServiceClientListClustersJSONFields = map[string][]runtime.JSONField{
 		{Name: "filestore_firewall_mode_enabled", JSONName: "filestoreFirewallModeEnabled", Message: "", Map: false},
 		{Name: "check_reservations", JSONName: "checkReservations", Message: "", Map: false},
 		{Name: "uniform_disk_setup", JSONName: "uniformDiskSetup", Message: "", Map: false},
+		{Name: "zone_failover_cleanup", JSONName: "zoneFailoverCleanup", Message: "", Map: false},
 	},
 	"grid.v1.GoogleCloudDirectV1Status": {
 		{Name: "state", JSONName: "state", Message: "", Map: false},
@@ -672,6 +673,7 @@ var ClusterServiceClientListProjectClustersJSONFields = map[string][]runtime.JSO
 		{Name: "filestore_firewall_mode_enabled", JSONName: "filestoreFirewallModeEnabled", Message: "", Map: false},
 		{Name: "check_reservations", JSONName: "checkReservations", Message: "", Map: false},
 		{Name: "uniform_disk_setup", JSONName: "uniformDiskSetup", Message: "", Map: false},
+		{Name: "zone_failover_cleanup", JSONName: "zoneFailoverCleanup", Message: "", Map: false},
 	},
 	"grid.v1.GoogleCloudDirectV1Status": {
 		{Name: "state", JSONName: "state", Message: "", Map: false},

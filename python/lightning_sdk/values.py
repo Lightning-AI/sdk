@@ -718,6 +718,8 @@ class Endpoint(_WireValue):
 
     lightning_subdomain: str | None = None
 
+    visibility: EndpointVisibility | None = None
+
     def to_dict(self) -> dict[str, Any]:
         """The value as the API's JSON object, leaving out fields that are unset."""
         out: dict[str, Any] = {}
@@ -755,6 +757,8 @@ class Endpoint(_WireValue):
             out["proxy"] = _to_wire(self.proxy)
         if self.lightning_subdomain is not None:
             out["lightning_subdomain"] = _to_wire(self.lightning_subdomain)
+        if self.visibility is not None:
+            out["visibility"] = _to_wire(self.visibility)
         return out
 
     @classmethod
@@ -800,6 +804,11 @@ class Endpoint(_WireValue):
             ],
             proxy=data.get("proxy"),
             lightning_subdomain=data.get("lightning_subdomain"),
+            visibility=EndpointVisibility.from_dict(
+                cast(dict[str, Any], data.get("visibility"))
+            )
+            if isinstance(data.get("visibility"), dict)
+            else None,
         )
 
 
@@ -898,6 +907,29 @@ class EndpointPrewarm(_WireValue):
                 if (int(cast(Any, item)) if item is not None else None) is not None
             ],
             expected_body_contains=data.get("expected_body_contains"),
+        )
+
+
+@dataclass(slots=True)
+class EndpointVisibility(_WireValue):
+    """Who may reach an endpoint's traffic through the router. Static credentials in EndpointAuth are a separate way in, on top of it. Only Studio port endpoints are checked against it."""
+
+    level: EndpointVisibilityLevel | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        """The value as the API's JSON object, leaving out fields that are unset."""
+        out: dict[str, Any] = {}
+        if self.level is not None:
+            out["level"] = _to_wire(self.level)
+        return out
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "EndpointVisibility":
+        """Read the value from the API's JSON object."""
+        return cls(
+            level=EndpointVisibilityLevel(data.get("level"))
+            if data.get("level") is not None
+            else None,
         )
 
 

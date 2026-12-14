@@ -304,7 +304,7 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
     (
         "PUT",
         "^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/fork)$",
-        &[],
+        &["studio-duplication"],
     ),
     (
         "PUT",
@@ -459,6 +459,11 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
         "PUT",
         "^(?:/v1/projects/[^/]+/secrets/[^/]+)$",
         &["teamspace-secrets-write"],
+    ),
+    (
+        "GET",
+        "^(?:/v1/projects/[^/]+/workload-tags)$",
+        &["job-lifecycle"],
     ),
     (
         "PUT",

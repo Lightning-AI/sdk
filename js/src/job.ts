@@ -125,6 +125,20 @@ function requiredPathValue<T>(value: T | null | undefined, name: string): T {
   }
   return value;
 }
+// As Go's strings.ToLower(strings.Join(strings.Fields(value), " ")): only
+// Unicode White_Space separates words, and each character is lowercased on its
+// own, so there is no final sigma and U+0130 becomes i.
+function normalizeName(value: string): string {
+  return Array.from(value, (char) =>
+    char === "\u0130" ? "i" : char.toLowerCase(),
+  )
+    .join("")
+    .split(
+      /[\t-\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/,
+    )
+    .filter((word) => word !== "")
+    .join(" ");
+}
 export interface JobRunOptions {
   machine?: Machine | string;
   studio?: Studio | string;
@@ -284,6 +298,8 @@ export interface GetJobParams {
 
 /** Inputs to Job.list. */
 export interface ListJobParams {
+  /** Only list jobs carrying at least one of these tags. Can be a comma-separated list or passed multiple times. */
+  tagIds?: string[];
   /** Scopes the listing to a specific teamspace. */
   teamspace?: Teamspace | string;
 }
@@ -1654,7 +1670,15 @@ export class Job {
       ),
       this.teamspace,
     );
-    await this._setTagsRaw([...new Set([...current.tags, ...tags])], "job");
+    await this._setTagsRaw(
+      [
+        ...new Set([
+          ...current.tags,
+          ...tags.map((name) => normalizeName(name)),
+        ]),
+      ],
+      "job",
+    );
     const refreshed = await (
       this.constructor as typeof import("./job.js").Job
     ).fromId(
@@ -1671,29 +1695,10 @@ export class Job {
   }
 
   /**
-   * Remove tags from this job and keep the others. Removing a tag the job doesn't have changes nothing. The platform stores tag names lowercase with single spaces, so a name written any other way is refused rather than ignored.
-   * @param tags The tag names to remove, lowercase with single spaces.
+   * Remove tags from this job and keep the others. Removing a tag the job doesn't have changes nothing. Names are matched as the platform stores them, lowercase with single spaces.
+   * @param tags The tag names to remove.
    */
   async untag(tags: string[]): globalThis.Promise<void> {
-    if (
-      tags.some(
-        (key) =>
-          !((value: string) => {
-            const match = new globalThis.RegExp(
-              "[^A-Z \t\r\n]+( [^A-Z \t\r\n]+)*",
-            ).exec(value);
-            return (
-              match !== null &&
-              match.index === 0 &&
-              match[0].length === value.length
-            );
-          })(key),
-      )
-    ) {
-      throw new InvalidArgumentError(
-        "tags to remove must be lowercase with single spaces, as the platform stores them",
-      );
-    }
     const current = await (
       this.constructor as typeof import("./job.js").Job
     ).fromId(
@@ -1708,7 +1713,7 @@ export class Job {
       ((items: readonly string[], removed: Set<string>) =>
         items.filter((item) => !removed.has(item)))(
         current.tags,
-        new Set(tags),
+        new Set(tags.map((name) => normalizeName(name))),
       ),
       "job",
     );
@@ -2618,7 +2623,9 @@ export class Job {
     const parent = await Job._resolveParentId(params.teamspace);
 
     const fetchPage = (token?: string) => {
-      const query: Record<string, string> = {};
+      const query: Record<string, string | string[]> = {};
+      if (params.tagIds !== undefined)
+        query["tag_ids"] = params.tagIds.map(String);
       query["standalone"] = "true";
       if (token) query.page_token = token;
       return svc.routeLightningAiJobList(parent, query);

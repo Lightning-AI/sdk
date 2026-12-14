@@ -16,6 +16,7 @@
 //
 //! job-mutations commands composed from ordinary resource operations.
 
+use crate::runtime::cli_input::normalize_name;
 use crate::runtime::config::Config;
 use crate::runtime::errors::Result;
 use crate::runtime::output::OutputFormat;
@@ -50,7 +51,7 @@ pub struct JobMutationsTagArgs {
 pub struct JobMutationsUntagArgs {
     /// NAME of the job
     pub job: String,
-    /// The tag names to remove, lowercase with single spaces.
+    /// The tag names to remove.
     pub tags: Vec<String>,
 }
 
@@ -297,7 +298,15 @@ pub async fn run_tag(a: JobMutationsTagArgs, format: OutputFormat) -> Result<()>
                 ))
                 .cloned()
                 .unwrap_or(serde_json::Value::Null));
-                let with = serde_json::json!(a.tags.clone());
+                let with = serde_json::json!(
+                    ({
+                        let value = a.tags.clone();
+                        value
+                            .iter()
+                            .map(|name| normalize_name(name))
+                            .collect::<Vec<String>>()
+                    })
+                );
                 let mut merged: Vec<String> = Vec::new();
                 for item in base
                     .as_array()
@@ -393,15 +402,6 @@ pub async fn run_untag(a: JobMutationsUntagArgs, format: OutputFormat) -> Result
             )
         })?;
     let _ = &parent_id;
-    for key in a.tags.iter() {
-        if !matches!(regex::Regex::new("[^A-Z \t\r\n]+( [^A-Z \t\r\n]+)*").expect("validated recipe regex").find(key), Some(found) if found.start() == 0 && found.end() == key.len())
-        {
-            return Err(crate::runtime::errors::Error::new(
-                "InvalidArgumentError",
-                "tags to remove must be lowercase with single spaces, as the platform stores them",
-            ));
-        }
-    }
     let current_svc = crate::api::jobs_service::JobsServiceClient::new(&tr);
     let current_reply = current_svc
         .route_lightning_ai_job_from_id(
@@ -459,7 +459,15 @@ pub async fn run_untag(a: JobMutationsUntagArgs, format: OutputFormat) -> Result
                 ))
                 .cloned()
                 .unwrap_or(serde_json::Value::Null));
-                let with = serde_json::json!(a.tags.clone());
+                let with = serde_json::json!(
+                    ({
+                        let value = a.tags.clone();
+                        value
+                            .iter()
+                            .map(|name| normalize_name(name))
+                            .collect::<Vec<String>>()
+                    })
+                );
                 let removed: std::collections::HashSet<&str> = with
                     .as_array()
                     .into_iter()

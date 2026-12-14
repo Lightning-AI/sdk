@@ -44,6 +44,58 @@ pub fn split(values: &[String], separator: &str) -> Vec<String> {
         .collect()
 }
 
+/// Lowercase a name and replace each run of whitespace with one space, as
+/// Go's strings.ToLower(strings.Join(strings.Fields(name), " ")) does: each
+/// character is lowercased on its own, so there is no final sigma and U+0130
+/// becomes i.
+pub fn normalize_name(name: &str) -> String {
+    name.split_whitespace()
+        .map(|word| {
+            word.chars()
+                .flat_map(|c| {
+                    if c == '\u{130}' {
+                        'i'.to_lowercase()
+                    } else {
+                        c.to_lowercase()
+                    }
+                })
+                .collect::<String>()
+        })
+        .collect::<Vec<String>>()
+        .join(" ")
+}
+
+/// Quote a name for a message as Python's repr quotes a str: in single quotes,
+/// or double quotes when it holds a ' and no ", with backslashes, the quote and
+/// control characters escaped.
+pub fn quote_name(name: &str) -> String {
+    let quote = if name.contains('\'') && !name.contains('"') {
+        '"'
+    } else {
+        '\''
+    };
+    let mut out = String::with_capacity(name.len() + 2);
+    out.push(quote);
+    for c in name.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c == quote => {
+                out.push('\\');
+                out.push(c);
+            }
+            c if (c as u32) < 0x20 || (0x7f..0xa0).contains(&(c as u32)) => {
+                out.push_str(&format!("\\x{:02x}", c as u32))
+            }
+            c => out.push(c),
+        }
+    }
+    out.push(quote);
+    out
+}
+
 /// Read KEY<separator>VALUE values, split at the first separator, into one JSON
 /// object of strings; a value that opens with `{` is a JSON object of entries.
 /// With `list_separator`, each value is first split into several entries. None

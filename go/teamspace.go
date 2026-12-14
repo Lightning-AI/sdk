@@ -213,6 +213,11 @@ func (r *Teamspace) NewFolder(ctx context.Context, name string, options ...Teams
 	return (&teamspaceDataConnections{resource: r}).NewFolder(ctx, name, options...)
 }
 
+// ListJobs The single- and multi-machine jobs in this Teamspace. Given tags, only the jobs carrying at least one of them.
+func (r *Teamspace) ListJobs(ctx context.Context, options ...TeamspaceListJobsOptions) iter.Seq2[*Job, error] {
+	return (&teamspaceJobs{resource: r}).ListJobs(ctx, options...)
+}
+
 // DeleteSecret Delete a generic teamspace secret by name. Delete a secret of any other type by its ID instead.
 //
 // Parameters:
@@ -589,6 +594,39 @@ func (r *Teamspace) Studios(ctx context.Context) iter.Seq2[*Studio, error] {
 			func(item map[string]any) bool {
 				runtime.SetPath(item, []string{"project_id"}, runtime.String(r.data, "id"))
 				return yield(&Studio{svc: svc, ctxv: r.ctxv, data: item}, nil)
+			})
+		if err != nil {
+			yield(nil, err)
+		}
+	}
+}
+
+// Tags lists this Teamspace's tags.
+//
+// Job tags defined in this Teamspace.
+//
+// The same listing as WorkloadTags, filtered to this Teamspace. Unlike an
+// accessor it makes requests, which is why it takes a context.
+func (r *Teamspace) Tags(ctx context.Context) iter.Seq2[*WorkloadTag, error] {
+	return func(yield func(*WorkloadTag, error) bool) {
+		if r == nil {
+			return
+		}
+		// A different resource's collection, so a different client -- one package, so
+		// nothing to import.
+		tr := r.svc.Transport()
+		svc := api.NewJobsServiceClient(tr)
+		fetch := func(ctx context.Context, token string) (map[string]any, error) {
+			query := map[string]string{}
+
+			return svc.ListWorkloadTags(ctx,
+				runtime.String(r.data, "id"),
+				query)
+		}
+		err := runtime.Paginate(ctx, fetch, "tags", "",
+			func(item map[string]any) bool {
+				runtime.SetPath(item, []string{"project_id"}, runtime.String(r.data, "id"))
+				return yield(&WorkloadTag{svc: svc, ctxv: r.ctxv, data: item}, nil)
 			})
 		if err != nil {
 			yield(nil, err)

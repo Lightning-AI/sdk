@@ -16,8 +16,8 @@
 #
 """The lightning command, which lightning-sdk no longer bundles.
 
-The lightning CLI ships as its own binary. This script runs that binary when one is
-on PATH, so existing scripts keep working, and otherwise says how to install it.
+The lightning CLI ships as its own binary. This script finds it on PATH or in the
+installer's default locations, and otherwise says how to install it.
 """
 
 from __future__ import annotations
@@ -25,7 +25,6 @@ from __future__ import annotations
 import os
 import shutil
 import sys
-import sysconfig
 
 _COMMAND = "lightning"
 # Each shim that ran, so two shims on PATH never run each other in a loop, and
@@ -44,23 +43,6 @@ def _norm(path: str) -> str:
     return os.path.normcase(os.path.realpath(path))
 
 
-def _own_directories() -> set[str]:
-    """Where pip put this shim: on Windows a launcher there runs this same script."""
-    out = set()
-    for scheme in (None, f"{os.name}_user"):
-        try:
-            path = (
-                sysconfig.get_path("scripts", scheme)
-                if scheme
-                else sysconfig.get_path("scripts")
-            )
-        except KeyError:
-            continue
-        if path:
-            out.add(_norm(path))
-    return out
-
-
 def _binary() -> str | None:
     try:
         hops = int(os.environ.get(_HOPS, "0"))
@@ -70,13 +52,22 @@ def _binary() -> str | None:
         return None
     visited = [p for p in os.environ.get(_VISITED, "").split(os.pathsep) if p]
     visited.append(_norm(sys.argv[0]))
+    command = _COMMAND
+    if os.name == "nt":
+        command += ".exe"
+        # Pip's Windows entry point can strip the .exe suffix from argv[0].
+        visited.append(_norm(sys.argv[0] + ".exe"))
     os.environ[_VISITED] = os.pathsep.join(visited)
     os.environ[_HOPS] = str(hops + 1)
-    own = _own_directories()
-    for directory in os.environ.get("PATH", "").split(os.pathsep):
-        if not directory or _norm(directory) in own:
-            continue
-        candidate = shutil.which(_COMMAND, path=directory)
+    directories = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p]
+    for directory in (
+        os.environ.get("XDG_BIN_HOME", ""),
+        os.path.expanduser("~/.local/bin"),
+    ):
+        if os.path.isabs(directory):
+            directories.append(directory)
+    for directory in directories:
+        candidate = shutil.which(os.path.abspath(os.path.join(directory, command)))
         if candidate and _norm(candidate) not in visited:
             return candidate
     return None

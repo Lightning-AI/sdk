@@ -283,7 +283,11 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
     ),
     ["studio-commands"],
   ],
-  ["PUT", new RegExp("^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/fork)$"), []],
+  [
+    "PUT",
+    new RegExp("^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/fork)$"),
+    ["studio-duplication"],
+  ],
   [
     "PUT",
     new RegExp("^(?:/v1/projects/[^/]+/cloudspaces/[^/]+/sleepconfig)$"),
@@ -419,6 +423,11 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
     "PUT",
     new RegExp("^(?:/v1/projects/[^/]+/secrets/[^/]+)$"),
     ["teamspace-secrets-write"],
+  ],
+  [
+    "GET",
+    new RegExp("^(?:/v1/projects/[^/]+/workload-tags)$"),
+    ["job-lifecycle"],
   ],
   [
     "PUT",

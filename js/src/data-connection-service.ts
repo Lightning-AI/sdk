@@ -234,12 +234,6 @@ const createDataConnectionJSONFields: Record<string, readonly JSONField[]> = {
   ],
   "grid.v1.GcpDataConnection": [
     { name: "source", jsonName: "source", message: "", map: false },
-    {
-      name: "available_in_non_gcp_providers",
-      jsonName: "availableInNonGcpProviders",
-      message: "",
-      map: false,
-    },
   ],
   "grid.v1.Index": [
     { name: "updated_at", jsonName: "updatedAt", message: "", map: false },
@@ -597,12 +591,6 @@ const listDataConnectionsJSONFields: Record<string, readonly JSONField[]> = {
   ],
   "grid.v1.GcpDataConnection": [
     { name: "source", jsonName: "source", message: "", map: false },
-    {
-      name: "available_in_non_gcp_providers",
-      jsonName: "availableInNonGcpProviders",
-      message: "",
-      map: false,
-    },
   ],
   "grid.v1.Index": [
     { name: "updated_at", jsonName: "updatedAt", message: "", map: false },

@@ -94,7 +94,6 @@ const getOrganizationJSONFields: Record<string, readonly JSONField[]> = {
       map: false,
     },
     { name: "email", jsonName: "email", message: "", map: false },
-    { name: "allow_guest", jsonName: "allowGuest", message: "", map: false },
     {
       name: "featured_gallery",
       jsonName: "featuredGallery",
@@ -467,7 +466,6 @@ const listOrganizationsJSONFields: Record<string, readonly JSONField[]> = {
       map: false,
     },
     { name: "email", jsonName: "email", message: "", map: false },
-    { name: "allow_guest", jsonName: "allowGuest", message: "", map: false },
     {
       name: "featured_gallery",
       jsonName: "featuredGallery",

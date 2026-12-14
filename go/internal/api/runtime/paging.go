@@ -19,6 +19,7 @@ package runtime
 import (
 	"context"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -110,6 +111,82 @@ func FindOneMatching(
 		return nil, &Error{Class: "NotFoundError", Message: "no such " + itemsField + ": " + want}
 	}
 	return found, nil
+}
+
+// FindOneNamed is FindOneMatching for a name lookup that can compare names
+// lowercase with single spaces, as the platform stores them, and can give
+// notFound the sought name and the names listed in scope, sorted, for the
+// NotFoundError's message.
+func FindOneNamed(
+	ctx context.Context,
+	fetch func(ctx context.Context, token string) (map[string]any, error),
+	itemsField, nextTokenField string,
+	fields []string,
+	want string,
+	normalize bool,
+	notFound func(want string, candidates []string) string,
+	scopes ...map[string]string,
+) (map[string]any, error) {
+	sought := want
+	if normalize {
+		sought = NormalizeName(want)
+	}
+	var found map[string]any
+	var candidates []string
+	err := Paginate(ctx, fetch, itemsField, nextTokenField, func(item map[string]any) bool {
+		for _, scope := range scopes {
+			for key, value := range scope {
+				if String(item, key) != value {
+					return true
+				}
+			}
+		}
+		if name := String(item, fields[0]); name != "" {
+			candidates = append(candidates, name)
+		}
+		for _, field := range fields {
+			value, ok := item[field].(string)
+			if ok && normalize {
+				value = NormalizeName(value)
+			}
+			if ok && value == sought {
+				found = item
+				return false // stop: the remaining pages cannot change the answer
+			}
+		}
+		return true
+	})
+	if err != nil {
+		return nil, err
+	}
+	if found == nil {
+		message := "no such " + itemsField + ": " + want
+		if notFound != nil {
+			slices.Sort(candidates)
+			message = notFound(want, candidates)
+		}
+		return nil, &Error{Class: "NotFoundError", Message: message}
+	}
+	return found, nil
+}
+
+// NormalizeName lowercases name and replaces each run of whitespace with one
+// space, as the platform does when it stores one.
+func NormalizeName(name string) string {
+	return strings.ToLower(strings.Join(strings.Fields(name), " "))
+}
+
+// Quote quotes a name for a message.
+func Quote(name string) string {
+	return strconv.Quote(name)
+}
+
+// ListOrNone joins names with ", ", or is "none" when there are none.
+func ListOrNone(names []string) string {
+	if len(names) == 0 {
+		return "none"
+	}
+	return strings.Join(names, ", ")
 }
 
 // NamedOwner is one place an owner was named and the owner ids it can mean,

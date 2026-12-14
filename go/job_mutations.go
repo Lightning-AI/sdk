@@ -20,6 +20,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"strings"
 
 	"github.com/lightning-ai/sdk/go/internal/api"
 	"github.com/lightning-ai/sdk/go/internal/api/runtime"
@@ -100,7 +101,16 @@ func (c *jobMutations) Tag(ctx context.Context, tags []string) error {
 	}
 	recipeValue1 := []string{}
 	recipeValue1Seen := map[string]bool{}
-	for _, items := range [][]string{current.Tags(), tags} {
+	for _, items := range [][]string{current.Tags(), func(values []string) []string {
+		if values == nil {
+			return nil
+		}
+		normalized := make([]string, len(values))
+		for i, value := range values {
+			normalized[i] = strings.ToLower(strings.Join(strings.Fields(value), " "))
+		}
+		return normalized
+	}(tags)} {
 		for _, item := range items {
 			if !recipeValue1Seen[item] {
 				recipeValue1Seen[item] = true
@@ -119,23 +129,27 @@ func (c *jobMutations) Tag(ctx context.Context, tags []string) error {
 	return nil
 }
 
-// Untag Remove tags from this job and keep the others. Removing a tag the job doesn't have changes nothing. The platform stores tag names lowercase with single spaces, so a name written any other way is refused rather than ignored.
+// Untag Remove tags from this job and keep the others. Removing a tag the job doesn't have changes nothing. Names are matched as the platform stores them, lowercase with single spaces.
 //
 // Parameters:
 //
-//   - tags: The tag names to remove, lowercase with single spaces.
+//   - tags: The tag names to remove.
 func (c *jobMutations) Untag(ctx context.Context, tags []string) error {
-	for _, key := range tags {
-		if match := regexp.MustCompile("[^A-Z \t\r\n]+( [^A-Z \t\r\n]+)*").FindStringIndex(key); match == nil || match[0] != 0 || match[1] != len(key) {
-			return fmt.Errorf("%w: %s", ErrInvalidArgument, "tags to remove must be lowercase with single spaces, as the platform stores them")
-		}
-	}
 	current, err := GetJob(ctx, "", JobOptions{ID: runtime.StringValue(runtime.AtPath(c.resource.data, []string{"id"})), Teamspace: c.resource.Teamspace()})
 	if err != nil {
 		return err
 	}
 	recipeValue1Removed := map[string]bool{}
-	for _, item := range tags {
+	for _, item := range func(values []string) []string {
+		if values == nil {
+			return nil
+		}
+		normalized := make([]string, len(values))
+		for i, value := range values {
+			normalized[i] = strings.ToLower(strings.Join(strings.Fields(value), " "))
+		}
+		return normalized
+	}(tags) {
 		recipeValue1Removed[item] = true
 	}
 	recipeValue1 := []string{}

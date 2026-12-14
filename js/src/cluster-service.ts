@@ -763,6 +763,12 @@ const listClustersJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    {
+      name: "zone_failover_cleanup",
+      jsonName: "zoneFailoverCleanup",
+      message: "",
+      map: false,
+    },
   ],
   "grid.v1.GoogleCloudDirectV1Status": [
     { name: "state", jsonName: "state", message: "", map: false },
@@ -2150,6 +2156,12 @@ const listProjectClustersJSONFields: Record<string, readonly JSONField[]> = {
     {
       name: "uniform_disk_setup",
       jsonName: "uniformDiskSetup",
+      message: "",
+      map: false,
+    },
+    {
+      name: "zone_failover_cleanup",
+      jsonName: "zoneFailoverCleanup",
       message: "",
       map: false,
     },

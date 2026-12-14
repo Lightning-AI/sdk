@@ -112,7 +112,6 @@ _create_data_connection_json_fields: dict[str, list[tuple[str, str, str, bool]]]
     ],
     "grid.v1.GcpDataConnection": [
         ("source", "source", "", False),
-        ("available_in_non_gcp_providers", "availableInNonGcpProviders", "", False),
     ],
     "grid.v1.Index": [
         ("updated_at", "updatedAt", "", False),
@@ -281,7 +280,6 @@ _list_data_connections_json_fields: dict[str, list[tuple[str, str, str, bool]]] 
     ],
     "grid.v1.GcpDataConnection": [
         ("source", "source", "", False),
-        ("available_in_non_gcp_providers", "availableInNonGcpProviders", "", False),
     ],
     "grid.v1.Index": [
         ("updated_at", "updatedAt", "", False),

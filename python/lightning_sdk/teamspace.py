@@ -54,6 +54,7 @@ from lightning_sdk.values import (
     _mapped_to_wire,
     _to_wire,
 )
+from lightning_sdk.workload_tag import WorkloadTag
 
 if TYPE_CHECKING:
     from lightning_sdk.cloud_account import CloudAccount
@@ -62,6 +63,25 @@ if TYPE_CHECKING:
     from lightning_sdk.owner import Owner
     from lightning_sdk.studio import Studio
     from lightning_sdk.user import User
+
+
+def _owned_reference(
+    item: Any,
+    owner_id: str,
+    owner_name: str,
+    owner_kind: str,
+    id_field: str,
+    kind_field: str,
+    label: str,
+    name_member: str,
+) -> Any:
+    item_owner = get_path(item._data, id_field)
+    item_kind = get_path(item._data, kind_field) if kind_field else owner_kind
+    if item_kind == owner_kind and item_owner != owner_id:
+        raise InvalidArgumentError(
+            f"{label} '{getattr(item, name_member)}' belongs to {item_kind} '{item_owner}', not '{owner_name}'."
+        )
+    return item
 
 
 @dataclass
@@ -1508,6 +1528,45 @@ class Teamspace:
         """Remove one directory tree from this Teamspace."""
         return _TeamspaceFilesystem(self).delete_folder(remote_path, cloud_account)
 
+    def list_jobs(
+        self,
+        tags: list[str | WorkloadTag] | None = None,
+    ) -> tuple["Job", ...]:
+        """The single- and multi-machine jobs in this Teamspace. Given tags, only the jobs carrying at least one of them.
+
+        Args:
+            tags: Tag names in this Teamspace, matched as the platform stores them,
+                lowercase with single spaces. A name with no matching tag is a not-found
+                error.
+        """
+        from lightning_sdk.job import Job
+
+        jobs = Job.list(
+            tag_ids=(
+                None
+                if tags is None
+                else [
+                    _owned_reference(
+                        (
+                            WorkloadTag(__litgen_tags, teamspace=self)
+                            if isinstance(__litgen_tags, str)
+                            else __litgen_tags
+                        ),
+                        self.id,
+                        self.name,
+                        "teamspace",
+                        "project_id",
+                        "",
+                        "WorkloadTag",
+                        "name",
+                    ).id
+                    for __litgen_tags in tags
+                ]
+            ),
+            teamspace=self,
+        )
+        return tuple(item for item in jobs)
+
     def delete_secret(
         self,
         key: str,
@@ -1790,6 +1849,41 @@ class Teamspace:
         ):
             set_path(item, "project_id", str(self._data.get("id") or ""))
             yield Studio._from_wire(item, transport=self._transport)
+
+    @property
+    def tags(self) -> tuple[str, ...]:
+        """Job tags defined in this Teamspace.
+
+        Read in full on each access.
+        """
+        return tuple(item.name for item in self._tags_items())
+
+    def _tags_items(self) -> Iterator["WorkloadTag"]:
+        """Job tags defined in this Teamspace.
+
+        The same listing as ``WorkloadTag.list()``, filtered to this
+        Teamspace. Yields lazily, and unlike a property it makes requests.
+        """
+        # Imported inside the method, not at module scope: two resources may list each
+        # other, and top-level imports of both would fail while the first is still loading.
+        from lightning_sdk._api.jobs_service import JobsServiceClient
+        from lightning_sdk.workload_tag import WorkloadTag
+
+        client = JobsServiceClient(self._transport)
+
+        def fetch(token: str | None) -> builtins.dict[str, Any]:
+            return client.list_workload_tags(
+                project_id=str(self._data.get("id") or ""),
+                query={},
+            )
+
+        for item in paginate(
+            fetch,
+            items_field="tags",
+            next_token_field="",
+        ):
+            set_path(item, "project_id", str(self._data.get("id") or ""))
+            yield WorkloadTag._from_wire(item, transport=self._transport)
 
     # --- operations -------------------------------------------------------
 

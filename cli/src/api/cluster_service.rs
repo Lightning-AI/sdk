@@ -509,6 +509,7 @@ impl<'a> ClusterServiceClient<'a> {
                     ),
                     ("check_reservations", "checkReservations", "", false),
                     ("uniform_disk_setup", "uniformDiskSetup", "", false),
+                    ("zone_failover_cleanup", "zoneFailoverCleanup", "", false),
                 ],
             ),
             (
@@ -1461,6 +1462,7 @@ impl<'a> ClusterServiceClient<'a> {
                     ),
                     ("check_reservations", "checkReservations", "", false),
                     ("uniform_disk_setup", "uniformDiskSetup", "", false),
+                    ("zone_failover_cleanup", "zoneFailoverCleanup", "", false),
                 ],
             ),
             (
