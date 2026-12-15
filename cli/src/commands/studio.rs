@@ -237,6 +237,27 @@ pub const COLUMNS: &[Column] = &[
         absent: "",
     },
     Column {
+        key: "copy_status",
+        path: "copy_status",
+        reference_discriminator: "",
+        absent_when_path: "",
+        absent_when_value: false,
+        absent_when_missing_path: "",
+        omit_numeric_zero: false,
+        omit_empty_string: false,
+        default_bool_false: false,
+        zero_default: "",
+        invert_bool: false,
+        slug: false,
+        map_entries_key_field: "",
+        map_entries_value_field: "",
+        item_field: "",
+        map: &[],
+        nested_maps: &[],
+        default: "",
+        absent: "",
+    },
+    Column {
         key: "auto_shutdown",
         path: "code_config.disable_auto_shutdown",
         reference_discriminator: "",
@@ -647,6 +668,10 @@ pub const PUBLIC: &[crate::runtime::output::Public] = &[
         kind: crate::runtime::output::PublicKind::Column,
     },
     crate::runtime::output::Public {
+        key: "copy_status",
+        kind: crate::runtime::output::PublicKind::Column,
+    },
+    crate::runtime::output::Public {
         key: "env",
         kind: crate::runtime::output::PublicKind::Column,
     },
@@ -878,21 +903,21 @@ pub struct StudioArgs {
 #[derive(Subcommand, Debug)]
 pub enum StudioCommand {
     /// Delete this Studio
-    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &[], &[]))]
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "copy_status", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &[], &[]))]
     Delete(DeleteStudioArgs),
     /// Read the current env of a studio
     Env(EnvStudioArgs),
     /// Show a studio
     #[command(hide = true)]
-    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &[], &[]))]
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "copy_status", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &[], &[]))]
     FromId(FromIdStudioArgs),
     /// Show a studio
-    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &[], &[]))]
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "copy_status", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &[], &[]))]
     Get(GetStudioArgs),
     /// Read the current interruptible of a studio
     Interruptible(InterruptibleStudioArgs),
     /// List studios
-    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &["name", "status", "machine", "creator", "created-at", "id", "cloud-account-name", "interruptible"], &["name", "status", "machine", "creator", "created-at", "id", "cloud-account-name", "interruptible"]))]
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "copy_status", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &["name", "status", "machine", "creator", "created-at", "id", "cloud-account-name", "interruptible"], &["name", "status", "machine", "creator", "created-at", "id", "cloud-account-name", "interruptible"]))]
     List(ListStudioArgs),
     /// Read the current machine of a studio
     Machine(MachineStudioArgs),

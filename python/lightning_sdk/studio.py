@@ -71,6 +71,7 @@ from lightning_sdk.errors import (
 from lightning_sdk.organization import Organization
 from lightning_sdk.values import (
     EnvVar,
+    StudioCopyStatus,
     _mapped_to_wire,
     _to_wire,
     _without_deprecation_warnings,
@@ -431,6 +432,19 @@ class Studio:
         if value is None:
             return None
         return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+
+    @property
+    def copy_status(self) -> StudioCopyStatus | None:
+        """The outcome of a private Studio duplication, when this Studio is its destination.
+
+        Reads the local snapshot; never makes a request.
+        """
+        value = self._data.get("copy_status")
+        return (
+            StudioCopyStatus.from_dict(cast(dict[str, Any], value))
+            if isinstance(value, dict)
+            else None
+        )  # type: ignore[return-value]
 
     @property
     def auto_shutdown(self) -> bool:
@@ -950,6 +964,7 @@ class Studio:
                 self._data, {"path": "code_config.idle_shutdown_seconds"}
             ),
             "cloud_account": project_column(self._data, {"path": "cluster_id"}),
+            "copy_status": project_column(self._data, {"path": "copy_status"}),
             "env": project_column(
                 self._data, {"path": "env", "map_entries": ("name", "value")}
             ),

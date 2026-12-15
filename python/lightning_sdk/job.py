@@ -61,6 +61,7 @@ from lightning_sdk.studio import Studio
 from lightning_sdk.values import (
     Endpoint,
     EnvVar,
+    JobSecret,
     JobSpec,
     JobTiming,
     PathMapping,
@@ -1310,6 +1311,7 @@ class Job:
         user: str | None = None,
         reuse_snapshot: bool = True,
         env: builtins.dict[str, str] | None = None,
+        secrets: builtins.dict[str, str] | None = None,
         max_run_attempts: int | None = None,
         interruptible: bool | None = None,
         entrypoint: str | None = None,
@@ -1345,6 +1347,9 @@ class Job:
             reuse_snapshot: Whether to reuse a Studio snapshot when several jobs for the same Studio
                 are submitted.
             env: Environment variables to set in the job.
+            secrets: Secrets only this job receives as environment variables, from each name
+                to its value, stored encrypted and never returned; single-machine jobs
+                only.
             max_run_attempts: Most attempts to run the job; unset or 0 leaves the backend's default,
                 and 1 means no retries.
             interruptible: Whether the job runs on interruptible instances, which are cheaper but
@@ -1374,6 +1379,12 @@ class Job:
             )
         from lightning_sdk.teamspace import Teamspace
 
+        if secrets is not None:
+            for key in secrets:
+                if re.fullmatch("^[A-Za-z_][A-Za-z0-9_]*$", key) is None:
+                    raise InvalidArgumentError(
+                        "Secret names must start with a letter or underscore and contain only letters, numbers, and underscores."
+                    )
         if tags is not None:
             for key in tags:
                 if re.fullmatch(".*[^ \t\r\n].*", key) is None:
@@ -1382,6 +1393,10 @@ class Job:
             raise InvalidArgumentError("A job needs to have a name!")
         if num_machines is not None and num_machines < 1:
             raise InvalidArgumentError("A job needs to run on at least one machine")
+        if secrets is not None and (num_machines is not None and num_machines > 1):
+            raise InvalidArgumentError(
+                "Secrets can only be given to a job on a single machine"
+            )
         if (
             image is not None
             and (None if studio is None else getattr(studio, "id", studio)) is not None
@@ -2766,6 +2781,16 @@ class Job:
         )
         if created_arg_env is not None:
             set_path(created_body, "spec.env", _to_wire(created_arg_env))
+        created_arg_secrets = (
+            [
+                JobSecret(name=key, value=item_value)
+                for key, item_value in sorted(secrets.items())
+            ]
+            if secrets is not None
+            else None
+        )
+        if created_arg_secrets is not None:
+            set_path(created_body, "secrets", _to_wire(created_arg_secrets))
         if max_run_attempts is not None:
             set_path(created_body, "spec.max_run_attempts", _to_wire(max_run_attempts))
         created_arg_cloudspace_id = (

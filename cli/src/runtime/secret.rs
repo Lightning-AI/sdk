@@ -50,3 +50,34 @@ pub fn read(label: &str, flag: &str, from_stdin: bool) -> Result<String> {
     rpassword::prompt_password(format!("{label}: "))
         .map_err(|error| Error::new("LightningError", format!("read {label}: {error}")))
 }
+
+/// Build a secret map from the names given to `--{flag}`, reading each value
+/// from the environment variable of that name. None when no name is given.
+pub fn from_env(names: &[String], flag: &str) -> Result<Option<serde_json::Value>> {
+    if names.is_empty() {
+        return Ok(None);
+    }
+    let mut out = serde_json::Map::new();
+    for name in names {
+        if name.contains('=') {
+            return Err(Error::new(
+                "InvalidArgumentError",
+                format!("--{flag} takes the name of an environment variable, not NAME=VALUE: set the variable and pass --{flag} NAME"),
+            ));
+        }
+        if out.contains_key(name) {
+            return Err(Error::new(
+                "InvalidArgumentError",
+                format!("--{flag} {name} is given more than once"),
+            ));
+        }
+        let value = std::env::var(name).map_err(|_| {
+            Error::new(
+                "InvalidArgumentError",
+                format!("--{flag} {name}: the environment variable {name} isn't set"),
+            )
+        })?;
+        out.insert(name.clone(), serde_json::Value::String(value));
+    }
+    Ok(Some(serde_json::Value::Object(out)))
+}

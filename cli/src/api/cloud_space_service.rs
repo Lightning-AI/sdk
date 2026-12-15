@@ -159,6 +159,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "",
                         false,
                     ),
+                    (
+                        "copy_status",
+                        "copyStatus",
+                        "external.v1.StudioCopyStatus",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -347,6 +353,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "external.v1.CloudSpaceInstanceStatus",
                         false,
                     ),
+                    (
+                        "copy_status",
+                        "copyStatus",
+                        "external.v1.StudioCopyStatus",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -355,6 +367,14 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("id", "id", "", false),
                     ("name", "name", "", false),
                     ("internal", "internal", "", false),
+                ],
+            ),
+            (
+                "external.v1.StudioCopyStatus",
+                &[
+                    ("state", "state", "", false),
+                    ("sync_percentage", "syncPercentage", "", false),
+                    ("failure_reason", "failureReason", "", false),
                 ],
             ),
             (
@@ -1194,6 +1214,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "",
                         false,
                     ),
+                    (
+                        "copy_status",
+                        "copyStatus",
+                        "external.v1.StudioCopyStatus",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -1382,6 +1408,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "external.v1.CloudSpaceInstanceStatus",
                         false,
                     ),
+                    (
+                        "copy_status",
+                        "copyStatus",
+                        "external.v1.StudioCopyStatus",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -1390,6 +1422,14 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("id", "id", "", false),
                     ("name", "name", "", false),
                     ("internal", "internal", "", false),
+                ],
+            ),
+            (
+                "external.v1.StudioCopyStatus",
+                &[
+                    ("state", "state", "", false),
+                    ("sync_percentage", "syncPercentage", "", false),
+                    ("failure_reason", "failureReason", "", false),
                 ],
             ),
             (
@@ -1613,6 +1653,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "",
                         false,
                     ),
+                    (
+                        "copy_status",
+                        "copyStatus",
+                        "external.v1.StudioCopyStatus",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -1801,6 +1847,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "external.v1.CloudSpaceInstanceStatus",
                         false,
                     ),
+                    (
+                        "copy_status",
+                        "copyStatus",
+                        "external.v1.StudioCopyStatus",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -1809,6 +1861,14 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("id", "id", "", false),
                     ("name", "name", "", false),
                     ("internal", "internal", "", false),
+                ],
+            ),
+            (
+                "external.v1.StudioCopyStatus",
+                &[
+                    ("state", "state", "", false),
+                    ("sync_percentage", "syncPercentage", "", false),
+                    ("failure_reason", "failureReason", "", false),
                 ],
             ),
             (
@@ -2064,6 +2124,20 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "external.v1.CloudSpaceInstanceStatus",
                         false,
                     ),
+                    (
+                        "copy_status",
+                        "copyStatus",
+                        "external.v1.StudioCopyStatus",
+                        false,
+                    ),
+                ],
+            ),
+            (
+                "external.v1.StudioCopyStatus",
+                &[
+                    ("state", "state", "", false),
+                    ("sync_percentage", "syncPercentage", "", false),
+                    ("failure_reason", "failureReason", "", false),
                 ],
             ),
             (
@@ -2321,6 +2395,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "",
                         false,
                     ),
+                    (
+                        "copy_status",
+                        "copyStatus",
+                        "external.v1.StudioCopyStatus",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -2509,6 +2589,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "external.v1.CloudSpaceInstanceStatus",
                         false,
                     ),
+                    (
+                        "copy_status",
+                        "copyStatus",
+                        "external.v1.StudioCopyStatus",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -2530,6 +2616,14 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("id", "id", "", false),
                     ("name", "name", "", false),
                     ("internal", "internal", "", false),
+                ],
+            ),
+            (
+                "external.v1.StudioCopyStatus",
+                &[
+                    ("state", "state", "", false),
+                    ("sync_percentage", "syncPercentage", "", false),
+                    ("failure_reason", "failureReason", "", false),
                 ],
             ),
             (
@@ -2853,6 +2947,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "",
                         false,
                     ),
+                    (
+                        "copy_status",
+                        "copyStatus",
+                        "external.v1.StudioCopyStatus",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -3041,6 +3141,12 @@ impl<'a> CloudSpaceServiceClient<'a> {
                         "external.v1.CloudSpaceInstanceStatus",
                         false,
                     ),
+                    (
+                        "copy_status",
+                        "copyStatus",
+                        "external.v1.StudioCopyStatus",
+                        false,
+                    ),
                 ],
             ),
             (
@@ -3049,6 +3155,14 @@ impl<'a> CloudSpaceServiceClient<'a> {
                     ("id", "id", "", false),
                     ("name", "name", "", false),
                     ("internal", "internal", "", false),
+                ],
+            ),
+            (
+                "external.v1.StudioCopyStatus",
+                &[
+                    ("state", "state", "", false),
+                    ("sync_percentage", "syncPercentage", "", false),
+                    ("failure_reason", "failureReason", "", false),
                 ],
             ),
             (

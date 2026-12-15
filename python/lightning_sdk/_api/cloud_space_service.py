@@ -112,6 +112,7 @@ _create_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("stop_detail", "stopDetail", "", False),
         ("stopped_at", "stoppedAt", "", False),
         ("env_snapshots_size_bytes", "envSnapshotsSizeBytes", "", False),
+        ("copy_status", "copyStatus", "external.v1.StudioCopyStatus", False),
     ],
     "external.v1.CloudSpaceEnvironmentConfig": [
         ("environment_type", "environmentType", "", False),
@@ -229,11 +230,17 @@ _create_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
     "external.v1.GetCloudSpaceInstanceStatusResponse": [
         ("requested", "requested", "external.v1.CloudSpaceInstanceStatus", False),
         ("in_use", "inUse", "external.v1.CloudSpaceInstanceStatus", False),
+        ("copy_status", "copyStatus", "external.v1.StudioCopyStatus", False),
     ],
     "external.v1.ResourceTag": [
         ("id", "id", "", False),
         ("name", "name", "", False),
         ("internal", "internal", "", False),
+    ],
+    "external.v1.StudioCopyStatus": [
+        ("state", "state", "", False),
+        ("sync_percentage", "syncPercentage", "", False),
+        ("failure_reason", "failureReason", "", False),
     ],
     "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
         ("project_id", "projectId", "", False),
@@ -748,6 +755,7 @@ _fork_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("stop_detail", "stopDetail", "", False),
         ("stopped_at", "stoppedAt", "", False),
         ("env_snapshots_size_bytes", "envSnapshotsSizeBytes", "", False),
+        ("copy_status", "copyStatus", "external.v1.StudioCopyStatus", False),
     ],
     "external.v1.CloudSpaceEnvironmentConfig": [
         ("environment_type", "environmentType", "", False),
@@ -865,11 +873,17 @@ _fork_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
     "external.v1.GetCloudSpaceInstanceStatusResponse": [
         ("requested", "requested", "external.v1.CloudSpaceInstanceStatus", False),
         ("in_use", "inUse", "external.v1.CloudSpaceInstanceStatus", False),
+        ("copy_status", "copyStatus", "external.v1.StudioCopyStatus", False),
     ],
     "external.v1.ResourceTag": [
         ("id", "id", "", False),
         ("name", "name", "", False),
         ("internal", "internal", "", False),
+    ],
+    "external.v1.StudioCopyStatus": [
+        ("state", "state", "", False),
+        ("sync_percentage", "syncPercentage", "", False),
+        ("failure_reason", "failureReason", "", False),
     ],
     "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
         ("project_id", "projectId", "", False),
@@ -1021,6 +1035,7 @@ _get_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("stop_detail", "stopDetail", "", False),
         ("stopped_at", "stoppedAt", "", False),
         ("env_snapshots_size_bytes", "envSnapshotsSizeBytes", "", False),
+        ("copy_status", "copyStatus", "external.v1.StudioCopyStatus", False),
     ],
     "external.v1.CloudSpaceEnvironmentConfig": [
         ("environment_type", "environmentType", "", False),
@@ -1138,11 +1153,17 @@ _get_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
     "external.v1.GetCloudSpaceInstanceStatusResponse": [
         ("requested", "requested", "external.v1.CloudSpaceInstanceStatus", False),
         ("in_use", "inUse", "external.v1.CloudSpaceInstanceStatus", False),
+        ("copy_status", "copyStatus", "external.v1.StudioCopyStatus", False),
     ],
     "external.v1.ResourceTag": [
         ("id", "id", "", False),
         ("name", "name", "", False),
         ("internal", "internal", "", False),
+    ],
+    "external.v1.StudioCopyStatus": [
+        ("state", "state", "", False),
+        ("sync_percentage", "syncPercentage", "", False),
+        ("failure_reason", "failureReason", "", False),
     ],
     "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
         ("project_id", "projectId", "", False),
@@ -1304,6 +1325,12 @@ _get_cloud_space_instance_status_json_fields: dict[
     "external.v1.GetCloudSpaceInstanceStatusResponse": [
         ("requested", "requested", "external.v1.CloudSpaceInstanceStatus", False),
         ("in_use", "inUse", "external.v1.CloudSpaceInstanceStatus", False),
+        ("copy_status", "copyStatus", "external.v1.StudioCopyStatus", False),
+    ],
+    "external.v1.StudioCopyStatus": [
+        ("state", "state", "", False),
+        ("sync_percentage", "syncPercentage", "", False),
+        ("failure_reason", "failureReason", "", False),
     ],
     "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
         ("project_id", "projectId", "", False),
@@ -1459,6 +1486,7 @@ _list_cloud_spaces_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("stop_detail", "stopDetail", "", False),
         ("stopped_at", "stoppedAt", "", False),
         ("env_snapshots_size_bytes", "envSnapshotsSizeBytes", "", False),
+        ("copy_status", "copyStatus", "external.v1.StudioCopyStatus", False),
     ],
     "external.v1.CloudSpaceEnvironmentConfig": [
         ("environment_type", "environmentType", "", False),
@@ -1576,6 +1604,7 @@ _list_cloud_spaces_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
     "external.v1.GetCloudSpaceInstanceStatusResponse": [
         ("requested", "requested", "external.v1.CloudSpaceInstanceStatus", False),
         ("in_use", "inUse", "external.v1.CloudSpaceInstanceStatus", False),
+        ("copy_status", "copyStatus", "external.v1.StudioCopyStatus", False),
     ],
     "external.v1.ListCloudSpacesResponse": [
         ("cloudspaces", "cloudspaces", "external.v1.CloudSpace", False),
@@ -1586,6 +1615,11 @@ _list_cloud_spaces_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("id", "id", "", False),
         ("name", "name", "", False),
         ("internal", "internal", "", False),
+    ],
+    "external.v1.StudioCopyStatus": [
+        ("state", "state", "", False),
+        ("sync_percentage", "syncPercentage", "", False),
+        ("failure_reason", "failureReason", "", False),
     ],
     "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
         ("project_id", "projectId", "", False),
@@ -1759,6 +1793,7 @@ _update_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
         ("stop_detail", "stopDetail", "", False),
         ("stopped_at", "stoppedAt", "", False),
         ("env_snapshots_size_bytes", "envSnapshotsSizeBytes", "", False),
+        ("copy_status", "copyStatus", "external.v1.StudioCopyStatus", False),
     ],
     "external.v1.CloudSpaceEnvironmentConfig": [
         ("environment_type", "environmentType", "", False),
@@ -1876,11 +1911,17 @@ _update_cloud_space_json_fields: dict[str, list[tuple[str, str, str, bool]]] = {
     "external.v1.GetCloudSpaceInstanceStatusResponse": [
         ("requested", "requested", "external.v1.CloudSpaceInstanceStatus", False),
         ("in_use", "inUse", "external.v1.CloudSpaceInstanceStatus", False),
+        ("copy_status", "copyStatus", "external.v1.StudioCopyStatus", False),
     ],
     "external.v1.ResourceTag": [
         ("id", "id", "", False),
         ("name", "name", "", False),
         ("internal", "internal", "", False),
+    ],
+    "external.v1.StudioCopyStatus": [
+        ("state", "state", "", False),
+        ("sync_percentage", "syncPercentage", "", False),
+        ("failure_reason", "failureReason", "", False),
     ],
     "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
         ("project_id", "projectId", "", False),

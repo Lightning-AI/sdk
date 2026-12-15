@@ -167,6 +167,16 @@ func (r *Studio) StoppedAt() time.Time {
 	return runtime.Time(r.data, "stopped_at")
 }
 
+// CopyStatus returns the copy_status from the local snapshot.
+// The outcome of a private Studio duplication, when this Studio is its
+// destination.
+func (r *Studio) CopyStatus() *StudioCopyStatus {
+	if r == nil {
+		return nil
+	}
+	return runtime.Decode[*StudioCopyStatus](r.data["copy_status"])
+}
+
 // studioMachineByWire is the wire vocabulary this resource reports, mapped onto the shared
 // one. Merged from Machine's own values and this resource's spellings, so a read
 // is one lookup.
@@ -654,6 +664,7 @@ func (r *Studio) Dict() map[string]any {
 		"auto_sleep":         runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "code_config.disable_auto_shutdown", DefaultBoolFalse: true, InvertBool: true}),
 		"auto_sleep_time":    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "code_config.idle_shutdown_seconds"}),
 		"cloud_account":      runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "cluster_id"}),
+		"copy_status":        runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "copy_status"}),
 		"env":                runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "env", MapEntriesKeyField: "name", MapEntriesValueField: "value"}),
 		"placement_group_id": runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "code_config.compute_config.placement_group_id", OmitEmptyString: true}),
 		"public_ip":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "code_status.in_use.public_ip_address", OmitEmptyString: true}),
@@ -668,7 +679,7 @@ func (r *Studio) Dict() map[string]any {
 // JSON returns the public data from Dict as indented JSON, in its order: the
 // table's columns first, then the rest by name, as the CLI's -o json prints it.
 func (r *Studio) JSON() (string, error) {
-	return runtime.PublicJSON([]string{"created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"}, r.Dict())
+	return runtime.PublicJSON([]string{"created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "copy_status", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"}, r.Dict())
 }
 
 // GetStudio resolves an existing Studio by name.

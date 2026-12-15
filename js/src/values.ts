@@ -70,6 +70,7 @@ import {
   SnapshotStatus,
   Status,
   StorageType,
+  StudioCopyState,
   StudioPortsAccess,
   StudioStopPhase,
   UsageGroupBy,
@@ -1940,6 +1941,70 @@ export function fromJobHealthCheckConfigMapWire(
   );
 }
 
+/** JobSecret is a secret given to one job when it's created. It's write-only: no response carries a value. */
+export interface JobSecret {
+  /** The environment variable it's set as */
+  name?: string;
+  /** Sets value. */
+  value?: string;
+}
+
+export function toJobSecretWire(
+  value: JobSecret | undefined,
+): Record<string, unknown> | undefined {
+  if (value === undefined) return undefined;
+  const out: Record<string, unknown> = {};
+  if (value.name !== undefined) out["name"] = value.name;
+  if (value.value !== undefined) out["value"] = value.value;
+  return out;
+}
+
+export function fromJobSecretWire(value: unknown): JobSecret | undefined {
+  const record = asRecord(value);
+  if (!record) return undefined;
+  return {
+    name: record["name"] as string | undefined,
+    value: record["value"] as string | undefined,
+  };
+}
+
+export function toJobSecretListWire(
+  value: JobSecret[] | undefined,
+): unknown[] | undefined {
+  return value?.map((item) => toJobSecretWire(item));
+}
+
+export function fromJobSecretListWire(value: unknown): JobSecret[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map(fromJobSecretWire)
+    .filter((item): item is JobSecret => item !== undefined);
+}
+
+export function toJobSecretMapWire(
+  value: Record<string, JobSecret> | undefined,
+): Record<string, unknown> | undefined {
+  if (value === undefined) return undefined;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, toJobSecretWire(item)]),
+  );
+}
+
+export function fromJobSecretMapWire(
+  value: unknown,
+): Record<string, JobSecret> {
+  const record = asRecord(value);
+  if (!record) return {};
+  return Object.fromEntries(
+    Object.entries(record)
+      .map(([key, item]) => [key, fromJobSecretWire(item)] as const)
+      .filter(
+        (entry): entry is readonly [string, JobSecret] =>
+          entry[1] !== undefined,
+      ),
+  );
+}
+
 /** Typed value for a nested API message. */
 export interface JobSpec {
   /** Sets cloudspace_id. */
@@ -3757,6 +3822,83 @@ export function fromSandboxWarmStatusMapWire(
       .map(([key, item]) => [key, fromSandboxWarmStatusWire(item)] as const)
       .filter(
         (entry): entry is readonly [string, SandboxWarmStatus] =>
+          entry[1] !== undefined,
+      ),
+  );
+}
+
+/** Typed value for a nested API message. */
+export interface StudioCopyStatus {
+  /** Sets state. */
+  state?: StudioCopyState;
+  /** Sets sync_percentage. */
+  syncPercentage?: bigint;
+  /** A stable, safe reason category when state is FAILED, never an internal error. */
+  failureReason?: string;
+}
+
+export function toStudioCopyStatusWire(
+  value: StudioCopyStatus | undefined,
+): Record<string, unknown> | undefined {
+  if (value === undefined) return undefined;
+  const out: Record<string, unknown> = {};
+  if (value.state !== undefined) out["state"] = value.state;
+  if (value.syncPercentage !== undefined)
+    out["sync_percentage"] = value.syncPercentage;
+  if (value.failureReason !== undefined)
+    out["failure_reason"] = value.failureReason;
+  return out;
+}
+
+export function fromStudioCopyStatusWire(
+  value: unknown,
+): StudioCopyStatus | undefined {
+  const record = asRecord(value);
+  if (!record) return undefined;
+  return {
+    state: record["state"] as StudioCopyState | undefined,
+    syncPercentage: bigintFromWire(record["sync_percentage"]),
+    failureReason: record["failure_reason"] as string | undefined,
+  };
+}
+
+export function toStudioCopyStatusListWire(
+  value: StudioCopyStatus[] | undefined,
+): unknown[] | undefined {
+  return value?.map((item) => toStudioCopyStatusWire(item));
+}
+
+export function fromStudioCopyStatusListWire(
+  value: unknown,
+): StudioCopyStatus[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map(fromStudioCopyStatusWire)
+    .filter((item): item is StudioCopyStatus => item !== undefined);
+}
+
+export function toStudioCopyStatusMapWire(
+  value: Record<string, StudioCopyStatus> | undefined,
+): Record<string, unknown> | undefined {
+  if (value === undefined) return undefined;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [
+      key,
+      toStudioCopyStatusWire(item),
+    ]),
+  );
+}
+
+export function fromStudioCopyStatusMapWire(
+  value: unknown,
+): Record<string, StudioCopyStatus> {
+  const record = asRecord(value);
+  if (!record) return {};
+  return Object.fromEntries(
+    Object.entries(record)
+      .map(([key, item]) => [key, fromStudioCopyStatusWire(item)] as const)
+      .filter(
+        (entry): entry is readonly [string, StudioCopyStatus] =>
           entry[1] !== undefined,
       ),
   );
