@@ -892,6 +892,7 @@ const (
 	RuleActionGetNotified       RuleAction = "getNotified"
 	RuleActionInvoke            RuleAction = "invoke"
 	RuleActionStop              RuleAction = "stop"
+	RuleActionDuplicate         RuleAction = "duplicate"
 )
 
 // RuleEffect enumerates the accepted values.
