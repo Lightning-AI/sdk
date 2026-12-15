@@ -965,6 +965,7 @@ export const RuleAction = {
   GET_NOTIFIED: "getNotified",
   INVOKE: "invoke",
   STOP: "stop",
+  DUPLICATE: "duplicate",
 } as const;
 
 export type RuleAction = (typeof RuleAction)[keyof typeof RuleAction];

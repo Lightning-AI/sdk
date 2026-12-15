@@ -869,6 +869,7 @@ class RuleAction(_StrEnum):
     GET_NOTIFIED = "getNotified"
     INVOKE = "invoke"
     STOP = "stop"
+    DUPLICATE = "duplicate"
 
 
 class RuleEffect(_StrEnum):
