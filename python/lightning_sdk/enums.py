@@ -1141,6 +1141,15 @@ class StorageType(_StrEnum):
     STORAGE_NFS = "STORAGE_NFS"
 
 
+class StudioCopyState(_StrEnum):
+    """StudioCopyState values."""
+
+    STATE_UNSPECIFIED = "STATE_UNSPECIFIED"
+    COPYING = "COPYING"
+    READY = "READY"
+    FAILED = "FAILED"
+
+
 class StudioPortsAccess(_StrEnum):
     """Whether a Studio's exposed ports are reachable on their public URLs."""
 

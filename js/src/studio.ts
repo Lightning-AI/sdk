@@ -34,6 +34,15 @@ import type { Owner } from "./owner.js";
 import { CloudSpaceServiceClient } from "./cloud-space-service.js";
 import { ProjectsServiceClient } from "./projects-service.js";
 import {
+  type StudioCopyStatus,
+  fromStudioCopyStatusWire,
+  fromStudioCopyStatusListWire,
+  fromStudioCopyStatusMapWire,
+  toStudioCopyStatusWire,
+  toStudioCopyStatusListWire,
+  toStudioCopyStatusMapWire,
+} from "./values.js";
+import {
   cloneValue,
   configValue,
   loadConfig,
@@ -5224,6 +5233,11 @@ export class Studio {
     return readDate(this.data, "stopped_at");
   }
 
+  /** The outcome of a private Studio duplication, when this Studio is its destination. Reads the local snapshot. */
+  get copyStatus(): StudioCopyStatus | undefined {
+    return fromStudioCopyStatusWire(this.data["copy_status"]);
+  }
+
   /**
    * Deprecated alias for whether this Studio automatically stops after its configured idle period.
    *
@@ -5576,6 +5590,7 @@ export class Studio {
         path: "code_config.idle_shutdown_seconds",
       }),
       cloud_account: projectColumn(this.data, { path: "cluster_id" }),
+      copy_status: projectColumn(this.data, { path: "copy_status" }),
       env: projectColumn(this.data, {
         path: "env",
         mapEntries: ["name", "value"],

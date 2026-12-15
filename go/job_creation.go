@@ -45,6 +45,7 @@ type JobRunOptions struct {
 	OwnerRef       Owner              // Owner as an object; it must agree with Owner when both are set.
 	ReuseSnapshot  *bool              // Whether to reuse a Studio snapshot when several jobs for the same Studio are submitted.
 	Env            *map[string]string // Environment variables to set in the job
+	Secrets        *map[string]string // Secrets only this job receives as environment variables, from each name to its value, stored encrypted and never returned; single-machine jobs only
 	MaxRunAttempts *uint32            // Most attempts to run the job; unset or 0 leaves the backend's default, and 1 means no retries.
 	Interruptible  *bool              // Whether the job runs on interruptible instances, which are cheaper but can be preempted.
 	Entrypoint     *string            // The entrypoint of the Docker container. Image jobs with a command default to sh -c; an empty string keeps the image's own entrypoint.
@@ -78,6 +79,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		reuseSnapshot = *o.ReuseSnapshot
 	}
 	var env *map[string]string = o.Env
+	var secrets *map[string]string = o.Secrets
 	var maxRunAttempts *uint32 = o.MaxRunAttempts
 	var interruptible *bool = o.Interruptible
 	var entrypoint *string = o.Entrypoint
@@ -89,6 +91,13 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	_ = org
 	var user *string
 	_ = user
+	if secrets != nil {
+		for key := range *secrets {
+			if match := regexp.MustCompile("^[A-Za-z_][A-Za-z0-9_]*$").FindStringIndex(key); match == nil || match[0] != 0 || match[1] != len(key) {
+				return nil, fmt.Errorf("%w: %s", ErrInvalidArgument, "Secret names must start with a letter or underscore and contain only letters, numbers, and underscores.")
+			}
+		}
+	}
 	if tags != nil {
 		for _, key := range *tags {
 			if match := regexp.MustCompile(".*[^ \t\r\n].*").FindStringIndex(key); match == nil || match[0] != 0 || match[1] != len(key) {
@@ -101,6 +110,9 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	}
 	if numMachines != nil && int64(*numMachines) < 1 {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "A job needs to run on at least one machine"}
+	}
+	if secrets != nil && numMachines != nil && int64(*numMachines) > 1 {
+		return nil, &Error{Class: "InvalidArgumentError", Message: "Secrets can only be given to a job on a single machine"}
 	}
 	_ = studio
 	if image != nil && studio != nil {
@@ -1314,32 +1326,44 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		recipeValue122 = string("")
 		recipeValue122Present = true
 	}
-	var recipeValue124 bool
-	var recipeValue124Present bool
+	var recipeValue123 []JobSecret
+	if secrets != nil {
+		recipeValue123Keys := make([]string, 0, len((*secrets)))
+		for key := range *secrets {
+			recipeValue123Keys = append(recipeValue123Keys, key)
+		}
+		sort.Strings(recipeValue123Keys)
+		recipeValue123 = make([]JobSecret, 0, len((*secrets)))
+		for _, key := range recipeValue123Keys {
+			recipeValue123 = append(recipeValue123, JobSecret{Name: key, Value: (*secrets)[key]})
+		}
+	}
+	var recipeValue125 bool
+	var recipeValue125Present bool
 	if !(image != nil) {
-		var recipeValue123 bool
-		var recipeValue123Present bool
-		if !recipeValue123Present {
+		var recipeValue124 bool
+		var recipeValue124Present bool
+		if !recipeValue124Present {
 			if interruptible != nil {
-				recipeValue123 = *interruptible
-				recipeValue123Present = true
+				recipeValue124 = *interruptible
+				recipeValue124Present = true
 			}
 		}
-		if !recipeValue123Present {
-			recipeValue123 = false
-			recipeValue123Present = true
+		if !recipeValue124Present {
+			recipeValue124 = false
+			recipeValue124Present = true
 		}
-		recipeValue124 = recipeValue123
-		recipeValue124Present = true
+		recipeValue125 = recipeValue124
+		recipeValue125Present = true
 	}
 	if !(!(image != nil)) {
 		if interruptible != nil {
-			recipeValue124 = *interruptible
-			recipeValue124Present = true
+			recipeValue125 = *interruptible
+			recipeValue125Present = true
 		}
 	}
-	recipeStepField125Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
-	recipeStepField125, _ := recipeStepField125Raw.(string)
+	recipeStepField126Raw := runtime.AtPath(resolvedTeamspace.data, []string{"id"})
+	recipeStepField126, _ := recipeStepField126Raw.(string)
 	created, err := func() (*Job, error) {
 		tr, ctxv := session()
 		svc := api.NewJobsServiceClient(tr)
@@ -1362,6 +1386,9 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		if env != nil {
 			runtime.SetPath(requestBody, []string{"spec", "env"}, recipeValue110)
 		}
+		if secrets != nil {
+			runtime.SetPath(requestBody, []string{"secrets"}, recipeValue123)
+		}
 		if maxRunAttempts != nil {
 			runtime.SetPath(requestBody, []string{"spec", "max_run_attempts"}, *maxRunAttempts)
 		}
@@ -1371,8 +1398,8 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		if recipeValue122Present {
 			runtime.SetPath(requestBody, []string{"spec", "run_id"}, recipeValue122)
 		}
-		if recipeValue124Present {
-			runtime.SetPath(requestBody, []string{"spec", "spot"}, recipeValue124)
+		if recipeValue125Present {
+			runtime.SetPath(requestBody, []string{"spec", "spot"}, recipeValue125)
 		}
 		if recipeValue109Present {
 			runtime.SetPath(requestBody, []string{"spec", "entrypoint"}, recipeValue109)
@@ -1392,7 +1419,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		if recipeValue111Present {
 			runtime.SetPath(requestBody, []string{"spec", "keep_machine_after_stop"}, recipeValue111)
 		}
-		data, err := svc.RouteLightningAiJobRunRaw(ctx, recipeStepField125, requestQuery, requestBody)
+		data, err := svc.RouteLightningAiJobRunRaw(ctx, recipeStepField126, requestQuery, requestBody)
 		if err != nil {
 			return nil, err
 		}

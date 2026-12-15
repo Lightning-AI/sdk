@@ -65,6 +65,7 @@ export type {
   HealthCheckHttpGet,
   Int32Value,
   JobHealthCheckConfig,
+  JobSecret,
   JobSpec,
   JobTiming,
   Metadata,
@@ -83,6 +84,7 @@ export type {
   SandboxRebindVar,
   SandboxWarmSpec,
   SandboxWarmStatus,
+  StudioCopyStatus,
   UploadBlob,
   UpstreamCloudSpace,
   UpstreamJob,
@@ -183,6 +185,7 @@ export {
 } from "./enums.js";
 export { Status, parseStatus } from "./enums.js";
 export { StorageType } from "./enums.js";
+export { StudioCopyState } from "./enums.js";
 export { StudioPortsAccess } from "./enums.js";
 export { StudioStopPhase } from "./enums.js";
 export { UsageGroupBy } from "./enums.js";

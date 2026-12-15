@@ -229,6 +229,12 @@ const createCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    {
+      name: "copy_status",
+      jsonName: "copyStatus",
+      message: "external.v1.StudioCopyStatus",
+      map: false,
+    },
   ],
   "external.v1.CloudSpaceEnvironmentConfig": [
     {
@@ -546,11 +552,32 @@ const createCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "external.v1.CloudSpaceInstanceStatus",
       map: false,
     },
+    {
+      name: "copy_status",
+      jsonName: "copyStatus",
+      message: "external.v1.StudioCopyStatus",
+      map: false,
+    },
   ],
   "external.v1.ResourceTag": [
     { name: "id", jsonName: "id", message: "", map: false },
     { name: "name", jsonName: "name", message: "", map: false },
     { name: "internal", jsonName: "internal", message: "", map: false },
+  ],
+  "external.v1.StudioCopyStatus": [
+    { name: "state", jsonName: "state", message: "", map: false },
+    {
+      name: "sync_percentage",
+      jsonName: "syncPercentage",
+      message: "",
+      map: false,
+    },
+    {
+      name: "failure_reason",
+      jsonName: "failureReason",
+      message: "",
+      map: false,
+    },
   ],
   "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
     { name: "project_id", jsonName: "projectId", message: "", map: false },
@@ -1706,6 +1733,12 @@ const forkCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    {
+      name: "copy_status",
+      jsonName: "copyStatus",
+      message: "external.v1.StudioCopyStatus",
+      map: false,
+    },
   ],
   "external.v1.CloudSpaceEnvironmentConfig": [
     {
@@ -2023,11 +2056,32 @@ const forkCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "external.v1.CloudSpaceInstanceStatus",
       map: false,
     },
+    {
+      name: "copy_status",
+      jsonName: "copyStatus",
+      message: "external.v1.StudioCopyStatus",
+      map: false,
+    },
   ],
   "external.v1.ResourceTag": [
     { name: "id", jsonName: "id", message: "", map: false },
     { name: "name", jsonName: "name", message: "", map: false },
     { name: "internal", jsonName: "internal", message: "", map: false },
+  ],
+  "external.v1.StudioCopyStatus": [
+    { name: "state", jsonName: "state", message: "", map: false },
+    {
+      name: "sync_percentage",
+      jsonName: "syncPercentage",
+      message: "",
+      map: false,
+    },
+    {
+      name: "failure_reason",
+      jsonName: "failureReason",
+      message: "",
+      map: false,
+    },
   ],
   "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
     { name: "project_id", jsonName: "projectId", message: "", map: false },
@@ -2379,6 +2433,12 @@ const getCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    {
+      name: "copy_status",
+      jsonName: "copyStatus",
+      message: "external.v1.StudioCopyStatus",
+      map: false,
+    },
   ],
   "external.v1.CloudSpaceEnvironmentConfig": [
     {
@@ -2696,11 +2756,32 @@ const getCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "external.v1.CloudSpaceInstanceStatus",
       map: false,
     },
+    {
+      name: "copy_status",
+      jsonName: "copyStatus",
+      message: "external.v1.StudioCopyStatus",
+      map: false,
+    },
   ],
   "external.v1.ResourceTag": [
     { name: "id", jsonName: "id", message: "", map: false },
     { name: "name", jsonName: "name", message: "", map: false },
     { name: "internal", jsonName: "internal", message: "", map: false },
+  ],
+  "external.v1.StudioCopyStatus": [
+    { name: "state", jsonName: "state", message: "", map: false },
+    {
+      name: "sync_percentage",
+      jsonName: "syncPercentage",
+      message: "",
+      map: false,
+    },
+    {
+      name: "failure_reason",
+      jsonName: "failureReason",
+      message: "",
+      map: false,
+    },
   ],
   "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
     { name: "project_id", jsonName: "projectId", message: "", map: false },
@@ -3103,6 +3184,27 @@ const getCloudSpaceInstanceStatusJSONFields: Record<
       message: "external.v1.CloudSpaceInstanceStatus",
       map: false,
     },
+    {
+      name: "copy_status",
+      jsonName: "copyStatus",
+      message: "external.v1.StudioCopyStatus",
+      map: false,
+    },
+  ],
+  "external.v1.StudioCopyStatus": [
+    { name: "state", jsonName: "state", message: "", map: false },
+    {
+      name: "sync_percentage",
+      jsonName: "syncPercentage",
+      message: "",
+      map: false,
+    },
+    {
+      name: "failure_reason",
+      jsonName: "failureReason",
+      message: "",
+      map: false,
+    },
   ],
   "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
     { name: "project_id", jsonName: "projectId", message: "", map: false },
@@ -3459,6 +3561,12 @@ const listCloudSpacesJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    {
+      name: "copy_status",
+      jsonName: "copyStatus",
+      message: "external.v1.StudioCopyStatus",
+      map: false,
+    },
   ],
   "external.v1.CloudSpaceEnvironmentConfig": [
     {
@@ -3776,6 +3884,12 @@ const listCloudSpacesJSONFields: Record<string, readonly JSONField[]> = {
       message: "external.v1.CloudSpaceInstanceStatus",
       map: false,
     },
+    {
+      name: "copy_status",
+      jsonName: "copyStatus",
+      message: "external.v1.StudioCopyStatus",
+      map: false,
+    },
   ],
   "external.v1.ListCloudSpacesResponse": [
     {
@@ -3801,6 +3915,21 @@ const listCloudSpacesJSONFields: Record<string, readonly JSONField[]> = {
     { name: "id", jsonName: "id", message: "", map: false },
     { name: "name", jsonName: "name", message: "", map: false },
     { name: "internal", jsonName: "internal", message: "", map: false },
+  ],
+  "external.v1.StudioCopyStatus": [
+    { name: "state", jsonName: "state", message: "", map: false },
+    {
+      name: "sync_percentage",
+      jsonName: "syncPercentage",
+      message: "",
+      map: false,
+    },
+    {
+      name: "failure_reason",
+      jsonName: "failureReason",
+      message: "",
+      map: false,
+    },
   ],
   "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
     { name: "project_id", jsonName: "projectId", message: "", map: false },
@@ -4179,6 +4308,12 @@ const updateCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "",
       map: false,
     },
+    {
+      name: "copy_status",
+      jsonName: "copyStatus",
+      message: "external.v1.StudioCopyStatus",
+      map: false,
+    },
   ],
   "external.v1.CloudSpaceEnvironmentConfig": [
     {
@@ -4496,11 +4631,32 @@ const updateCloudSpaceJSONFields: Record<string, readonly JSONField[]> = {
       message: "external.v1.CloudSpaceInstanceStatus",
       map: false,
     },
+    {
+      name: "copy_status",
+      jsonName: "copyStatus",
+      message: "external.v1.StudioCopyStatus",
+      map: false,
+    },
   ],
   "external.v1.ResourceTag": [
     { name: "id", jsonName: "id", message: "", map: false },
     { name: "name", jsonName: "name", message: "", map: false },
     { name: "internal", jsonName: "internal", message: "", map: false },
+  ],
+  "external.v1.StudioCopyStatus": [
+    { name: "state", jsonName: "state", message: "", map: false },
+    {
+      name: "sync_percentage",
+      jsonName: "syncPercentage",
+      message: "",
+      map: false,
+    },
+    {
+      name: "failure_reason",
+      jsonName: "failureReason",
+      message: "",
+      map: false,
+    },
   ],
   "external.v1.UpdateCloudSpaceInstanceConfigRequest": [
     { name: "project_id", jsonName: "projectId", message: "", map: false },

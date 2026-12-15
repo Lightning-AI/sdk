@@ -1168,6 +1168,32 @@ class JobHealthCheckConfig(_WireValue):
 
 
 @dataclass(slots=True)
+class JobSecret(_WireValue):
+    """JobSecret is a secret given to one job when it's created. It's write-only: no response carries a value."""
+
+    name: str | None = None
+
+    value: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        """The value as the API's JSON object, leaving out fields that are unset."""
+        out: dict[str, Any] = {}
+        if self.name is not None:
+            out["name"] = _to_wire(self.name)
+        if self.value is not None:
+            out["value"] = _to_wire(self.value)
+        return out
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "JobSecret":
+        """Read the value from the API's JSON object."""
+        return cls(
+            name=data.get("name"),
+            value=data.get("value"),
+        )
+
+
+@dataclass(slots=True)
 class JobSpec(_WireValue):
     """Typed value for a nested API message."""
 
@@ -2376,6 +2402,41 @@ class SandboxWarmStatus(_WireValue):
             restore_ms=int(cast(Any, data.get("restore_ms")))
             if data.get("restore_ms") is not None
             else None,
+        )
+
+
+@dataclass(slots=True)
+class StudioCopyStatus(_WireValue):
+    """Typed value for a nested API message."""
+
+    state: StudioCopyState | None = None
+
+    sync_percentage: int | None = None
+
+    failure_reason: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        """The value as the API's JSON object, leaving out fields that are unset."""
+        out: dict[str, Any] = {}
+        if self.state is not None:
+            out["state"] = _to_wire(self.state)
+        if self.sync_percentage is not None:
+            out["sync_percentage"] = _to_wire(self.sync_percentage)
+        if self.failure_reason is not None:
+            out["failure_reason"] = _to_wire(self.failure_reason)
+        return out
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "StudioCopyStatus":
+        """Read the value from the API's JSON object."""
+        return cls(
+            state=StudioCopyState(data.get("state"))
+            if data.get("state") is not None
+            else None,
+            sync_percentage=int(cast(Any, data.get("sync_percentage")))
+            if data.get("sync_percentage") is not None
+            else None,
+            failure_reason=data.get("failure_reason"),
         )
 
 

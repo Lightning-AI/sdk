@@ -713,6 +713,16 @@ type JobHealthCheckConfig struct {
 	RestartPolicy string `json:"restart_policy,omitempty"`
 }
 
+// JobSecret is a typed nested API value.
+// JobSecret is a secret given to one job when it's created. It's write-only: no
+// response carries a value.
+type JobSecret struct {
+	// The environment variable it's set as
+	Name string `json:"name,omitempty"`
+	// value.
+	Value string `json:"value,omitempty"`
+}
+
 // JobSpec is a typed nested API value.
 type JobSpec struct {
 	// cloudspace_id.
@@ -1504,6 +1514,55 @@ type SandboxWarmStatus struct {
 	Reason string `json:"reason,omitempty"`
 	// Wall-clock milliseconds spent restoring, when state is RESTORED.
 	RestoreMs uint32 `json:"restore_ms,omitempty"`
+}
+
+// StudioCopyStatus is a typed nested API value.
+type StudioCopyStatus struct {
+	// state.
+	State StudioCopyState `json:"state,omitempty"`
+	// sync_percentage.
+	SyncPercentage int64 `json:"sync_percentage,omitempty"`
+	// A stable, safe reason category when state is FAILED, never an internal error.
+	FailureReason string `json:"failure_reason,omitempty"`
+}
+
+// MarshalJSON translates typed values to the protobuf JSON vocabulary.
+func (v StudioCopyStatus) MarshalJSON() ([]byte, error) {
+	type wireValue StudioCopyStatus
+	data, err := json.Marshal(wireValue(v))
+	if err != nil {
+		return nil, err
+	}
+	var out map[string]json.RawMessage
+	if err := json.Unmarshal(data, &out); err != nil {
+		return nil, err
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalJSON translates protobuf JSON values to their SDK types.
+func (v *StudioCopyStatus) UnmarshalJSON(data []byte) error {
+	type wireValue StudioCopyStatus
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	if encoded, ok := raw["sync_percentage"]; ok {
+		value, err := int64FromJSON(encoded)
+		if err != nil {
+			return fmt.Errorf("decode sync_percentage: %w", err)
+		}
+		v.SyncPercentage = value
+		delete(raw, "sync_percentage")
+	}
+	plain, err := json.Marshal(raw)
+	if err != nil {
+		return err
+	}
+	if err := runtime.UnmarshalJSON(plain, (*wireValue)(v)); err != nil {
+		return err
+	}
+	return nil
 }
 
 // UploadBlob is a typed nested API value.

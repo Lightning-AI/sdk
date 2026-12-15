@@ -22,6 +22,18 @@ use crate::runtime::output::OutputFormat;
 use crate::runtime::transport::Transport;
 use clap::Args;
 
+fn parse_json(raw: &str) -> std::result::Result<serde_json::Value, String> {
+    let value: serde_json::Value =
+        serde_json::from_str(raw).map_err(|err| format!("invalid JSON: {err}"))?;
+    let object = value
+        .as_object()
+        .ok_or_else(|| "expected a JSON object".to_string())?;
+    if object.values().any(|item| !item.is_string()) {
+        return Err("expected a JSON object with string values".to_string());
+    }
+    Ok(value)
+}
+
 fn mapped_to_wire(value: &str, mapping: &[(&str, &str)]) -> String {
     mapping
         .iter()
@@ -73,6 +85,11 @@ pub struct JobCreationRunArgs {
     pub env_entries: Vec<String>,
     #[arg(skip)]
     pub env: Option<serde_json::Value>,
+    /// Secrets only this job receives as environment variables, from each name to its value, stored encrypted and never returned; single-machine jobs only: the NAME of a local environment variable to read each value from, repeatable
+    #[arg(long = "secret", value_name = "NAME")]
+    pub secrets_names: Vec<String>,
+    #[arg(skip)]
+    pub secrets: Option<serde_json::Value>,
     /// Most attempts to run the job; unset or 0 leaves the backend's default, and 1 means no retries.
     #[arg(long = "max-run-attempts")]
     pub max_run_attempts: Option<u64>,
@@ -110,6 +127,7 @@ pub async fn run_run(a: JobCreationRunArgs, format: OutputFormat) -> Result<()> 
         a.num_machines = Some(2);
     }
     a.env = crate::runtime::cli_input::entries(&a.env_entries, "=", "")?;
+    a.secrets = crate::runtime::secret::from_env(&a.secrets_names, "secret")?;
     a.path_mappings = crate::runtime::cli_input::entries(&a.path_mappings_entries, ":", ",")?;
     if let Some(values) = a.tags.take() {
         a.tags = Some(crate::runtime::cli_input::split(&values, ","));
@@ -125,6 +143,14 @@ pub async fn run_run(a: JobCreationRunArgs, format: OutputFormat) -> Result<()> 
             "warning: {}",
             "Pass owner, or the owner as part of the name (\"owner/teamspace\"), instead."
         );
+    }
+    if let Some(value) = &a.secrets {
+        for key in value.as_object().expect("validated JSON object").keys() {
+            if !matches!(regex::Regex::new("^[A-Za-z_][A-Za-z0-9_]*$").expect("validated recipe regex").find(key), Some(found) if found.start() == 0 && found.end() == key.len())
+            {
+                return Err(crate::runtime::errors::Error::new("InvalidArgumentError", "Secret names must start with a letter or underscore and contain only letters, numbers, and underscores."));
+            }
+        }
     }
     if let Some(value) = &a.tags {
         for key in value.iter() {
@@ -150,6 +176,16 @@ pub async fn run_run(a: JobCreationRunArgs, format: OutputFormat) -> Result<()> 
         return Err(crate::runtime::errors::Error::new(
             "InvalidArgumentError",
             ["A job needs to run on at least one machine".to_string()].concat(),
+        ));
+    }
+    if (a.secrets).is_some()
+        && a.num_machines
+            .map(|value| value as i128)
+            .map_or(false, |value| value > 1_i128)
+    {
+        return Err(crate::runtime::errors::Error::new(
+            "InvalidArgumentError",
+            ["Secrets can only be given to a job on a single machine".to_string()].concat(),
         ));
     }
     if (a.image.clone()).is_some() && (a.studio.clone()).is_some() {
@@ -1243,6 +1279,19 @@ pub async fn run_run(a: JobCreationRunArgs, format: OutputFormat) -> Result<()> 
             &["spec", "env"],
             serde_json::json!(value),
         );
+    }
+    if let Some(value) = &(match a.secrets.as_ref() {
+        Some(value) => {
+            let object = value.as_object().expect("validated JSON object");
+            Some({
+                let mut keys = object.keys().collect::<Vec<_>>();
+                keys.sort();
+                keys.into_iter().map(|key| serde_json::json!({"name": key, "value": object.get(key).and_then(serde_json::Value::as_str).unwrap_or_default()})).collect::<Vec<_>>()
+            })
+        }
+        None => None,
+    }) {
+        set_path(&mut created_body, &["secrets"], serde_json::json!(value));
     }
     if let Some(value) = &(a.max_run_attempts) {
         set_path(

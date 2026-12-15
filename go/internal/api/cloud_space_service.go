@@ -115,6 +115,7 @@ var CloudSpaceServiceClientCreateCloudSpaceJSONFields = map[string][]runtime.JSO
 		{Name: "stop_detail", JSONName: "stopDetail", Message: "", Map: false},
 		{Name: "stopped_at", JSONName: "stoppedAt", Message: "", Map: false},
 		{Name: "env_snapshots_size_bytes", JSONName: "envSnapshotsSizeBytes", Message: "", Map: false},
+		{Name: "copy_status", JSONName: "copyStatus", Message: "external.v1.StudioCopyStatus", Map: false},
 	},
 	"external.v1.CloudSpaceEnvironmentConfig": {
 		{Name: "environment_type", JSONName: "environmentType", Message: "", Map: false},
@@ -202,11 +203,17 @@ var CloudSpaceServiceClientCreateCloudSpaceJSONFields = map[string][]runtime.JSO
 	"external.v1.GetCloudSpaceInstanceStatusResponse": {
 		{Name: "requested", JSONName: "requested", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
 		{Name: "in_use", JSONName: "inUse", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
+		{Name: "copy_status", JSONName: "copyStatus", Message: "external.v1.StudioCopyStatus", Map: false},
 	},
 	"external.v1.ResourceTag": {
 		{Name: "id", JSONName: "id", Message: "", Map: false},
 		{Name: "name", JSONName: "name", Message: "", Map: false},
 		{Name: "internal", JSONName: "internal", Message: "", Map: false},
+	},
+	"external.v1.StudioCopyStatus": {
+		{Name: "state", JSONName: "state", Message: "", Map: false},
+		{Name: "sync_percentage", JSONName: "syncPercentage", Message: "", Map: false},
+		{Name: "failure_reason", JSONName: "failureReason", Message: "", Map: false},
 	},
 	"external.v1.UpdateCloudSpaceInstanceConfigRequest": {
 		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
@@ -711,6 +718,7 @@ var CloudSpaceServiceClientForkCloudSpaceJSONFields = map[string][]runtime.JSONF
 		{Name: "stop_detail", JSONName: "stopDetail", Message: "", Map: false},
 		{Name: "stopped_at", JSONName: "stoppedAt", Message: "", Map: false},
 		{Name: "env_snapshots_size_bytes", JSONName: "envSnapshotsSizeBytes", Message: "", Map: false},
+		{Name: "copy_status", JSONName: "copyStatus", Message: "external.v1.StudioCopyStatus", Map: false},
 	},
 	"external.v1.CloudSpaceEnvironmentConfig": {
 		{Name: "environment_type", JSONName: "environmentType", Message: "", Map: false},
@@ -798,11 +806,17 @@ var CloudSpaceServiceClientForkCloudSpaceJSONFields = map[string][]runtime.JSONF
 	"external.v1.GetCloudSpaceInstanceStatusResponse": {
 		{Name: "requested", JSONName: "requested", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
 		{Name: "in_use", JSONName: "inUse", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
+		{Name: "copy_status", JSONName: "copyStatus", Message: "external.v1.StudioCopyStatus", Map: false},
 	},
 	"external.v1.ResourceTag": {
 		{Name: "id", JSONName: "id", Message: "", Map: false},
 		{Name: "name", JSONName: "name", Message: "", Map: false},
 		{Name: "internal", JSONName: "internal", Message: "", Map: false},
+	},
+	"external.v1.StudioCopyStatus": {
+		{Name: "state", JSONName: "state", Message: "", Map: false},
+		{Name: "sync_percentage", JSONName: "syncPercentage", Message: "", Map: false},
+		{Name: "failure_reason", JSONName: "failureReason", Message: "", Map: false},
 	},
 	"external.v1.UpdateCloudSpaceInstanceConfigRequest": {
 		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
@@ -935,6 +949,7 @@ var CloudSpaceServiceClientGetCloudSpaceJSONFields = map[string][]runtime.JSONFi
 		{Name: "stop_detail", JSONName: "stopDetail", Message: "", Map: false},
 		{Name: "stopped_at", JSONName: "stoppedAt", Message: "", Map: false},
 		{Name: "env_snapshots_size_bytes", JSONName: "envSnapshotsSizeBytes", Message: "", Map: false},
+		{Name: "copy_status", JSONName: "copyStatus", Message: "external.v1.StudioCopyStatus", Map: false},
 	},
 	"external.v1.CloudSpaceEnvironmentConfig": {
 		{Name: "environment_type", JSONName: "environmentType", Message: "", Map: false},
@@ -1022,11 +1037,17 @@ var CloudSpaceServiceClientGetCloudSpaceJSONFields = map[string][]runtime.JSONFi
 	"external.v1.GetCloudSpaceInstanceStatusResponse": {
 		{Name: "requested", JSONName: "requested", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
 		{Name: "in_use", JSONName: "inUse", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
+		{Name: "copy_status", JSONName: "copyStatus", Message: "external.v1.StudioCopyStatus", Map: false},
 	},
 	"external.v1.ResourceTag": {
 		{Name: "id", JSONName: "id", Message: "", Map: false},
 		{Name: "name", JSONName: "name", Message: "", Map: false},
 		{Name: "internal", JSONName: "internal", Message: "", Map: false},
+	},
+	"external.v1.StudioCopyStatus": {
+		{Name: "state", JSONName: "state", Message: "", Map: false},
+		{Name: "sync_percentage", JSONName: "syncPercentage", Message: "", Map: false},
+		{Name: "failure_reason", JSONName: "failureReason", Message: "", Map: false},
 	},
 	"external.v1.UpdateCloudSpaceInstanceConfigRequest": {
 		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
@@ -1166,6 +1187,12 @@ var CloudSpaceServiceClientGetCloudSpaceInstanceStatusJSONFields = map[string][]
 	"external.v1.GetCloudSpaceInstanceStatusResponse": {
 		{Name: "requested", JSONName: "requested", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
 		{Name: "in_use", JSONName: "inUse", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
+		{Name: "copy_status", JSONName: "copyStatus", Message: "external.v1.StudioCopyStatus", Map: false},
+	},
+	"external.v1.StudioCopyStatus": {
+		{Name: "state", JSONName: "state", Message: "", Map: false},
+		{Name: "sync_percentage", JSONName: "syncPercentage", Message: "", Map: false},
+		{Name: "failure_reason", JSONName: "failureReason", Message: "", Map: false},
 	},
 	"external.v1.UpdateCloudSpaceInstanceConfigRequest": {
 		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
@@ -1315,6 +1342,7 @@ var CloudSpaceServiceClientListCloudSpacesJSONFields = map[string][]runtime.JSON
 		{Name: "stop_detail", JSONName: "stopDetail", Message: "", Map: false},
 		{Name: "stopped_at", JSONName: "stoppedAt", Message: "", Map: false},
 		{Name: "env_snapshots_size_bytes", JSONName: "envSnapshotsSizeBytes", Message: "", Map: false},
+		{Name: "copy_status", JSONName: "copyStatus", Message: "external.v1.StudioCopyStatus", Map: false},
 	},
 	"external.v1.CloudSpaceEnvironmentConfig": {
 		{Name: "environment_type", JSONName: "environmentType", Message: "", Map: false},
@@ -1402,6 +1430,7 @@ var CloudSpaceServiceClientListCloudSpacesJSONFields = map[string][]runtime.JSON
 	"external.v1.GetCloudSpaceInstanceStatusResponse": {
 		{Name: "requested", JSONName: "requested", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
 		{Name: "in_use", JSONName: "inUse", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
+		{Name: "copy_status", JSONName: "copyStatus", Message: "external.v1.StudioCopyStatus", Map: false},
 	},
 	"external.v1.ListCloudSpacesResponse": {
 		{Name: "cloudspaces", JSONName: "cloudspaces", Message: "external.v1.CloudSpace", Map: false},
@@ -1412,6 +1441,11 @@ var CloudSpaceServiceClientListCloudSpacesJSONFields = map[string][]runtime.JSON
 		{Name: "id", JSONName: "id", Message: "", Map: false},
 		{Name: "name", JSONName: "name", Message: "", Map: false},
 		{Name: "internal", JSONName: "internal", Message: "", Map: false},
+	},
+	"external.v1.StudioCopyStatus": {
+		{Name: "state", JSONName: "state", Message: "", Map: false},
+		{Name: "sync_percentage", JSONName: "syncPercentage", Message: "", Map: false},
+		{Name: "failure_reason", JSONName: "failureReason", Message: "", Map: false},
 	},
 	"external.v1.UpdateCloudSpaceInstanceConfigRequest": {
 		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},
@@ -1622,6 +1656,7 @@ var CloudSpaceServiceClientUpdateCloudSpaceJSONFields = map[string][]runtime.JSO
 		{Name: "stop_detail", JSONName: "stopDetail", Message: "", Map: false},
 		{Name: "stopped_at", JSONName: "stoppedAt", Message: "", Map: false},
 		{Name: "env_snapshots_size_bytes", JSONName: "envSnapshotsSizeBytes", Message: "", Map: false},
+		{Name: "copy_status", JSONName: "copyStatus", Message: "external.v1.StudioCopyStatus", Map: false},
 	},
 	"external.v1.CloudSpaceEnvironmentConfig": {
 		{Name: "environment_type", JSONName: "environmentType", Message: "", Map: false},
@@ -1709,11 +1744,17 @@ var CloudSpaceServiceClientUpdateCloudSpaceJSONFields = map[string][]runtime.JSO
 	"external.v1.GetCloudSpaceInstanceStatusResponse": {
 		{Name: "requested", JSONName: "requested", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
 		{Name: "in_use", JSONName: "inUse", Message: "external.v1.CloudSpaceInstanceStatus", Map: false},
+		{Name: "copy_status", JSONName: "copyStatus", Message: "external.v1.StudioCopyStatus", Map: false},
 	},
 	"external.v1.ResourceTag": {
 		{Name: "id", JSONName: "id", Message: "", Map: false},
 		{Name: "name", JSONName: "name", Message: "", Map: false},
 		{Name: "internal", JSONName: "internal", Message: "", Map: false},
+	},
+	"external.v1.StudioCopyStatus": {
+		{Name: "state", JSONName: "state", Message: "", Map: false},
+		{Name: "sync_percentage", JSONName: "syncPercentage", Message: "", Map: false},
+		{Name: "failure_reason", JSONName: "failureReason", Message: "", Map: false},
 	},
 	"external.v1.UpdateCloudSpaceInstanceConfigRequest": {
 		{Name: "project_id", JSONName: "projectId", Message: "", Map: false},

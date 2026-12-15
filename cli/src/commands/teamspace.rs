@@ -275,7 +275,7 @@ pub enum TeamspaceCommand {
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "updated_at", "type", "cluster_id", "org_id", "platform_managed", "project_id", "user_id"], &[], &[], &[]))]
     Secrets(TeamspaceSecretsArgs),
     /// Studios belonging to this Teamspace
-    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &[], &[]))]
+    #[command(after_long_help = crate::runtime::output::fields_help(&["created_at", "name", "machine", "status", "id", "interruptible", "auto_sleep", "auto_sleep_time", "cloud_account", "copy_status", "env", "placement_group_id", "public_ip", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "teamspace"], &["id", "cloud_account_name", "interruptible"], &[], &[]))]
     Studios(TeamspaceStudiosArgs),
     /// Job tags defined in this Teamspace
     #[command(after_long_help = crate::runtime::output::fields_help(&["id", "name", "created_at", "project_id"], &[], &[], &[]))]

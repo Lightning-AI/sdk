@@ -1240,6 +1240,17 @@ export const StorageType = {
 
 export type StorageType = (typeof StorageType)[keyof typeof StorageType];
 
+/** Accepted StudioCopyState values. */
+export const StudioCopyState = {
+  STATE_UNSPECIFIED: "STATE_UNSPECIFIED",
+  COPYING: "COPYING",
+  READY: "READY",
+  FAILED: "FAILED",
+} as const;
+
+export type StudioCopyState =
+  (typeof StudioCopyState)[keyof typeof StudioCopyState];
+
 /** Accepted StudioPortsAccess values. */
 export const StudioPortsAccess = {
   STUDIO_PORTS_ACCESS_UNSPECIFIED: "STUDIO_PORTS_ACCESS_UNSPECIFIED",

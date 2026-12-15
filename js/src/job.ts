@@ -23,6 +23,7 @@ import {
   type JobFileEntry,
 } from "./job-artifacts.js";
 import { toEnvVarWire } from "./values.js";
+import { toJobSecretWire } from "./values.js";
 import { toPathMappingWire } from "./values.js";
 import type { Owner } from "./owner.js";
 /**
@@ -149,6 +150,7 @@ export interface JobRunOptions {
   owner?: Owner | string;
   reuseSnapshot?: boolean;
   env?: Record<string, string>;
+  secrets?: Record<string, string>;
   maxRunAttempts?: number;
   interruptible?: boolean;
   entrypoint?: string;
@@ -413,6 +415,26 @@ export class Job {
     options: JobRunOptions = {},
   ): globalThis.Promise<Job> {
     if (
+      options.secrets !== undefined &&
+      globalThis.Object.keys(options.secrets).some(
+        (key) =>
+          !((value: string) => {
+            const match = new globalThis.RegExp(
+              "^[A-Za-z_][A-Za-z0-9_]*$",
+            ).exec(value);
+            return (
+              match !== null &&
+              match.index === 0 &&
+              match[0].length === value.length
+            );
+          })(key),
+      )
+    ) {
+      throw new InvalidArgumentError(
+        "Secret names must start with a letter or underscore and contain only letters, numbers, and underscores.",
+      );
+    }
+    if (
       options.tags !== undefined &&
       options.tags.some(
         (key) =>
@@ -434,6 +456,15 @@ export class Job {
     if (options.numMachines !== undefined && options.numMachines < 1) {
       throw new InvalidArgumentError(
         "A job needs to run on at least one machine",
+      );
+    }
+    if (
+      options.secrets !== undefined &&
+      options.numMachines !== undefined &&
+      options.numMachines > 1
+    ) {
+      throw new InvalidArgumentError(
+        "Secrets can only be given to a job on a single machine",
       );
     }
     if (
@@ -1371,6 +1402,19 @@ export class Job {
         createdRecipeArgument7?.map((item) => toEnvVarWire(item)),
       );
     }
+    const createdRecipeArgument8 =
+      options.secrets === undefined
+        ? undefined
+        : Object.entries(options.secrets)
+            .sort(([left], [right]) => left.localeCompare(right))
+            .map(([key, value]) => ({ name: key, value: value }));
+    if (createdRecipeArgument8 !== undefined) {
+      setPath(
+        createdRecipeBody,
+        ["secrets"],
+        createdRecipeArgument8?.map((item) => toJobSecretWire(item)),
+      );
+    }
     if (options.maxRunAttempts !== undefined) {
       setPath(
         createdRecipeBody,
@@ -1378,7 +1422,7 @@ export class Job {
         options.maxRunAttempts,
       );
     }
-    const createdRecipeArgument9 =
+    const createdRecipeArgument10 =
       ((readPath(
         namedStudio
           ? (namedStudio as unknown as { data: Record<string, unknown> }).data
@@ -1401,14 +1445,14 @@ export class Job {
         ["id"],
       ) as string | undefined) ||
         undefined);
-    if (createdRecipeArgument9 !== undefined) {
+    if (createdRecipeArgument10 !== undefined) {
       setPath(
         createdRecipeBody,
         ["spec", "cloudspace_id"],
-        createdRecipeArgument9,
+        createdRecipeArgument10,
       );
     }
-    const createdRecipeArgument10 =
+    const createdRecipeArgument11 =
       (options.reuseSnapshot ?? true)
         ? ((key) =>
             key === undefined
@@ -1458,27 +1502,27 @@ export class Job {
                 undefined),
           )
         : "";
-    if (createdRecipeArgument10 !== undefined) {
-      setPath(createdRecipeBody, ["spec", "run_id"], createdRecipeArgument10);
+    if (createdRecipeArgument11 !== undefined) {
+      setPath(createdRecipeBody, ["spec", "run_id"], createdRecipeArgument11);
     }
-    const createdRecipeArgument11 =
+    const createdRecipeArgument12 =
       options.image === undefined
         ? (options.interruptible ?? false)
         : options.interruptible;
-    if (createdRecipeArgument11 !== undefined) {
-      setPath(createdRecipeBody, ["spec", "spot"], createdRecipeArgument11);
+    if (createdRecipeArgument12 !== undefined) {
+      setPath(createdRecipeBody, ["spec", "spot"], createdRecipeArgument12);
     }
-    const createdRecipeArgument12 =
+    const createdRecipeArgument13 =
       options.image !== undefined &&
       options.entrypoint === undefined &&
       command !== ""
         ? "sh -c"
         : options.entrypoint;
-    if (createdRecipeArgument12 !== undefined) {
+    if (createdRecipeArgument13 !== undefined) {
       setPath(
         createdRecipeBody,
         ["spec", "entrypoint"],
-        createdRecipeArgument12,
+        createdRecipeArgument13,
       );
     }
     if (options.regions !== undefined) {
@@ -1487,7 +1531,7 @@ export class Job {
     if (options.tags !== undefined) {
       setPath(createdRecipeBody, ["tags"], options.tags);
     }
-    const createdRecipeArgument15 =
+    const createdRecipeArgument16 =
       options.pathMappings === undefined
         ? undefined
         : Object.entries(options.pathMappings)
@@ -1502,33 +1546,33 @@ export class Job {
                   index < 0 ? "" : value.slice(index + separator.length),
               };
             });
-    if (createdRecipeArgument15 !== undefined) {
-      setPath(
-        createdRecipeBody,
-        ["spec", "path_mappings"],
-        createdRecipeArgument15?.map((item) => toPathMappingWire(item)),
-      );
-    }
-    const createdRecipeArgument16 =
-      options.keepMinutes !== undefined && options.keepMinutes > 0
-        ? options.keepMinutes
-        : undefined;
     if (createdRecipeArgument16 !== undefined) {
       setPath(
         createdRecipeBody,
-        ["spec", "reserve_machines_timeout_minutes"],
-        createdRecipeArgument16,
+        ["spec", "path_mappings"],
+        createdRecipeArgument16?.map((item) => toPathMappingWire(item)),
       );
     }
     const createdRecipeArgument17 =
       options.keepMinutes !== undefined && options.keepMinutes > 0
-        ? true
+        ? options.keepMinutes
         : undefined;
     if (createdRecipeArgument17 !== undefined) {
       setPath(
         createdRecipeBody,
-        ["spec", "keep_machine_after_stop"],
+        ["spec", "reserve_machines_timeout_minutes"],
         createdRecipeArgument17,
+      );
+    }
+    const createdRecipeArgument18 =
+      options.keepMinutes !== undefined && options.keepMinutes > 0
+        ? true
+        : undefined;
+    if (createdRecipeArgument18 !== undefined) {
+      setPath(
+        createdRecipeBody,
+        ["spec", "keep_machine_after_stop"],
+        createdRecipeArgument18,
       );
     }
     const createdRecipeData =

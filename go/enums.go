@@ -1152,6 +1152,17 @@ const (
 	StorageTypeSTORAGENFS     StorageType = "STORAGE_NFS"
 )
 
+// StudioCopyState enumerates the accepted values.
+type StudioCopyState string
+
+// Accepted StudioCopyState values.
+const (
+	StudioCopyStateSTATEUNSPECIFIED StudioCopyState = "STATE_UNSPECIFIED"
+	StudioCopyStateCOPYING          StudioCopyState = "COPYING"
+	StudioCopyStateREADY            StudioCopyState = "READY"
+	StudioCopyStateFAILED           StudioCopyState = "FAILED"
+)
+
 // StudioPortsAccess enumerates the accepted values.
 type StudioPortsAccess string
 
