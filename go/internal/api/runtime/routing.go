@@ -38,12 +38,42 @@ type routeCondition struct {
 	GreaterThan *string `json:"greater_than"`
 	Empty       *bool
 }
+type routeLiteral struct {
+	String *string
+	Bool   *bool
+}
 type routeBinding struct {
 	Target, From string
-	Literal      *string
+	Literal      *routeLiteral
 	Values       map[string]string
 	When         []routeCondition `json:"when"`
 }
+
+func (b *routeBinding) UnmarshalJSON(data []byte) error {
+	// A pointer field alone would treat explicit null as an omitted literal.
+	type binding routeBinding
+	var wire struct {
+		binding
+		Literal json.RawMessage
+	}
+	if err := json.Unmarshal(data, &wire); err != nil {
+		return err
+	}
+	*b = routeBinding(wire.binding)
+	if wire.Literal == nil {
+		return nil
+	}
+	b.Literal = &routeLiteral{}
+	switch wire.Literal[0] {
+	case '"':
+		return json.Unmarshal(wire.Literal, &b.Literal.String)
+	case 't', 'f':
+		return json.Unmarshal(wire.Literal, &b.Literal.Bool)
+	default:
+		return errors.New("route literal must be a string or boolean")
+	}
+}
+
 type routeSchema struct {
 	Message  string
 	Messages []struct {
@@ -150,8 +180,12 @@ func routeBind(source map[string]any, bindings []routeBinding, result map[string
 			continue
 		}
 		value := routeGet(source, binding.From)
-		if binding.Literal != nil {
-			value = *binding.Literal
+		if literal := binding.Literal; literal != nil {
+			if literal.String != nil {
+				value = *literal.String
+			} else {
+				value = *literal.Bool
+			}
 		}
 		if value == nil {
 			continue

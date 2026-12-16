@@ -1063,6 +1063,30 @@ const VALUES: &[ValueSpec] = &[
         kind: Kind::Resource("lightning.ai/Project"),
     },
     ValueSpec {
+        path: &["ssh", "generate"],
+        id: "teamspace",
+        kind: Kind::Resource("lightning.ai/Project"),
+    },
+    ValueSpec {
+        path: &["ssh", "generate"],
+        id: "org",
+        kind: Kind::Resource("lightning.ai/Organization"),
+    },
+    ValueSpec {
+        path: &["ssh", "generate"],
+        id: "user",
+        kind: Kind::Resource("lightning.ai/User"),
+    },
+    ValueSpec {
+        path: &["ssh", "generate"],
+        id: "name",
+        kind: Kind::Listed {
+            resource: "lightning.ai/Studio",
+            value: "name",
+            extra: &[],
+        },
+    },
+    ValueSpec {
         path: &["teamspace", "delete-secret"],
         id: "teamspace",
         kind: Kind::Resource("lightning.ai/Project"),

@@ -54,6 +54,7 @@ pub mod teamspace_bucket_credentials;
 pub mod teamspace_data_connections;
 pub mod teamspace_filesystem;
 pub mod teamspace_secrets;
+pub mod teamspace_ssh;
 pub mod user_operations;
 pub mod user_secrets;
 

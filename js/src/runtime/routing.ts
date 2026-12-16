@@ -38,7 +38,7 @@ interface Condition {
 interface Binding {
   target: string;
   from?: string;
-  literal?: string;
+  literal?: string | boolean;
   values?: Record<string, string>;
   when?: Condition[];
 }

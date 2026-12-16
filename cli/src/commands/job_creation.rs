@@ -57,6 +57,9 @@ pub struct JobCreationRunArgs {
     /// The Docker image to run the job with. Mutually exclusive with studio.
     #[arg(long = "image")]
     pub image: Option<String>,
+    /// Name of the teamspace Docker registry secret used to pull a private image. Requires an image. Create the secret with lightning secret create --type docker_registry.
+    #[arg(long = "registry-secret")]
+    pub image_credentials: Option<String>,
     /// The number of machines to run on; more than one runs a multi-machine job.
     #[arg(long = "num-machines", aliases = ["num_machines"])]
     pub num_machines: Option<u64>,
@@ -144,6 +147,12 @@ pub async fn run_run(a: JobCreationRunArgs, format: OutputFormat) -> Result<()> 
             "Pass owner, or the owner as part of the name (\"owner/teamspace\"), instead."
         );
     }
+    if let Some(value) = &a.image_credentials {
+        if !matches!(regex::Regex::new("^[A-Za-z_][A-Za-z0-9_]*$").expect("validated recipe regex").find(value), Some(found) if found.start() == 0 && found.end() == value.len())
+        {
+            return Err(crate::runtime::errors::Error::new("InvalidArgumentError", "Registry secret names must start with a letter or underscore and contain only letters, numbers, and underscores."));
+        }
+    }
     if let Some(value) = &a.secrets {
         for key in value.as_object().expect("validated JSON object").keys() {
             if !matches!(regex::Regex::new("^[A-Za-z_][A-Za-z0-9_]*$").expect("validated recipe regex").find(key), Some(found) if found.start() == 0 && found.end() == key.len())
@@ -190,6 +199,20 @@ pub async fn run_run(a: JobCreationRunArgs, format: OutputFormat) -> Result<()> 
     }
     if (a.image.clone()).is_some() && (a.studio.clone()).is_some() {
         return Err(crate::runtime::errors::Error::new("FailedPreconditionError", ["image and studio are mutually exclusive as both define the environment to run the job in".to_string()].concat()));
+    }
+    if (a.image_credentials.clone()).is_some() && (a.image.clone()).is_none() {
+        return Err(crate::runtime::errors::Error::new(
+            "InvalidArgumentError",
+            ["A registry secret requires a custom image.".to_string()].concat(),
+        ));
+    }
+    if (a.image_credentials.clone()).is_some()
+        && (a.image.clone()).as_deref() == Some(("".to_string()).as_str())
+    {
+        return Err(crate::runtime::errors::Error::new(
+            "InvalidArgumentError",
+            ["A registry secret requires a custom image.".to_string()].concat(),
+        ));
     }
     if a.keep_minutes
         .map(|value| value as i128)
@@ -1457,6 +1480,13 @@ pub async fn run_run(a: JobCreationRunArgs, format: OutputFormat) -> Result<()> 
         set_path(
             &mut created_body,
             &["spec", "keep_machine_after_stop"],
+            serde_json::json!(value),
+        );
+    }
+    if let Some(value) = &(a.image_credentials.clone()) {
+        set_path(
+            &mut created_body,
+            &["spec", "image_secret_ref"],
             serde_json::json!(value),
         );
     }

@@ -303,7 +303,7 @@ class Snapshot:
         Lifted from the wire message so callers need not reach through it. Reads the
         local snapshot; never makes a request.
         """
-        value = str(self._data.get("tar_excludes") or "")
+        value = list(self._data.get("tar_excludes") or [])
         return value  # type: ignore[return-value]
 
     def dict(self) -> builtins.dict[str, Any]:

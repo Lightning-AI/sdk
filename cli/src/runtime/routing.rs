@@ -44,7 +44,7 @@ struct Binding {
     target: String,
     #[serde(default)]
     from: String,
-    literal: Option<String>,
+    literal: Option<Value>,
     #[serde(default)]
     values: BTreeMap<String, String>,
     #[serde(default)]
@@ -175,11 +175,11 @@ fn bind(source: &Value, bindings: &[Binding], mut result: Value) -> Result<Value
         if !matches(source, &binding.when) {
             continue;
         }
-        let value = if let Some(literal) = &binding.literal {
-            Some(Value::String(literal.clone()))
-        } else {
-            get(source, &binding.from).cloned()
-        };
+        let value = binding
+            .literal
+            .as_ref()
+            .or_else(|| get(source, &binding.from))
+            .cloned();
         let Some(mut value) = value.filter(|v| !v.is_null()) else {
             continue;
         };

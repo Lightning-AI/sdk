@@ -156,6 +156,12 @@ enum Command {
         #[command(subcommand)]
         command: ConnectionCommand,
     },
+    /// Configure SSH access to Studios
+    #[command(name = "ssh")]
+    Ssh {
+        #[command(subcommand)]
+        command: SshCommand,
+    },
 
     /// Coding agents on code.lightning.ai.
     #[command(name = "code")]
@@ -239,6 +245,13 @@ enum ConnectionCommand {
     ConnectionCredentials(
         commands::teamspace_bucket_credentials::TeamspaceBucketCredentialsConnectionCredentialsArgs,
     ),
+}
+
+#[derive(Subcommand, Debug)]
+enum SshCommand {
+    /// Print an OpenSSH config entry for a Studio
+    #[command(name = "generate")]
+    Generate(commands::teamspace_ssh::TeamspaceSSHGenerateArgs),
 }
 
 #[derive(Subcommand, Debug)]
@@ -447,6 +460,11 @@ async fn main() {
             ConnectionCommand::ConnectionCredentials(args) => {
                 commands::teamspace_bucket_credentials::run_connection_credentials(args, cli.output)
                     .await
+            }
+        },
+        Command::Ssh { command } => match command {
+            SshCommand::Generate(args) => {
+                commands::teamspace_ssh::run_generate(args, cli.output).await
             }
         },
         Command::Code { command } => match command {
@@ -703,6 +721,7 @@ const LOCKDOWN_COMMANDS: &[(&str, &[&[&str]])] = &[
     ("snapshot delete", &[&["sandboxes"]]),
     ("snapshot get", &[&["sandboxes"]]),
     ("snapshot list", &[&["sandboxes"]]),
+    ("ssh generate", &[&["studios"]]),
     (
         "studio create",
         &[&["basic-site"], &["studios"], &["studios"]],
