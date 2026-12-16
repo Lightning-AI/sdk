@@ -1303,6 +1303,7 @@ class Job:
         machine: Machine | str | None = None,
         studio: str | Studio | None = None,
         image: str | None = None,
+        image_credentials: str | None = None,
         num_machines: int | None = None,
         cloud_account: str | None = None,
         teamspace: str | Teamspace | None = None,
@@ -1330,6 +1331,9 @@ class Job:
             studio: The Studio whose environment the job runs in. Mutually exclusive with
                 image.
             image: The Docker image to run the job with. Mutually exclusive with studio.
+            image_credentials: Name of the teamspace Docker registry secret used to pull a private
+                image. Requires an image. Create the secret with lightning secret create
+                --type docker_registry.
             num_machines: The number of machines to run on; more than one runs a multi-machine
                 job.
             cloud_account: Cloud provider or cloud account to run the job on. When omitted, a
@@ -1379,6 +1383,13 @@ class Job:
             )
         from lightning_sdk.teamspace import Teamspace
 
+        if (
+            image_credentials is not None
+            and re.fullmatch("^[A-Za-z_][A-Za-z0-9_]*$", image_credentials) is None
+        ):
+            raise InvalidArgumentError(
+                "Registry secret names must start with a letter or underscore and contain only letters, numbers, and underscores."
+            )
         if secrets is not None:
             for key in secrets:
                 if re.fullmatch("^[A-Za-z_][A-Za-z0-9_]*$", key) is None:
@@ -1404,6 +1415,10 @@ class Job:
             raise FailedPreconditionError(
                 "image and studio are mutually exclusive as both define the environment to run the job in"
             )
+        if image_credentials is not None and image is None:
+            raise InvalidArgumentError("A registry secret requires a custom image.")
+        if image_credentials is not None and image is not None and image == "":
+            raise InvalidArgumentError("A registry secret requires a custom image.")
         if keep_minutes is not None and keep_minutes < 0:
             raise InvalidArgumentError("keep_minutes must be >= 0")
         if image is None and entrypoint is not None:
@@ -3025,6 +3040,8 @@ class Job:
                 "spec.keep_machine_after_stop",
                 _to_wire(created_arg_keep_machine_after_stop),
             )
+        if image_credentials is not None:
+            set_path(created_body, "spec.image_secret_ref", _to_wire(image_credentials))
         created_data = created_client.route_lightning_ai_job_run_raw(
             project_id=str(str(get_path(resolved_teamspace._data, "id") or "")),
             query=created_query,

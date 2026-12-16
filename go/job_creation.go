@@ -35,24 +35,25 @@ type jobCreation struct {
 
 // JobRunOptions configures Run.
 type JobRunOptions struct {
-	Machine        *Machine           // The machine type to run the job on.
-	Studio         *Studio            // The Studio whose environment the job runs in. Mutually exclusive with image.
-	Image          *string            // The Docker image to run the job with. Mutually exclusive with studio.
-	NumMachines    *uint32            // The number of machines to run on; more than one runs a multi-machine job.
-	CloudAccount   *string            // Cloud provider or cloud account to run the job on. When omitted, a Studio job runs on the configured cloud account, else the Studio's; an image job on the current Studio's cloud account, else the teamspace's preferred one.
-	Teamspace      *Teamspace         // The teamspace the job belongs to, by name or as owner/name; the current teamspace when omitted.
-	Owner          *string            // The user or organization that owns the teamspace, by name; looked up as an organization first, then as a user.
-	OwnerRef       Owner              // Owner as an object; it must agree with Owner when both are set.
-	ReuseSnapshot  *bool              // Whether to reuse a Studio snapshot when several jobs for the same Studio are submitted.
-	Env            *map[string]string // Environment variables to set in the job
-	Secrets        *map[string]string // Secrets only this job receives as environment variables, from each name to its value, stored encrypted and never returned; single-machine jobs only
-	MaxRunAttempts *uint32            // Most attempts to run the job; unset or 0 leaves the backend's default, and 1 means no retries.
-	Interruptible  *bool              // Whether the job runs on interruptible instances, which are cheaper but can be preempted.
-	Entrypoint     *string            // The entrypoint of the Docker container. Image jobs with a command default to sh -c; an empty string keeps the image's own entrypoint.
-	Regions        *[]string          // Cloud regions the machines may be placed in; none considers all of the cloud account's regions.
-	PathMappings   *map[string]string // Data connections to mount, from each container path to a connection, or to CONNECTION:PATH for a folder in it
-	Tags           *[]string          // Teamspace tag names to apply to the job. Tags that don't exist in the teamspace yet are created.
-	KeepMinutes    *uint32            // Minutes to keep the machine after the job stops; unset or 0 releases it immediately.
+	Machine          *Machine           // The machine type to run the job on.
+	Studio           *Studio            // The Studio whose environment the job runs in. Mutually exclusive with image.
+	Image            *string            // The Docker image to run the job with. Mutually exclusive with studio.
+	ImageCredentials *string            // Name of the teamspace Docker registry secret used to pull a private image. Requires an image. Create the secret with lightning secret create --type docker_registry.
+	NumMachines      *uint32            // The number of machines to run on; more than one runs a multi-machine job.
+	CloudAccount     *string            // Cloud provider or cloud account to run the job on. When omitted, a Studio job runs on the configured cloud account, else the Studio's; an image job on the current Studio's cloud account, else the teamspace's preferred one.
+	Teamspace        *Teamspace         // The teamspace the job belongs to, by name or as owner/name; the current teamspace when omitted.
+	Owner            *string            // The user or organization that owns the teamspace, by name; looked up as an organization first, then as a user.
+	OwnerRef         Owner              // Owner as an object; it must agree with Owner when both are set.
+	ReuseSnapshot    *bool              // Whether to reuse a Studio snapshot when several jobs for the same Studio are submitted.
+	Env              *map[string]string // Environment variables to set in the job
+	Secrets          *map[string]string // Secrets only this job receives as environment variables, from each name to its value, stored encrypted and never returned; single-machine jobs only
+	MaxRunAttempts   *uint32            // Most attempts to run the job; unset or 0 leaves the backend's default, and 1 means no retries.
+	Interruptible    *bool              // Whether the job runs on interruptible instances, which are cheaper but can be preempted.
+	Entrypoint       *string            // The entrypoint of the Docker container. Image jobs with a command default to sh -c; an empty string keeps the image's own entrypoint.
+	Regions          *[]string          // Cloud regions the machines may be placed in; none considers all of the cloud account's regions.
+	PathMappings     *map[string]string // Data connections to mount, from each container path to a connection, or to CONNECTION:PATH for a folder in it
+	Tags             *[]string          // Teamspace tag names to apply to the job. Tags that don't exist in the teamspace yet are created.
+	KeepMinutes      *uint32            // Minutes to keep the machine after the job stops; unset or 0 releases it immediately.
 }
 
 // RunJob Run a Job from an image or a Studio on one or more machines.
@@ -69,6 +70,7 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	var machine *Machine = o.Machine
 	var studio *Studio = o.Studio
 	var image *string = o.Image
+	var imageCredentials *string = o.ImageCredentials
 	var numMachines *uint32 = o.NumMachines
 	var cloudAccount *string = o.CloudAccount
 	var teamspace *Teamspace = o.Teamspace
@@ -91,6 +93,11 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	_ = org
 	var user *string
 	_ = user
+	if imageCredentials != nil {
+		if match := regexp.MustCompile("^[A-Za-z_][A-Za-z0-9_]*$").FindStringIndex(*imageCredentials); match == nil || match[0] != 0 || match[1] != len(*imageCredentials) {
+			return nil, fmt.Errorf("%w: %s", ErrInvalidArgument, "Registry secret names must start with a letter or underscore and contain only letters, numbers, and underscores.")
+		}
+	}
 	if secrets != nil {
 		for key := range *secrets {
 			if match := regexp.MustCompile("^[A-Za-z_][A-Za-z0-9_]*$").FindStringIndex(key); match == nil || match[0] != 0 || match[1] != len(key) {
@@ -117,6 +124,12 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	_ = studio
 	if image != nil && studio != nil {
 		return nil, &Error{Class: "FailedPreconditionError", Message: "image and studio are mutually exclusive as both define the environment to run the job in"}
+	}
+	if imageCredentials != nil && !(image != nil) {
+		return nil, &Error{Class: "InvalidArgumentError", Message: "A registry secret requires a custom image."}
+	}
+	if imageCredentials != nil && image != nil && *image == string("") {
+		return nil, &Error{Class: "InvalidArgumentError", Message: "A registry secret requires a custom image."}
 	}
 	if keepMinutes != nil && int64(*keepMinutes) < 0 {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "keep_minutes must be >= 0"}
@@ -1418,6 +1431,9 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 		}
 		if recipeValue111Present {
 			runtime.SetPath(requestBody, []string{"spec", "keep_machine_after_stop"}, recipeValue111)
+		}
+		if imageCredentials != nil {
+			runtime.SetPath(requestBody, []string{"spec", "image_secret_ref"}, *imageCredentials)
 		}
 		data, err := svc.RouteLightningAiJobRunRaw(ctx, recipeStepField126, requestQuery, requestBody)
 		if err != nil {

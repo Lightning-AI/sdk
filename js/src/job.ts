@@ -144,6 +144,7 @@ export interface JobRunOptions {
   machine?: Machine | string;
   studio?: Studio | string;
   image?: string;
+  imageCredentials?: string;
   numMachines?: number;
   cloudAccount?: string;
   teamspace?: Teamspace | string;
@@ -415,6 +416,23 @@ export class Job {
     options: JobRunOptions = {},
   ): globalThis.Promise<Job> {
     if (
+      options.imageCredentials !== undefined &&
+      !((value: string) => {
+        const match = new globalThis.RegExp("^[A-Za-z_][A-Za-z0-9_]*$").exec(
+          value,
+        );
+        return (
+          match !== null &&
+          match.index === 0 &&
+          match[0].length === value.length
+        );
+      })(options.imageCredentials)
+    ) {
+      throw new InvalidArgumentError(
+        "Registry secret names must start with a letter or underscore and contain only letters, numbers, and underscores.",
+      );
+    }
+    if (
       options.secrets !== undefined &&
       globalThis.Object.keys(options.secrets).some(
         (key) =>
@@ -475,6 +493,20 @@ export class Job {
     ) {
       throw new FailedPreconditionError(
         "image and studio are mutually exclusive as both define the environment to run the job in",
+      );
+    }
+    if (options.imageCredentials !== undefined && options.image === undefined) {
+      throw new InvalidArgumentError(
+        "A registry secret requires a custom image.",
+      );
+    }
+    if (
+      options.imageCredentials !== undefined &&
+      options.image !== undefined &&
+      options.image === ""
+    ) {
+      throw new InvalidArgumentError(
+        "A registry secret requires a custom image.",
       );
     }
     if (options.keepMinutes !== undefined && options.keepMinutes < 0) {
@@ -1573,6 +1605,13 @@ export class Job {
         createdRecipeBody,
         ["spec", "keep_machine_after_stop"],
         createdRecipeArgument18,
+      );
+    }
+    if (options.imageCredentials !== undefined) {
+      setPath(
+        createdRecipeBody,
+        ["spec", "image_secret_ref"],
+        options.imageCredentials,
       );
     }
     const createdRecipeData =
