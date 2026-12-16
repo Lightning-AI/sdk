@@ -2173,6 +2173,17 @@ export class Job {
   }
 
   /**
+   * The names of the secrets the job was created with. Their values are never returned.
+   *
+   * Lifted from the wire message so callers need not reach through it. Reads the local
+   * snapshot.
+   */
+  get secretNames(): string[] {
+    const value = readStrings(readRecord(this.data, "spec"), "secret_names");
+    return value;
+  }
+
+  /**
    * The current Job lifecycle status.
    *
    * Refreshes remote state before reading the lifted wire value.
@@ -2610,6 +2621,7 @@ export class Job {
         omitEmptyString: true,
       }),
       restart_timings: projectColumn(this.data, { path: "restart_timings" }),
+      secret_names: projectColumn(this.data, { path: "spec.secret_names" }),
       server_error: projectColumn(this.data, { path: "server_error" }),
       spec: projectColumn(this.data, { path: "spec" }),
       started_at: projectColumn(this.data, { path: "started_at" }),

@@ -802,6 +802,15 @@ class Job:
         return value or None  # type: ignore[return-value]
 
     @property
+    def secret_names(self) -> list[str]:
+        """The names of the secrets the job was created with. Their values are never returned.
+        Lifted from the wire message so callers need not reach through it. Reads the
+        local snapshot; never makes a request.
+        """
+        value = list((self._data.get("spec") or {}).get("secret_names") or [])
+        return value  # type: ignore[return-value]
+
+    @property
     def status(self) -> Status:
         """The current Job lifecycle status.
 
@@ -1209,6 +1218,7 @@ class Job:
                 self._data, {"path": "id", "omit_empty_string": True}
             ),
             "restart_timings": project_column(self._data, {"path": "restart_timings"}),
+            "secret_names": project_column(self._data, {"path": "spec.secret_names"}),
             "server_error": project_column(self._data, {"path": "server_error"}),
             "spec": project_column(self._data, {"path": "spec"}),
             "started_at": project_column(self._data, {"path": "started_at"}),
