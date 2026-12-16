@@ -732,6 +732,18 @@ func (r *Job) ResourceID() *string {
 	return &value
 }
 
+// SecretNames returns the SecretNames from the local snapshot.
+//
+// Lifted from the wire message so callers need not reach through it.
+// The names of the secrets the job was created with. Their values are never
+// returned.
+func (r *Job) SecretNames() []string {
+	if r == nil {
+		return nil
+	}
+	return runtime.Strings(runtime.Map(r.data, "spec"), "secret_names")
+}
+
 // Status refreshes the Job and returns its current Status.
 // The current Job lifecycle status.
 func (r *Job) Status(ctx context.Context) (Status, error) {
@@ -1154,6 +1166,7 @@ func (r *Job) Dict() map[string]any {
 		"ready_at":             runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "ready_at"}),
 		"resource_id":          runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "id", OmitEmptyString: true}),
 		"restart_timings":      runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "restart_timings"}),
+		"secret_names":         runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec.secret_names"}),
 		"server_error":         runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "server_error"}),
 		"spec":                 runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "spec"}),
 		"started_at":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "started_at"}),
@@ -1179,7 +1192,7 @@ func (r *Job) Dict() map[string]any {
 // JSON returns the public data from Dict as indented JSON, in its order: the
 // table's columns first, then the rest by name, as the CLI's -o json prints it.
 func (r *Job) JSON() (string, error) {
-	return runtime.PublicJSON([]string{"created_at", "name", "total_cost", "command", "image", "machine", "status", "tags", "id", "num_machines", "interruptible", "cloud_account", "current_run_attempt", "deleted_at", "deployment_id", "endpoint", "is_healthy", "is_multi_machine", "keep_minutes", "max_run_attempts", "message", "multi_machine_job_id", "pipeline_id", "placement_group_id", "private_ip_address", "project_id", "public_ip", "public_ip_address", "rank", "ready_at", "resource_id", "restart_timings", "server_error", "spec", "started_at", "state", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "studio", "studio_id", "teamspace", "timings", "updated_at", "urls", "user_id", "user_logs_started_at", "visibility", "waiting_detail", "waiting_reason"}, r.Dict())
+	return runtime.PublicJSON([]string{"created_at", "name", "total_cost", "command", "image", "machine", "status", "tags", "id", "num_machines", "interruptible", "cloud_account", "current_run_attempt", "deleted_at", "deployment_id", "endpoint", "is_healthy", "is_multi_machine", "keep_minutes", "max_run_attempts", "message", "multi_machine_job_id", "pipeline_id", "placement_group_id", "private_ip_address", "project_id", "public_ip", "public_ip_address", "rank", "ready_at", "resource_id", "restart_timings", "secret_names", "server_error", "spec", "started_at", "state", "stop_detail", "stop_phase", "stop_reason", "stopped_at", "studio", "studio_id", "teamspace", "timings", "updated_at", "urls", "user_id", "user_logs_started_at", "visibility", "waiting_detail", "waiting_reason"}, r.Dict())
 }
 
 // GetJob resolves an existing Job by name.
