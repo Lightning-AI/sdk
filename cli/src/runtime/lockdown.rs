@@ -191,11 +191,6 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
         &[],
     ),
     (
-        "GET",
-        "^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs/?)$",
-        &["studio-notebook-persistence"],
-    ),
-    (
         "POST",
         "^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs)$",
         &["studio-notebook-persistence"],
@@ -211,29 +206,14 @@ const ROUTES: &[(&str, &str, &[&str])] = &[
         &[],
     ),
     (
-        "GET",
-        "^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs/.+)$",
-        &["studio-notebook-persistence"],
-    ),
-    (
         "DELETE",
         "^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/?)$",
         &[],
     ),
     (
-        "GET",
-        "^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/?)$",
-        &["studio-notebook-persistence"],
-    ),
-    (
         "DELETE",
         "^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/.+)$",
         &[],
-    ),
-    (
-        "GET",
-        "^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/.+)$",
-        &["studio-notebook-persistence"],
     ),
     (
         "DELETE",

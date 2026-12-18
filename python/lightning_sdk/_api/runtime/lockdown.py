@@ -128,11 +128,6 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         (),
     ),
     (
-        "GET",
-        re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs/?"),
-        ("studio-notebook-persistence",),
-    ),
-    (
         "POST",
         re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs"),
         ("studio-notebook-persistence",),
@@ -148,29 +143,14 @@ _ROUTES: tuple[tuple[str, re.Pattern[str], tuple[str, ...]], ...] = (
         (),
     ),
     (
-        "GET",
-        re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs/.+"),
-        ("studio-notebook-persistence",),
-    ),
-    (
         "DELETE",
         re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/?"),
         (),
     ),
     (
-        "GET",
-        re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/?"),
-        ("studio-notebook-persistence",),
-    ),
-    (
         "DELETE",
         re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/.+"),
         (),
-    ),
-    (
-        "GET",
-        re.compile("/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/.+"),
-        ("studio-notebook-persistence",),
     ),
     ("DELETE", re.compile("/v1/projects/[^/]+/artifacts/trees/?"), ("rw-filesystem",)),
     ("GET", re.compile("/v1/projects/[^/]+/artifacts/trees/?"), ("ro-filesystem",)),

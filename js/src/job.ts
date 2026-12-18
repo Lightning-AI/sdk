@@ -21,6 +21,7 @@ import { Teamspace } from "./teamspace.js";
 import {
   JobArtifacts as JobArtifactsClient,
   type JobFileEntry,
+  safeDownloadBasename as JobArtifactsClientSafeDownloadBasename,
 } from "./job-artifacts.js";
 import { toEnvVarWire } from "./values.js";
 import { toJobSecretWire } from "./values.js";
@@ -378,7 +379,11 @@ export class Job {
     const { join, resolve } = await import("node:path");
     if (this.isMultiMachine) {
       for await (const item of this.machines()) {
-        await item.downloadArtifacts(join(targetDir, item.name), path);
+        // A machine's name comes from the server, so it must be one safe folder name.
+        await item.downloadArtifacts(
+          join(targetDir, JobArtifactsClientSafeDownloadBasename(item.name)),
+          path,
+        );
       }
       return;
     }
@@ -474,15 +479,6 @@ export class Job {
     if (options.numMachines !== undefined && options.numMachines < 1) {
       throw new InvalidArgumentError(
         "A job needs to run on at least one machine",
-      );
-    }
-    if (
-      options.secrets !== undefined &&
-      options.numMachines !== undefined &&
-      options.numMachines > 1
-    ) {
-      throw new InvalidArgumentError(
-        "Secrets can only be given to a job on a single machine",
       );
     }
     if (
