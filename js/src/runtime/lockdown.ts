@@ -173,11 +173,6 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
     [],
   ],
   [
-    "GET",
-    new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs/?)$"),
-    ["studio-notebook-persistence"],
-  ],
-  [
     "POST",
     new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs)$"),
     ["studio-notebook-persistence"],
@@ -195,29 +190,14 @@ const ROUTES: ReadonlyArray<readonly [string, RegExp, readonly string[]]> = [
     [],
   ],
   [
-    "GET",
-    new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/blobs/.+)$"),
-    ["studio-notebook-persistence"],
-  ],
-  [
     "DELETE",
     new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/?)$"),
     [],
   ],
   [
-    "GET",
-    new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/?)$"),
-    ["studio-notebook-persistence"],
-  ],
-  [
     "DELETE",
     new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/.+)$"),
     [],
-  ],
-  [
-    "GET",
-    new RegExp("^(?:/v1/projects/[^/]+/artifacts/cloudspaces/[^/]+/trees/.+)$"),
-    ["studio-notebook-persistence"],
   ],
   [
     "DELETE",
