@@ -1662,17 +1662,26 @@ export class Organization implements Owner {
         "Neither name is provided nor can the organization be inferred from the environment variable!",
       );
     }
-    // No by-name endpoint: page the listing and compare locally.
-    const fetchPage = (token?: string) => {
-      const query: Record<string, string> = {};
-      return lookupSvc.listOrganizations(query);
-    };
-    let data = await findOne(
-      fetchPage,
-      "organizations",
-      "",
-      "name",
-      String(resolveHandle),
+    // Cached in this process: the same caller resolving the same name again
+    // within 300000 ms sends no request.
+    const data = await lookupSvc.transport.cachedResolve(
+      ["lightning.ai/Organization.get", String(resolveHandle)],
+      300000,
+      async () => {
+        // No by-name endpoint: page the listing and compare locally.
+        const fetchPage = (token?: string) => {
+          const query: Record<string, string> = {};
+          return lookupSvc.listOrganizations(query);
+        };
+        let data = await findOne(
+          fetchPage,
+          "organizations",
+          "",
+          "name",
+          String(resolveHandle),
+        );
+        return data;
+      },
     );
     return new Organization(svc, data);
   }

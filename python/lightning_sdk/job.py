@@ -1285,8 +1285,10 @@ class Job:
         """
         if self.is_multi_machine:
             for item in self._machines_items():
+                # A machine's name comes from the server, so it must be one safe folder name.
+                folder = _JobArtifacts._safe_download_basename(item.name)
                 item.download_artifacts(
-                    os.path.join(os.fspath(target_dir), item.name), path
+                    os.path.join(os.fspath(target_dir), folder), path
                 )
             return
         root = self._artifacts_drive_path
@@ -1361,11 +1363,12 @@ class Job:
             reuse_snapshot: Whether to reuse a Studio snapshot when several jobs for the same Studio
                 are submitted.
             env: Environment variables to set in the job.
-            secrets: Secrets only this job receives as environment variables, from each name
-                to its value, stored encrypted and never returned; single-machine jobs
-                only.
-            max_run_attempts: Most attempts to run the job; unset or 0 leaves the backend's default,
-                and 1 means no retries.
+            secrets: Secrets only this job receives as environment variables, on every
+                machine, from each name to its value, which is stored encrypted and
+                never returned.
+            max_run_attempts: Total attempts including the first. For multi-machine jobs, a limit
+                above 1 enables retries for the entire group. Omit the limit or set it
+                to 0 for the backend default, or use 1 to prevent retries.
             interruptible: Whether the job runs on interruptible instances, which are cheaper but
                 can be preempted.
             entrypoint: The entrypoint of the Docker container. Image jobs with a command
@@ -1414,10 +1417,6 @@ class Job:
             raise InvalidArgumentError("A job needs to have a name!")
         if num_machines is not None and num_machines < 1:
             raise InvalidArgumentError("A job needs to run on at least one machine")
-        if secrets is not None and (num_machines is not None and num_machines > 1):
-            raise InvalidArgumentError(
-                "Secrets can only be given to a job on a single machine"
-            )
         if (
             image is not None
             and (None if studio is None else getattr(studio, "id", studio)) is not None

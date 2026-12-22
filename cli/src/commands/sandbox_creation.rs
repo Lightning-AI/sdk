@@ -333,53 +333,78 @@ pub async fn run_create(a: SandboxCreationCreateArgs, format: OutputFormat) -> R
         .create_sandbox(&[], Some(serde_json::Value::Object(created_body)))
         .await?;
     let _ = &created;
-    let ready_svc = crate::api::sandboxes_service::SandboxesServiceClient::new(&tr);
-    let ready = ready_svc
-        .get_sandbox(&crate::runtime::output::at_path(&created, "id"), &[])
-        .await?;
-    let ready_poll_result = tokio::time::timeout(std::time::Duration::from_millis(300000), async {
-        loop {
-            let ready_poll_svc = crate::api::sandboxes_service::SandboxesServiceClient::new(&tr);
-            let ready_poll = ready_poll_svc
-                .get_sandbox(&crate::runtime::output::at_path(&created, "id"), &[])
-                .await?;
-            let _ = &ready_poll;
-            let state = crate::runtime::output::at_path(&ready_poll, "status");
-            if crate::runtime::polling::is_terminal(
-                &state,
-                &["error", "oom", "stopped", "shutdown"],
-            ) {
-                return Err(crate::runtime::errors::Error::new(
-                    "OperationFailedError",
-                    format!("operation failed in state {:?}", state),
-                ));
-            }
-            if crate::runtime::polling::is_complete(&state, &["running"], &[], false) {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(1000)).await;
-        }
-        Ok::<(), crate::runtime::errors::Error>(())
-    })
-    .await
-    .map_err(|_| {
-        crate::runtime::errors::Error::new(
-            "DeadlineExceededError",
-            "timed out after 300000ms waiting for a terminal state",
-        )
-    })?;
-    ready_poll_result?;
-    let _ = &ready;
-    let running_svc = crate::api::sandboxes_service::SandboxesServiceClient::new(&tr);
-    let running = running_svc
-        .get_sandbox(&crate::runtime::output::at_path(&created, "id"), &[])
-        .await?;
-    let _ = &running;
+    if (match crate::runtime::output::value_at_path(&created, "status")
+        .and_then(serde_json::Value::as_str)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
+    {
+        Some(value) => value,
+        None => "unknown".to_string(),
+    }) != ("running".to_string())
+    {
+        let ready_svc = crate::api::sandboxes_service::SandboxesServiceClient::new(&tr);
+        let ready = ready_svc
+            .get_sandbox(&crate::runtime::output::at_path(&created, "id"), &[])
+            .await?;
+        let ready_poll_result =
+            tokio::time::timeout(std::time::Duration::from_millis(300000), async {
+                loop {
+                    let ready_poll_svc =
+                        crate::api::sandboxes_service::SandboxesServiceClient::new(&tr);
+                    let ready_poll = ready_poll_svc
+                        .get_sandbox(&crate::runtime::output::at_path(&created, "id"), &[])
+                        .await?;
+                    let _ = &ready_poll;
+                    let state = crate::runtime::output::at_path(&ready_poll, "status");
+                    if crate::runtime::polling::is_terminal(
+                        &state,
+                        &["error", "oom", "stopped", "shutdown"],
+                    ) {
+                        return Err(crate::runtime::errors::Error::new(
+                            "OperationFailedError",
+                            format!("operation failed in state {:?}", state),
+                        ));
+                    }
+                    if crate::runtime::polling::is_complete(&state, &["running"], &[], false) {
+                        break;
+                    }
+                    tokio::time::sleep(std::time::Duration::from_millis(1000)).await;
+                }
+                Ok::<(), crate::runtime::errors::Error>(())
+            })
+            .await
+            .map_err(|_| {
+                crate::runtime::errors::Error::new(
+                    "DeadlineExceededError",
+                    "timed out after 300000ms waiting for a terminal state",
+                )
+            })?;
+        ready_poll_result?;
+        let _ = &ready;
+    }
+    let mut running: Option<serde_json::Value> = None;
+    if (match crate::runtime::output::value_at_path(&created, "status")
+        .and_then(serde_json::Value::as_str)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
+    {
+        Some(value) => value,
+        None => "unknown".to_string(),
+    }) != ("running".to_string())
+    {
+        let running_value_svc = crate::api::sandboxes_service::SandboxesServiceClient::new(&tr);
+        let running_value = running_value_svc
+            .get_sandbox(&crate::runtime::output::at_path(&created, "id"), &[])
+            .await?;
+        let _ = &running_value;
+        running = Some(running_value);
+    }
+    let result_resource = running.as_ref().unwrap_or(&created);
     crate::runtime::output::print_resource(
         format,
         &crate::commands::sandbox::SURFACE,
         &[],
-        &running,
+        result_resource,
     );
     Ok(())
 }

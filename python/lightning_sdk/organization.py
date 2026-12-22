@@ -37,6 +37,7 @@ from lightning_sdk._api.runtime import (
     project_column,
     set_path,
 )
+from lightning_sdk._api.runtime.transport import cached_resolve, keep_resolved
 from lightning_sdk.enums import BillingActivityGroupBy, PivotDirection
 from lightning_sdk.errors import (
     InvalidArgumentError,
@@ -667,7 +668,7 @@ class Organization(Owner):
             raise InvalidArgumentError(
                 "Neither name is provided nor can the organization be inferred from the environment variable!"
             )
-        self._data = self._resolve_by_name(name)
+        self._data = self._resolve_by_name(name, cached=True)
 
     @classmethod
     def _from_wire(
@@ -1648,11 +1649,23 @@ class Organization(Owner):
         self._data = reply
         self._data.setdefault("id", id)
 
-    def _resolve_by_name(self, name: str) -> builtins.dict[str, Any]:
+    def _resolve_by_name(
+        self, name: str, cached: bool = False
+    ) -> builtins.dict[str, Any]:
         """Resolve a name to a populated Organization.
 
         Names are resolved within their declared identity scope.
         """
+        # Cached in this process for the constructor: the same caller resolving
+        # the same name again within 300000 ms sends no request. A refresh
+        # always reads afresh.
+        cache_key = (
+            self._transport.resolve_cache_key("lightning.ai/Organization.get", name)
+            if cached
+            else None
+        )
+        if cache_key is not None and (hit := cached_resolve(cache_key)) is not None:
+            return hit
 
         # No by-name endpoint: page the listing and compare locally. The comparison is here
         # rather than in each caller so every target agrees on what "not found" means.
@@ -1668,7 +1681,7 @@ class Organization(Owner):
             next_token_field="",
         ):
             if item.get("name") == name:
-                return item
+                return keep_resolved(cache_key, 300000, item)
         raise NotFoundError(f"no Organization named {name!r} in this teamspace")
 
     def _resolve_by_id(self, id: str) -> builtins.dict[str, Any]:

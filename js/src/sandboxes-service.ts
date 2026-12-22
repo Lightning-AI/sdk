@@ -384,6 +384,8 @@ const getSandboxCommandJSONFields: Record<string, readonly JSONField[]> = {
     { name: "output", jsonName: "output", message: "", map: false },
     { name: "exit_code", jsonName: "exitCode", message: "", map: false },
     { name: "running", jsonName: "running", message: "", map: false },
+    { name: "stdout", jsonName: "stdout", message: "", map: false },
+    { name: "stderr", jsonName: "stderr", message: "", map: false },
   ],
 };
 
@@ -806,6 +808,8 @@ const runSandboxCommandJSONFields: Record<string, readonly JSONField[]> = {
     { name: "output", jsonName: "output", message: "", map: false },
     { name: "exit_code", jsonName: "exitCode", message: "", map: false },
     { name: "created_at", jsonName: "createdAt", message: "", map: false },
+    { name: "stdout", jsonName: "stdout", message: "", map: false },
+    { name: "stderr", jsonName: "stderr", message: "", map: false },
   ],
 };
 

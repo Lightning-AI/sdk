@@ -1633,26 +1633,35 @@ export class Teamspace {
         ownerIds = [String((await OwnerClass.get({ name: defaultOwner })).id)];
       }
     }
-    // No by-name endpoint: page the listing and compare locally.
-    const fetchPage = (token?: string) => {
-      const query: Record<string, string> = {};
-      query["filter_by_user_id"] = "true";
-      return lookupSvc.listMemberships(query);
-    };
-    let data = await findUnique(
-      fetchPage,
-      "memberships",
-      "",
-      ["name", "display_name"],
-      String(resolveHandle),
-      "owner_id",
-      ownerIds,
+    // Cached in this process: the same caller resolving the same name again
+    // within 300000 ms sends no request.
+    const data = await lookupSvc.transport.cachedResolve(
+      ["lightning.ai/Project.get", String(resolveHandle), ownerIds ?? null],
+      300000,
+      async () => {
+        // No by-name endpoint: page the listing and compare locally.
+        const fetchPage = (token?: string) => {
+          const query: Record<string, string> = {};
+          query["filter_by_user_id"] = "true";
+          return lookupSvc.listMemberships(query);
+        };
+        let data = await findUnique(
+          fetchPage,
+          "memberships",
+          "",
+          ["name", "display_name"],
+          String(resolveHandle),
+          "owner_id",
+          ownerIds,
+        );
+        const itemId = readString(data, "project_id");
+        if (!itemId)
+          throw new LightningError("collection item is missing project_id");
+        const hydrateSvc = new ProjectsServiceClient(new Transport());
+        data = unwrap(await hydrateSvc.getProject(itemId), "");
+        return data;
+      },
     );
-    const itemId = readString(data, "project_id");
-    if (!itemId)
-      throw new LightningError("collection item is missing project_id");
-    const hydrateSvc = new ProjectsServiceClient(new Transport());
-    data = unwrap(await hydrateSvc.getProject(itemId), "");
     return new Teamspace(svc, data);
   }
 

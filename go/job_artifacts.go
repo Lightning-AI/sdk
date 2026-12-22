@@ -226,7 +226,12 @@ func (r *Job) DownloadArtifacts(ctx context.Context, targetDir, path string) err
 			if err != nil {
 				return err
 			}
-			if err := item.DownloadArtifacts(ctx, filepath.Join(targetDir, item.Name()), path); err != nil {
+			// A machine's name comes from the server, so it must be one safe folder name.
+			folder, err := filesystemSafeDownloadBasename(item.Name())
+			if err != nil {
+				return err
+			}
+			if err := item.DownloadArtifacts(ctx, filepath.Join(targetDir, folder), path); err != nil {
 				return err
 			}
 		}

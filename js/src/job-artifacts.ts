@@ -77,6 +77,22 @@ class TransferProgress {
   }
 }
 
+export function safeDownloadBasename(name: string): string {
+  if (
+    !name ||
+    name === "." ||
+    name === ".." ||
+    name.includes("/") ||
+    name.includes("\\") ||
+    /^[A-Za-z]:/.test(name)
+  ) {
+    throw new InvalidArgumentError(
+      `Unsafe download filename: ${JSON.stringify(name)}`,
+    );
+  }
+  return name;
+}
+
 const transferSleep = (attempt: number): Promise<void> =>
   new Promise((resolveSleep) =>
     setTimeout(resolveSleep, Math.min(100 * 2 ** (attempt - 1), 5_000)),
@@ -295,8 +311,8 @@ export class JobArtifacts {
     }
     if (isDirectory) {
       const folderName = remotePath
-        ? this.safeDownloadBasename(pathBase(remotePath))
-        : this.safeDownloadBasename(`${teamspaceName}_downloads`);
+        ? safeDownloadBasename(pathBase(remotePath))
+        : safeDownloadBasename(`${teamspaceName}_downloads`);
       const targetRoot =
         localPath === "." || localPath === "./"
           ? join(localPath, folderName)
@@ -323,7 +339,7 @@ export class JobArtifacts {
     }
     let target = localPath;
     if ((await this.localDirectory(localPath)) || /[\\/]$/.test(localPath)) {
-      target = join(localPath, this.safeDownloadBasename(pathBase(remotePath)));
+      target = join(localPath, safeDownloadBasename(pathBase(remotePath)));
     }
     await this.downloadFileRequest(
       teamspaceId,
@@ -331,22 +347,6 @@ export class JobArtifacts {
       target,
       options.progressBar !== false,
     );
-  }
-
-  private safeDownloadBasename(name: string): string {
-    if (
-      !name ||
-      name === "." ||
-      name === ".." ||
-      name.includes("/") ||
-      name.includes("\\") ||
-      /^[A-Za-z]:/.test(name)
-    ) {
-      throw new InvalidArgumentError(
-        `Unsafe download filename: ${JSON.stringify(name)}`,
-      );
-    }
-    return name;
   }
 
   private async safeDownloadTarget(

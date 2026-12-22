@@ -1168,9 +1168,10 @@ type StudioPortsAccess string
 
 // Accepted StudioPortsAccess values.
 const (
-	StudioPortsAccessSTUDIOPORTSACCESSUNSPECIFIED StudioPortsAccess = "STUDIO_PORTS_ACCESS_UNSPECIFIED"
-	StudioPortsAccessSTUDIOPORTSACCESSENABLED     StudioPortsAccess = "STUDIO_PORTS_ACCESS_ENABLED"
-	StudioPortsAccessSTUDIOPORTSACCESSDISABLED    StudioPortsAccess = "STUDIO_PORTS_ACCESS_DISABLED"
+	StudioPortsAccessSTUDIOPORTSACCESSUNSPECIFIED    StudioPortsAccess = "STUDIO_PORTS_ACCESS_UNSPECIFIED"
+	StudioPortsAccessSTUDIOPORTSACCESSENABLED        StudioPortsAccess = "STUDIO_PORTS_ACCESS_ENABLED"
+	StudioPortsAccessSTUDIOPORTSACCESSDISABLED       StudioPortsAccess = "STUDIO_PORTS_ACCESS_DISABLED"
+	StudioPortsAccessSTUDIOPORTSACCESSPUBLICDISABLED StudioPortsAccess = "STUDIO_PORTS_ACCESS_PUBLIC_DISABLED"
 )
 
 // StudioStopPhase enumerates the accepted values.

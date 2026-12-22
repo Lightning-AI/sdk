@@ -618,15 +618,6 @@ class Sandbox:
             timeout: The maximum lifetime in milliseconds.
             warm: A recipe the sandbox has already run when you get it.
         """
-        lockdown.check(
-            Transport(Config.load()),
-            "Sandbox.create",
-            (
-                ("sandboxes",),
-                ("sandboxes",),
-                ("sandboxes",),
-            ),
-        )
         if runtime is not None and image is not None:
             raise InvalidArgumentError(
                 "Pass only one of 'runtime' and 'image' (they are mutually exclusive)."
@@ -822,39 +813,60 @@ class Sandbox:
             query=created_query, body=created_body
         )
         created = cls._from_wire(created_data, transport=created_transport)
-        ready_transport = created._transport
-        ready_client = SandboxesServiceClient(ready_transport)
-        ready_query: dict[str, Any] = {}
-        ready_data = ready_client.get_sandbox(id=str(created.id), query=ready_query)
-
-        def ready_read_poll_state() -> str:
-            ready_poll_transport = created._transport
-            ready_poll_client = SandboxesServiceClient(ready_poll_transport)
-            ready_poll_query: dict[str, Any] = {}
-            ready_poll_data = ready_poll_client.get_sandbox(
-                id=str(created.id), query=ready_poll_query
+        if (
+            __litgen_fallback_11
+            if (
+                __litgen_fallback_11 := (
+                    cast(str | None, get_path(created._data, "status")) or None
+                )
             )
-            ready_poll = ready_poll_data
-            return poll_value((ready_poll_data or {}).get("status"))
+            is not None
+            else "unknown"
+        ) != "running":
+            ready_transport = created._transport
+            ready_client = SandboxesServiceClient(ready_transport)
+            ready_query: dict[str, Any] = {}
+            ready_data = ready_client.get_sandbox(id=str(created.id), query=ready_query)
 
-        wait_for_state(
-            ready_read_poll_state,
-            ["running"],
-            pending=[],
-            absent_is_terminal=False,
-            failure=["error", "oom", "stopped", "shutdown"],
-            interval_s=1.0,
-            timeout_s=300,
-        )
-        ready = ready_data
-        running_transport = created._transport
-        running_client = SandboxesServiceClient(running_transport)
-        running_query: dict[str, Any] = {}
-        running_data = running_client.get_sandbox(
-            id=str(created.id), query=running_query
-        )
-        running = cls._from_wire(running_data, transport=running_transport)
-        return running
+            def ready_read_poll_state() -> str:
+                ready_poll_transport = created._transport
+                ready_poll_client = SandboxesServiceClient(ready_poll_transport)
+                ready_poll_query: dict[str, Any] = {}
+                ready_poll_data = ready_poll_client.get_sandbox(
+                    id=str(created.id), query=ready_poll_query
+                )
+                ready_poll = ready_poll_data
+                return poll_value((ready_poll_data or {}).get("status"))
+
+            wait_for_state(
+                ready_read_poll_state,
+                ["running"],
+                pending=[],
+                absent_is_terminal=False,
+                failure=["error", "oom", "stopped", "shutdown"],
+                interval_s=1.0,
+                timeout_s=300,
+            )
+            ready = ready_data
+        running = None
+        if (
+            __litgen_fallback_12
+            if (
+                __litgen_fallback_12 := (
+                    cast(str | None, get_path(created._data, "status")) or None
+                )
+            )
+            is not None
+            else "unknown"
+        ) != "running":
+            running_transport = created._transport
+            running_client = SandboxesServiceClient(running_transport)
+            running_query: dict[str, Any] = {}
+            running_data = running_client.get_sandbox(
+                id=str(created.id), query=running_query
+            )
+            running = cls._from_wire(running_data, transport=running_transport)
+        return running if running is not None else created
 
     @property
     def process(self) -> SandboxProcess:
@@ -972,6 +984,7 @@ class Sandbox:
         cls,
         *,
         project_id: str | None = None,
+        name: str | None = None,
     ) -> Iterator["Sandbox"]:
         """List sandboxes, or only one teamspace's.
 
@@ -986,6 +999,8 @@ class Sandbox:
             query: builtins.dict[str, Any] = {}
             if project_id is not None:
                 query["project_id"] = str(_to_wire(project_id))
+            if name is not None:
+                query["name"] = str(_to_wire(name))
             query["page_token"] = token
             return client.list_sandboxes(
                 query=query,

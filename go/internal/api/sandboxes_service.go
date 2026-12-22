@@ -341,6 +341,8 @@ var SandboxesServiceClientGetSandboxCommandJSONFields = map[string][]runtime.JSO
 		{Name: "output", JSONName: "output", Message: "", Map: false},
 		{Name: "exit_code", JSONName: "exitCode", Message: "", Map: false},
 		{Name: "running", JSONName: "running", Message: "", Map: false},
+		{Name: "stdout", JSONName: "stdout", Message: "", Map: false},
+		{Name: "stderr", JSONName: "stderr", Message: "", Map: false},
 	},
 }
 
@@ -606,6 +608,8 @@ var SandboxesServiceClientRunSandboxCommandJSONFields = map[string][]runtime.JSO
 		{Name: "output", JSONName: "output", Message: "", Map: false},
 		{Name: "exit_code", JSONName: "exitCode", Message: "", Map: false},
 		{Name: "created_at", JSONName: "createdAt", Message: "", Map: false},
+		{Name: "stdout", JSONName: "stdout", Message: "", Map: false},
+		{Name: "stderr", JSONName: "stderr", Message: "", Map: false},
 	},
 }
 

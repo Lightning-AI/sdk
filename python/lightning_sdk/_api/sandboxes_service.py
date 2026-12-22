@@ -208,6 +208,8 @@ _get_sandbox_command_json_fields: dict[str, list[tuple[str, str, str, bool]]] = 
         ("output", "output", "", False),
         ("exit_code", "exitCode", "", False),
         ("running", "running", "", False),
+        ("stdout", "stdout", "", False),
+        ("stderr", "stderr", "", False),
     ],
 }
 
@@ -400,6 +402,8 @@ _run_sandbox_command_json_fields: dict[str, list[tuple[str, str, str, bool]]] = 
         ("output", "output", "", False),
         ("exit_code", "exitCode", "", False),
         ("created_at", "createdAt", "", False),
+        ("stdout", "stdout", "", False),
+        ("stderr", "stderr", "", False),
     ],
 }
 
