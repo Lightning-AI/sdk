@@ -1,2 +1,3 @@
-node: $Format:%H$
-node-date: $Format:%cI$
+node: ece327b79945c910c6789cbb028d86faf1a77ff5
+node-date: 2026-12-23T11:48:39+04:00
+describe-name: v2026.12.23
