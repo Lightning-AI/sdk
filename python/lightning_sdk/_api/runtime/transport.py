@@ -24,6 +24,7 @@ grpc-gateway, not gRPC.
 
 from __future__ import annotations
 
+import atexit
 import copy
 import email.message
 import email.utils
@@ -34,6 +35,7 @@ import json
 import math
 import os
 import re
+import selectors
 import tempfile
 import threading
 import time
@@ -346,6 +348,10 @@ class _ReadDeadlineHTTPConnection(http.client.HTTPConnection):
         # From here the read deadline bounds the wait for headers and each body read.
         self.sock.settimeout(self._read_timeout)
 
+    def set_read_timeout(self, read_timeout: float | None) -> None:
+        self._read_timeout = read_timeout
+        self.sock.settimeout(read_timeout)
+
     def putrequest(
         self,
         method: str,
@@ -368,6 +374,10 @@ class _ReadDeadlineHTTPSConnection(http.client.HTTPSConnection):
         super().connect()
         self.sock.settimeout(self._read_timeout)
 
+    def set_read_timeout(self, read_timeout: float | None) -> None:
+        self._read_timeout = read_timeout
+        self.sock.settimeout(read_timeout)
+
     def putrequest(
         self,
         method: str,
@@ -378,32 +388,185 @@ class _ReadDeadlineHTTPSConnection(http.client.HTTPSConnection):
         super().putrequest(method, url, skip_host=skip_host, skip_accept_encoding=True)
 
 
+_APIConnection: TypeAlias = "_ReadDeadlineHTTPConnection | _ReadDeadlineHTTPSConnection"
+
+# Go's and Rust's HTTP clients drop idle connections after the same time.
+_MAX_IDLE_S = 90.0
+_MAX_IDLE_PER_ORIGIN = 10
+
+
+def _quiet(conn: _APIConnection) -> bool:
+    """Whether the server has neither closed an idle connection nor sent anything on it."""
+    if conn.sock is None:
+        return False
+    try:
+        with selectors.DefaultSelector() as selector:
+            selector.register(conn.sock, selectors.EVENT_READ)
+            return not selector.select(0)
+    except (OSError, ValueError):
+        return False
+
+
+class _ConnectionPool:
+    """Idle API connections, by scheme and host."""
+
+    def __init__(self) -> None:
+        # Reentrant: collecting a response as garbage can call put from inside the pool.
+        self._lock = threading.RLock()
+        self._idle: dict[tuple[str, str], list[tuple[float, _APIConnection]]] = {}
+
+    def take(self, origin: tuple[str, str]) -> _APIConnection | None:
+        while True:
+            with self._lock:
+                idle = self._idle.get(origin)
+                if not idle:
+                    return None
+                since, conn = idle.pop()
+            # Wall time, because the monotonic clock can stop while a laptop sleeps.
+            if 0 <= time.time() - since < _MAX_IDLE_S and _quiet(conn):
+                return conn
+            conn.close()
+
+    def put(self, origin: tuple[str, str], conn: _APIConnection) -> None:
+        # In a forked child, a connection from before the fork is still the parent's.
+        if self is not _connections:
+            conn.close()
+            return
+        with self._lock:
+            idle = self._idle.setdefault(origin, [])
+            idle.append((time.time(), conn))
+            surplus = idle.pop(0)[1] if len(idle) > _MAX_IDLE_PER_ORIGIN else None
+        if surplus is not None:
+            surplus.close()
+
+    def close(self) -> None:
+        idle, self._idle = self._idle, {}
+        for conns in idle.values():
+            for _, conn in conns:
+                conn.close()
+
+
+# Shared by every Transport in the process. Credentials go on each request, never on
+# the connection, so callers with different ones can share it.
+_connections = _ConnectionPool()
+
+
+def _forget_connections() -> None:
+    """Start a forked child with no connections: sharing the parent's would mix up their responses."""
+    global _connections
+    inherited, _connections = _connections, _ConnectionPool()
+    inherited.close()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_forget_connections)
+atexit.register(lambda: _connections.close())
+
+
+class _ReusableResponse(http.client.HTTPResponse):
+    """Gives its connection back once the whole body is read, and closes it otherwise."""
+
+    _settle: Callable[[bool], None] | None = None
+
+    def _finish(self, reusable: bool) -> None:
+        settle, self._settle = self._settle, None
+        if settle is not None:
+            settle(reusable)
+
+    def read(self, amt: int | None = None) -> bytes:
+        try:
+            data = super().read(amt)
+        except BaseException:
+            self._finish(False)
+            raise
+        if self.isclosed():
+            self._finish(True)
+        return data
+
+    def close(self) -> None:
+        # Unread bytes would be taken for the start of the next response.
+        drained = self.isclosed()
+        super().close()
+        self._finish(drained)
+
+
+def _open_reusing(
+    connect: Callable[..., _APIConnection],
+    req: urllib.request.Request,
+    read_timeout: float | None,
+) -> http.client.HTTPResponse:
+    """What urllib's do_open does, on a kept-alive connection."""
+    pool, origin = _connections, (req.type, req.host)
+    conn = pool.take(origin)
+    if conn is None:
+        conn = connect(req.host, timeout=req.timeout)
+        conn.response_class = _ReusableResponse
+    else:
+        conn.set_read_timeout(read_timeout)
+    headers = {name.title(): value for name, value in req.header_items()}
+    try:
+        try:
+            conn.request(req.get_method(), req.selector, cast(Any, req.data), headers)
+        except OSError as exc:
+            raise urllib.error.URLError(exc) from exc
+        response = cast(_ReusableResponse, conn.getresponse())
+    except BaseException:
+        conn.close()
+        raise
+
+    def settle(reusable: bool) -> None:
+        if reusable and conn.sock is not None:
+            pool.put(origin, conn)
+        else:
+            conn.close()
+
+    response._settle = settle
+    response.url = req.full_url
+    # urllib's error handling reads the reason from msg.
+    setattr(response, "msg", response.reason)
+    return response
+
+
+def _reuses_connection(
+    req: urllib.request.Request, api_origin: tuple[str, str]
+) -> bool:
+    """Whether a request goes straight to the API.
+
+    Object-store uploads aren't retried, so one sent on a connection the store
+    was about to close would fail.
+    """
+    proxied = req.has_proxy() or getattr(req, "_tunnel_host", None) is not None
+    return not proxied and (req.type, req.host.lower()) == api_origin
+
+
 class _ReadDeadlineHTTPHandler(urllib.request.HTTPHandler):
-    def __init__(self, read_timeout: float | None) -> None:
+    def __init__(self, read_timeout: float | None, api_origin: tuple[str, str]) -> None:
         super().__init__()
         self._read_timeout = read_timeout
+        self._api_origin = api_origin
 
     def http_open(self, req: urllib.request.Request) -> Any:
-        return self.do_open(
-            functools.partial(
-                _ReadDeadlineHTTPConnection, read_timeout=self._read_timeout
-            ),
-            req,
+        connect = functools.partial(
+            _ReadDeadlineHTTPConnection, read_timeout=self._read_timeout
         )
+        if _reuses_connection(req, self._api_origin):
+            return _open_reusing(connect, req, self._read_timeout)
+        return self.do_open(connect, req)
 
 
 class _ReadDeadlineHTTPSHandler(urllib.request.HTTPSHandler):
-    def __init__(self, read_timeout: float | None) -> None:
+    def __init__(self, read_timeout: float | None, api_origin: tuple[str, str]) -> None:
         super().__init__()
         self._read_timeout = read_timeout
+        self._api_origin = api_origin
 
     def https_open(self, req: urllib.request.Request) -> Any:
-        return self.do_open(
-            functools.partial(
-                _ReadDeadlineHTTPSConnection, read_timeout=self._read_timeout
-            ),
-            req,
+        connect = functools.partial(
+            _ReadDeadlineHTTPSConnection, read_timeout=self._read_timeout
         )
+        if _reuses_connection(req, self._api_origin):
+            return _open_reusing(connect, req, self._read_timeout)
+        return self.do_open(connect, req)
 
 
 # What cached resolves found, by caller and lookup: (expiry on the monotonic
@@ -443,9 +606,11 @@ class Transport:
     def __init__(self, config: Config | None = None) -> None:
         self._config = config or Config.load()
         read_timeout = self._config.read_timeout_s
+        base = urllib.parse.urlsplit(self._config.base_url)
+        api_origin = (base.scheme.lower(), base.netloc.lower())
         self._opener = urllib.request.build_opener(
-            _ReadDeadlineHTTPHandler(read_timeout),
-            _ReadDeadlineHTTPSHandler(read_timeout),
+            _ReadDeadlineHTTPHandler(read_timeout, api_origin),
+            _ReadDeadlineHTTPSHandler(read_timeout, api_origin),
             _OriginAwareRedirectHandler(),
             _PresignedHeadersHandler(),
         )
