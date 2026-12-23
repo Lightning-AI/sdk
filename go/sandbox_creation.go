@@ -74,9 +74,6 @@ func CreateSandbox(ctx context.Context, instanceType string, options ...SandboxC
 	var storageGb *uint64 = o.StorageGb
 	var timeout *uint64 = o.Timeout
 	var warm **SandboxWarmSpec = o.Warm
-	if err := func() *runtime.Transport { tr, _ := session(); return tr }().CheckLockdown(ctx, "Sandbox.Create", []string{"sandboxes"}, []string{"sandboxes"}, []string{"sandboxes"}); err != nil {
-		return nil, err
-	}
 	if runtimeValue != nil && image != nil {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "Pass only one of 'runtime' and 'image' (they are mutually exclusive)."}
 	}
@@ -315,51 +312,90 @@ func CreateSandbox(ctx context.Context, instanceType string, options ...SandboxC
 	if err != nil {
 		return nil, err
 	}
-	if _, err := func() (map[string]any, error) {
-		tr, _ := session()
-		svc := api.NewSandboxesServiceClient(tr)
-		requestQuery := map[string]string{}
-		data, err := svc.GetSandbox(ctx, created.ID(), requestQuery)
-		if err != nil {
-			return nil, err
+	var recipeValue21 string
+	var recipeValue21Present bool
+	if !recipeValue21Present {
+		recipeStepField20Raw := runtime.AtPath(created.data, []string{"status"})
+		recipeStepField20, recipeStepField20Present := recipeStepField20Raw.(string)
+		recipeStepField20Present = recipeStepField20Present && recipeStepField20 != ""
+		if recipeStepField20Present {
+			recipeValue21 = recipeStepField20
+			recipeValue21Present = true
 		}
-		pollCtx, pollCancel := context.WithTimeout(ctx, 300000*time.Millisecond)
-		defer pollCancel()
-		_, err = runtime.WaitForStateWithPolicy(pollCtx, func(ctx context.Context) (string, error) {
-			pollData, err := func() (map[string]any, error) {
-				tr, _ := session()
-				svc := api.NewSandboxesServiceClient(tr)
-				requestQuery := map[string]string{}
-				data, err := svc.GetSandbox(ctx, created.ID(), requestQuery)
-				if err != nil {
-					return nil, err
-				}
-				return data, nil
-			}()
+	}
+	if !recipeValue21Present {
+		recipeValue21 = string("unknown")
+		recipeValue21Present = true
+	}
+	if recipeValue21 != string("running") {
+		if _, err := func() (map[string]any, error) {
+			tr, _ := session()
+			svc := api.NewSandboxesServiceClient(tr)
+			requestQuery := map[string]string{}
+			data, err := svc.GetSandbox(ctx, created.ID(), requestQuery)
 			if err != nil {
-				return "", err
+				return nil, err
 			}
-			return runtime.PollValue(runtime.AtPath(pollData, []string{"status"})), nil
-		}, []string{"running"}, []string{}, []string{"error", "oom", "stopped", "shutdown"}, false, 1000*time.Millisecond)
+			pollCtx, pollCancel := context.WithTimeout(ctx, 300000*time.Millisecond)
+			defer pollCancel()
+			_, err = runtime.WaitForStateWithPolicy(pollCtx, func(ctx context.Context) (string, error) {
+				pollData, err := func() (map[string]any, error) {
+					tr, _ := session()
+					svc := api.NewSandboxesServiceClient(tr)
+					requestQuery := map[string]string{}
+					data, err := svc.GetSandbox(ctx, created.ID(), requestQuery)
+					if err != nil {
+						return nil, err
+					}
+					return data, nil
+				}()
+				if err != nil {
+					return "", err
+				}
+				return runtime.PollValue(runtime.AtPath(pollData, []string{"status"})), nil
+			}, []string{"running"}, []string{}, []string{"error", "oom", "stopped", "shutdown"}, false, 1000*time.Millisecond)
+			if err != nil {
+				return nil, err
+			}
+			return data, nil
+		}(); err != nil {
+			return nil, err
+		}
+	}
+	var running *Sandbox
+	var recipeValue23 string
+	var recipeValue23Present bool
+	if !recipeValue23Present {
+		recipeStepField22Raw := runtime.AtPath(created.data, []string{"status"})
+		recipeStepField22, recipeStepField22Present := recipeStepField22Raw.(string)
+		recipeStepField22Present = recipeStepField22Present && recipeStepField22 != ""
+		if recipeStepField22Present {
+			recipeValue23 = recipeStepField22
+			recipeValue23Present = true
+		}
+	}
+	if !recipeValue23Present {
+		recipeValue23 = string("unknown")
+		recipeValue23Present = true
+	}
+	if recipeValue23 != string("running") {
+		var err error
+		running, err = func() (*Sandbox, error) {
+			tr, ctxv := session()
+			svc := api.NewSandboxesServiceClient(tr)
+			requestQuery := map[string]string{}
+			data, err := svc.GetSandbox(ctx, created.ID(), requestQuery)
+			if err != nil {
+				return nil, err
+			}
+			return &Sandbox{svc: api.NewSandboxesServiceClient(tr), ctxv: ctxv, data: data}, nil
+		}()
 		if err != nil {
 			return nil, err
 		}
-		return data, nil
-	}(); err != nil {
-		return nil, err
 	}
-	running, err := func() (*Sandbox, error) {
-		tr, ctxv := session()
-		svc := api.NewSandboxesServiceClient(tr)
-		requestQuery := map[string]string{}
-		data, err := svc.GetSandbox(ctx, created.ID(), requestQuery)
-		if err != nil {
-			return nil, err
-		}
-		return &Sandbox{svc: api.NewSandboxesServiceClient(tr), ctxv: ctxv, data: data}, nil
-	}()
-	if err != nil {
-		return nil, err
+	if running != nil {
+		return running, nil
 	}
-	return running, nil
+	return created, nil
 }

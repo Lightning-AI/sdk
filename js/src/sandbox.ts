@@ -209,6 +209,8 @@ export interface GetSandboxParams {
 export interface ListSandboxParams {
   /** Only this teamspace's sandboxes, by teamspace ID. */
   projectId?: string;
+  /** Only sandboxes with exactly this name. */
+  name?: string;
 }
 
 /** Polling controls for Sandbox.createSnapshot. */
@@ -352,13 +354,6 @@ export class Sandbox {
     instanceType: string,
     options: SandboxCreateOptions = {},
   ): globalThis.Promise<Sandbox> {
-    await new (
-      await import("./runtime/transport.js")
-    ).Transport().checkLockdown("Sandbox.create", [
-      ["sandboxes"],
-      ["sandboxes"],
-      ["sandboxes"],
-    ]);
     if (options.runtime !== undefined && options.image !== undefined) {
       throw new InvalidArgumentError(
         "Pass only one of 'runtime' and 'image' (they are mutually exclusive).",
@@ -529,59 +524,81 @@ export class Sandbox {
         ): Sandbox;
       }
     ).fromWire(createdRecipeClient, createdRecipeData);
-    const readyRecipeTransport = (
-      created as unknown as { svc: { transport: Transport } }
-    ).svc.transport;
-    const readyRecipeClient = new SandboxesServiceClient(readyRecipeTransport);
-    const readyRecipeQuery: Record<string, string> = {};
-    const readyRecipeData = await readyRecipeClient.getSandbox(
-      String(created.id),
-      readyRecipeQuery,
-    );
-    await waitForState(
-      async () => {
-        const readyPollRecipeTransport = (
-          created as unknown as { svc: { transport: Transport } }
-        ).svc.transport;
-        const readyPollRecipeClient = new SandboxesServiceClient(
-          readyPollRecipeTransport,
-        );
-        const readyPollRecipeQuery: Record<string, string> = {};
-        const readyPollRecipeData = await readyPollRecipeClient.getSandbox(
-          String(created.id),
-          readyPollRecipeQuery,
-        );
-        const readyPoll = readyPollRecipeData;
-        return pollValue(readPath(readyPollRecipeData, ["status"]));
-      },
-      ["running"],
-      1000,
-      300000,
-      ["error", "oom", "stopped", "shutdown"],
-      [],
-      false,
-    );
-    const ready = readyRecipeData;
-    const runningRecipeTransport = (
-      created as unknown as { svc: { transport: Transport } }
-    ).svc.transport;
-    const runningRecipeClient = new SandboxesServiceClient(
-      runningRecipeTransport,
-    );
-    const runningRecipeQuery: Record<string, string> = {};
-    const runningRecipeData = await runningRecipeClient.getSandbox(
-      String(created.id),
-      runningRecipeQuery,
-    );
-    const running = (
-      Sandbox as {
-        fromWire(
-          svc: SandboxesServiceClient,
-          data: Record<string, unknown>,
-        ): Sandbox;
-      }
-    ).fromWire(runningRecipeClient, runningRecipeData);
-    return running;
+    if (
+      (((readPath(
+        (created as unknown as { data: Record<string, unknown> }).data,
+        ["status"],
+      ) as string | undefined) ||
+        undefined) ??
+        "unknown") !== "running"
+    ) {
+      const readyRecipeTransport = (
+        created as unknown as { svc: { transport: Transport } }
+      ).svc.transport;
+      const readyRecipeClient = new SandboxesServiceClient(
+        readyRecipeTransport,
+      );
+      const readyRecipeQuery: Record<string, string> = {};
+      const readyRecipeData = await readyRecipeClient.getSandbox(
+        String(created.id),
+        readyRecipeQuery,
+      );
+      await waitForState(
+        async () => {
+          const readyPollRecipeTransport = (
+            created as unknown as { svc: { transport: Transport } }
+          ).svc.transport;
+          const readyPollRecipeClient = new SandboxesServiceClient(
+            readyPollRecipeTransport,
+          );
+          const readyPollRecipeQuery: Record<string, string> = {};
+          const readyPollRecipeData = await readyPollRecipeClient.getSandbox(
+            String(created.id),
+            readyPollRecipeQuery,
+          );
+          const readyPoll = readyPollRecipeData;
+          return pollValue(readPath(readyPollRecipeData, ["status"]));
+        },
+        ["running"],
+        1000,
+        300000,
+        ["error", "oom", "stopped", "shutdown"],
+        [],
+        false,
+      );
+      const ready = readyRecipeData;
+    }
+    let running: Sandbox | undefined;
+    if (
+      (((readPath(
+        (created as unknown as { data: Record<string, unknown> }).data,
+        ["status"],
+      ) as string | undefined) ||
+        undefined) ??
+        "unknown") !== "running"
+    ) {
+      const runningValueRecipeTransport = (
+        created as unknown as { svc: { transport: Transport } }
+      ).svc.transport;
+      const runningValueRecipeClient = new SandboxesServiceClient(
+        runningValueRecipeTransport,
+      );
+      const runningValueRecipeQuery: Record<string, string> = {};
+      const runningValueRecipeData = await runningValueRecipeClient.getSandbox(
+        String(created.id),
+        runningValueRecipeQuery,
+      );
+      const runningValue = (
+        Sandbox as {
+          fromWire(
+            svc: SandboxesServiceClient,
+            data: Record<string, unknown>,
+          ): Sandbox;
+        }
+      ).fromWire(runningValueRecipeClient, runningValueRecipeData);
+      running = runningValue;
+    }
+    return running ?? created;
   }
 
   /**
@@ -901,6 +918,7 @@ export class Sandbox {
       const query: Record<string, string> = {};
       if (params.projectId !== undefined)
         query["project_id"] = String(params.projectId);
+      if (params.name !== undefined) query["name"] = String(params.name);
       if (token) query.page_token = token;
       return svc.listSandboxes(query);
     };

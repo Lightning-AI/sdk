@@ -679,10 +679,7 @@ const LOCKDOWN_COMMANDS: &[(&str, &[&[&str]])] = &[
     ("sandbox command", &[&["sandboxes"]]),
     ("sandbox commands", &[&["sandboxes"]]),
     ("sandbox create", &[&["sandboxes"]]),
-    (
-        "sandbox create",
-        &[&["sandboxes"], &["sandboxes"], &["sandboxes"]],
-    ),
+    ("sandbox create", &[&["sandboxes"]]),
     ("sandbox delete", &[&["sandboxes"]]),
     ("sandbox delete-snapshot", &[&["sandboxes"], &["sandboxes"]]),
     ("sandbox extend-timeout", &[&["sandboxes"]]),

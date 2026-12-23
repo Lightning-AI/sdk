@@ -474,6 +474,8 @@ impl<'a> SandboxesServiceClient<'a> {
                 ("output", "output", "", false),
                 ("exit_code", "exitCode", "", false),
                 ("running", "running", "", false),
+                ("stdout", "stdout", "", false),
+                ("stderr", "stderr", "", false),
             ],
         )];
         crate::runtime::transport::decode_json_fields(
@@ -859,6 +861,8 @@ impl<'a> SandboxesServiceClient<'a> {
                 ("output", "output", "", false),
                 ("exit_code", "exitCode", "", false),
                 ("created_at", "createdAt", "", false),
+                ("stdout", "stdout", "", false),
+                ("stderr", "stderr", "", false),
             ],
         )];
         crate::runtime::transport::decode_json_fields(

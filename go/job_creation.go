@@ -46,8 +46,8 @@ type JobRunOptions struct {
 	OwnerRef         Owner              // Owner as an object; it must agree with Owner when both are set.
 	ReuseSnapshot    *bool              // Whether to reuse a Studio snapshot when several jobs for the same Studio are submitted.
 	Env              *map[string]string // Environment variables to set in the job
-	Secrets          *map[string]string // Secrets only this job receives as environment variables, from each name to its value, stored encrypted and never returned; single-machine jobs only
-	MaxRunAttempts   *uint32            // Most attempts to run the job; unset or 0 leaves the backend's default, and 1 means no retries.
+	Secrets          *map[string]string // Secrets only this job receives as environment variables, on every machine, from each name to its value, which is stored encrypted and never returned
+	MaxRunAttempts   *uint32            // Total attempts including the first. For multi-machine jobs, a limit above 1 enables retries for the entire group. Omit the limit or set it to 0 for the backend default, or use 1 to prevent retries.
 	Interruptible    *bool              // Whether the job runs on interruptible instances, which are cheaper but can be preempted.
 	Entrypoint       *string            // The entrypoint of the Docker container. Image jobs with a command default to sh -c; an empty string keeps the image's own entrypoint.
 	Regions          *[]string          // Cloud regions the machines may be placed in; none considers all of the cloud account's regions.
@@ -117,9 +117,6 @@ func RunJob(ctx context.Context, name string, command string, options ...JobRunO
 	}
 	if numMachines != nil && int64(*numMachines) < 1 {
 		return nil, &Error{Class: "InvalidArgumentError", Message: "A job needs to run on at least one machine"}
-	}
-	if secrets != nil && numMachines != nil && int64(*numMachines) > 1 {
-		return nil, &Error{Class: "InvalidArgumentError", Message: "Secrets can only be given to a job on a single machine"}
 	}
 	_ = studio
 	if image != nil && studio != nil {

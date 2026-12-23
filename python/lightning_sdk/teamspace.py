@@ -41,6 +41,7 @@ from lightning_sdk._api.runtime import (
     set_path,
 )
 from lightning_sdk._api.runtime.files import FileEntry
+from lightning_sdk._api.runtime.transport import cached_resolve, keep_resolved
 from lightning_sdk._teamspace_filesystem import _TeamspaceFilesystem
 from lightning_sdk.enums import DataConnectionType, FolderLocation, SecretType
 from lightning_sdk.errors import (
@@ -203,7 +204,9 @@ class Teamspace:
             raise InvalidArgumentError(
                 "Teamspace name wasn't provided and could not be inferred from environment"
             )
-        self._data = self._resolve_by_name(name, owner=owner, org=org, user=user)
+        self._data = self._resolve_by_name(
+            name, owner=owner, org=org, user=user, cached=True
+        )
 
     @classmethod
     def _from_wire(
@@ -1927,6 +1930,7 @@ class Teamspace:
         owner: "str | Owner | None" = None,
         org: "str | Organization | None" = None,
         user: "str | User | None" = None,
+        cached: bool = False,
     ) -> builtins.dict[str, Any]:
         """Resolve a name to a populated Teamspace.
 
@@ -2012,6 +2016,18 @@ class Teamspace:
                 from lightning_sdk.user import User
 
                 owner_ids = [str(User(default_owner).id)]
+        # Cached in this process for the constructor: the same caller resolving
+        # the same name again within 300000 ms sends no request. A refresh
+        # always reads afresh.
+        cache_key = (
+            self._transport.resolve_cache_key(
+                "lightning.ai/Project.get", name, owner_ids
+            )
+            if cached
+            else None
+        )
+        if cache_key is not None and (hit := cached_resolve(cache_key)) is not None:
+            return hit
 
         # No by-name endpoint: page the listing and compare locally. The comparison is here
         # rather than in each caller so every target agrees on what "not found" means.
@@ -2053,7 +2069,7 @@ class Teamspace:
         reply = hydrate_client.get_project(
             id=str(item_id),
         )
-        return reply
+        return keep_resolved(cache_key, 300000, reply)
 
     def _resolve_by_id(self, id: str) -> builtins.dict[str, Any]:
         client = ProjectsServiceClient(self._transport)

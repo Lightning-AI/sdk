@@ -384,26 +384,34 @@ func GetTeamspace(ctx context.Context, name string, opts ...TeamspaceOptions) (*
 			}
 		}
 
-		// No by-name endpoint: page the listing and compare locally.
-		fetch := func(ctx context.Context, token string) (map[string]any, error) {
-			query := map[string]string{}
-			query["filter_by_user_id"] = "true"
-			return lookupSvc.ListMemberships(ctx,
-				query)
-		}
-		data, err = runtime.FindUnique(ctx, fetch, "memberships", "",
-			[]string{"name", "display_name"}, name, "owner_id", ownerIDs)
-		if err == nil {
-			itemID := runtime.String(data, "project_id")
-			if itemID == "" {
-				return nil, &runtime.Error{Class: "InvalidResponseError", Message: "collection item is missing project_id"}
+		// Cached in this process: the same caller resolving the same name again
+		// within 300000 ms sends no request.
+		data, err = tr.CachedResolve([]any{"lightning.ai/Project.get", name, ownerIDs}, 300000*time.Millisecond, func() (map[string]any, error) {
+			var data map[string]any
+			var err error
+
+			// No by-name endpoint: page the listing and compare locally.
+			fetch := func(ctx context.Context, token string) (map[string]any, error) {
+				query := map[string]string{}
+				query["filter_by_user_id"] = "true"
+				return lookupSvc.ListMemberships(ctx,
+					query)
 			}
-			hydrateSvc := api.NewProjectsServiceClient(tr)
-			data, err = hydrateSvc.GetProject(ctx,
-				itemID,
-				nil)
-			data = runtime.Unwrap(data, "")
-		}
+			data, err = runtime.FindUnique(ctx, fetch, "memberships", "",
+				[]string{"name", "display_name"}, name, "owner_id", ownerIDs)
+			if err == nil {
+				itemID := runtime.String(data, "project_id")
+				if itemID == "" {
+					return nil, &runtime.Error{Class: "InvalidResponseError", Message: "collection item is missing project_id"}
+				}
+				hydrateSvc := api.NewProjectsServiceClient(tr)
+				data, err = hydrateSvc.GetProject(ctx,
+					itemID,
+					nil)
+				data = runtime.Unwrap(data, "")
+			}
+			return data, err
+		})
 	}
 	if err != nil {
 		return nil, err

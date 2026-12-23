@@ -910,6 +910,9 @@ pub struct ListSandboxArgs {
     /// Only this teamspace's sandboxes, by teamspace ID.
     #[arg(long = "project-id")]
     pub project_id: Option<String>,
+    /// Only sandboxes with exactly this name.
+    #[arg(long = "name")]
+    pub name: Option<String>,
 }
 
 #[derive(Args, Debug)]
@@ -1245,6 +1248,10 @@ pub async fn run(args: SandboxArgs, format: OutputFormat) -> Result<()> {
             let mut query_filters = query_filters;
             if let Some(value) = &a.project_id {
                 query_filters.push(("project_id", value.to_string()));
+            }
+            let mut query_filters = query_filters;
+            if let Some(value) = &a.name {
+                query_filters.push(("name", value.to_string()));
             }
             paginate(
                 |token: String| {

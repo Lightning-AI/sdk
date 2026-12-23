@@ -28,7 +28,9 @@ import { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
 import { mkdir, open, rename, rm, type FileHandle } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
+import { createHash } from "node:crypto";
 import { loadConfig, type Config } from "./config.js";
+import { cloneRecord } from "./decode.js";
 import { checkLockdown, checkLockdownRequest } from "./lockdown.js";
 import {
   LightningError,
@@ -672,6 +674,12 @@ export async function authHeaders(
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+/** What cached resolves found, by caller and lookup, until each entry expires. */
+const resolved = new Map<
+  string,
+  { expires: number; data: Record<string, unknown> }
+>();
+
 export class Transport {
   private readonly config: Config;
 
@@ -715,6 +723,33 @@ export class Transport {
 
   constructor(config?: Config) {
     this.config = config ?? loadConfig();
+  }
+
+  /**
+   * Return what `resolve` finds for `key`, and a copy of it for `ttlMs` after.
+   * Entries live in this process and are keyed by this transport's base URL and
+   * a hash of its credential too, so another caller never shares one. A lookup
+   * that throws, not-found included, is never kept.
+   */
+  async cachedResolve(
+    key: readonly unknown[],
+    ttlMs: number,
+    resolve: () => Promise<Record<string, unknown>>,
+  ): Promise<Record<string, unknown>> {
+    const credential = createHash("sha256")
+      .update(JSON.stringify(await authHeaders(this.config)))
+      .digest("hex");
+    const id = JSON.stringify([this.config.baseUrl, credential, ...key]);
+    const hit = resolved.get(id);
+    if (hit !== undefined && hit.expires > Date.now())
+      return cloneRecord(hit.data);
+    const data = await resolve();
+    const now = Date.now();
+    for (const [entry, { expires }] of resolved) {
+      if (expires <= now) resolved.delete(entry);
+    }
+    resolved.set(id, { expires: now + ttlMs, data: cloneRecord(data) });
+    return data;
   }
 
   get teamspace(): string | undefined {

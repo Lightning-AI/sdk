@@ -24,15 +24,18 @@ grpc-gateway, not gRPC.
 
 from __future__ import annotations
 
+import copy
 import email.message
 import email.utils
 import functools
+import hashlib
 import http.client
 import json
 import math
 import os
 import re
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -403,6 +406,37 @@ class _ReadDeadlineHTTPSHandler(urllib.request.HTTPSHandler):
         )
 
 
+# What cached resolves found, by caller and lookup: (expiry on the monotonic
+# clock, data). Shared by every Transport in the process, under the lock.
+_resolved: dict[str, tuple[float, dict[str, Any]]] = {}
+_resolved_lock = threading.Lock()
+
+
+def cached_resolve(key: str) -> dict[str, Any] | None:
+    """A copy of what a resolve under ``key`` found, while it hasn't expired."""
+    with _resolved_lock:
+        hit = _resolved.get(key)
+        if hit is None or hit[0] <= time.monotonic():
+            return None
+        return copy.deepcopy(hit[1])
+
+
+def keep_resolved(key: str | None, ttl_ms: int, data: dict[str, Any]) -> dict[str, Any]:
+    """Keep a copy of ``data`` under ``key`` for ``ttl_ms``, and return ``data``.
+
+    A ``None`` key keeps nothing, for a lookup made without the cache.
+    """
+    if key is not None:
+        now = time.monotonic()
+        with _resolved_lock:
+            for expired in [
+                entry for entry, (expires, _) in _resolved.items() if expires <= now
+            ]:
+                del _resolved[expired]
+            _resolved[key] = (now + ttl_ms / 1000, copy.deepcopy(data))
+    return data
+
+
 class Transport:
     """Issues authenticated JSON requests with bounded retries."""
 
@@ -419,6 +453,17 @@ class Transport:
     @property
     def config(self) -> Config:
         return self._config
+
+    def resolve_cache_key(self, *lookup: Any) -> str:
+        """The resolve cache's key for ``lookup`` made through this transport.
+
+        It holds the base URL and a hash of the credential too, so another
+        caller never shares an entry.
+        """
+        credential = hashlib.sha256(
+            json.dumps(self._auth_headers(), sort_keys=True).encode()
+        ).hexdigest()
+        return json.dumps([self._config.base_url, credential, *lookup])
 
     def _client_headers(self, component: str | None = None) -> dict[str, str]:
         return client_headers(component)

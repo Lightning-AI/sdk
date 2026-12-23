@@ -65,6 +65,8 @@ func SandboxFromName(name string) *Sandbox {
 type SandboxOptions struct {
 	// Only this teamspace's sandboxes, by teamspace ID.
 	ProjectID *string
+	// Only sandboxes with exactly this name.
+	Name *string
 }
 
 func firstSandboxOptions(opts []SandboxOptions) SandboxOptions {
@@ -481,6 +483,9 @@ func ListSandboxs(ctx context.Context, opts ...SandboxOptions) iter.Seq2[*Sandbo
 			query := map[string]string{}
 			if o.ProjectID != nil {
 				query["project_id"] = fmt.Sprint(*o.ProjectID)
+			}
+			if o.Name != nil {
+				query["name"] = fmt.Sprint(*o.Name)
 			}
 			if token != "" {
 				query["page_token"] = token

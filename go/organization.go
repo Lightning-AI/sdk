@@ -21,10 +21,10 @@ package lit
 // import what only those need.
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"iter"
 	"os"
+	"time"
 
 	"github.com/lightning-ai/sdk/go/internal/api"
 	"github.com/lightning-ai/sdk/go/internal/api/runtime"
@@ -34,6 +34,8 @@ import (
 //
 // It holds a local snapshot. Methods documented as live refresh automatically; other
 // accessors use the snapshot until Refresh is called.
+// An Organization groups the users and teamspaces that share its billing and
+// default cloud account.
 type Organization struct {
 	svc  *api.OrganizationsServiceClient
 	ctxv *runtime.Context
@@ -62,8 +64,6 @@ var _ Owner = (*Organization)(nil)
 type OrganizationOptions struct {
 	// ID resolves an existing Organization directly without looking it up by name.
 	ID string
-	// DefaultCloudAccount stores the preferred cloud account for a local handle.
-	DefaultCloudAccount string
 }
 
 func firstOrganizationOptions(opts []OrganizationOptions) OrganizationOptions {
@@ -74,6 +74,7 @@ func firstOrganizationOptions(opts []OrganizationOptions) OrganizationOptions {
 }
 
 // ID returns the id from the local snapshot.
+// The organization ID.
 func (r *Organization) ID() string {
 	if r == nil {
 		return ""
@@ -81,8 +82,17 @@ func (r *Organization) ID() string {
 	return runtime.String(r.data, "id")
 }
 
+// CreatedAt returns the created_at from the local snapshot.
+// When the organization was created.
+func (r *Organization) CreatedAt() time.Time {
+	if r == nil {
+		return (time.Time{})
+	}
+	return runtime.Time(r.data, "created_at")
+}
+
 // Name returns the name from the local snapshot.
-// Org name
+// The organization's unique name, the one Organization(name) takes.
 func (r *Organization) Name() string {
 	if r == nil {
 		return ""
@@ -94,11 +104,15 @@ func (r *Organization) Name() string {
 //
 // Lifted from the wire message so callers need not reach through it.
 // The organization's preferred cloud account ID.
-func (r *Organization) DefaultCloudAccount() string {
+func (r *Organization) DefaultCloudAccount() *string {
 	if r == nil {
-		return ""
+		return nil
 	}
-	return runtime.String(r.data, "preferred_cluster")
+	value := runtime.String(r.data, "preferred_cluster")
+	if len(value) == 0 {
+		return nil
+	}
+	return &value
 }
 
 // IsPersonal returns the IsPersonal from the local snapshot.
@@ -112,63 +126,87 @@ func (r *Organization) IsPersonal() bool {
 	return runtime.Bool(r.data, "is_personal_org")
 }
 
-// GetMonthlySummary returns a monthly summary of credits purchased and remaining,
-// from Start until now, from the organization's creation until End, or between
-// the two.
-func (r *Organization) GetMonthlySummary(ctx context.Context, options ...OrganizationGetMonthlySummaryOptions) ([]MonthlySummary, error) {
-	return (&organizationBilling{resource: r}).GetMonthlySummary(ctx, options...)
-}
-
-// GetActivity returns billing activity for this organization, or one or more of
-// its teamspaces.
+// GetActivity Get billing activity for this organization or its teamspaces.
 func (r *Organization) GetActivity(ctx context.Context, options ...OrganizationGetActivityOptions) (BillingActivity, error) {
 	return (&organizationBilling{resource: r}).GetActivity(ctx, options...)
 }
 
-// GetActivityGroupTotals returns billing activity cost split by resource type,
-// user or teamspace, each group summed over the whole queried range.
-func (r *Organization) GetActivityGroupTotals(ctx context.Context, groupBy BillingActivityGroupBy, options ...OrganizationGetActivityGroupTotalsOptions) (BillingActivityGroupTotals, error) {
-	return (&organizationBilling{resource: r}).GetActivityGroupTotals(ctx, groupBy, options...)
-}
-
-// GetActivityGroupDailyTotals returns billing activity cost split by UTC day and
-// resource type, user or teamspace.
-func (r *Organization) GetActivityGroupDailyTotals(ctx context.Context, groupBy BillingActivityGroupBy, options ...OrganizationGetActivityGroupDailyTotalsOptions) (BillingActivityGroupDailyTotals, error) {
-	return (&organizationBilling{resource: r}).GetActivityGroupDailyTotals(ctx, groupBy, options...)
-}
-
-// GetActivityFilterValues returns the set of values a billing activity query can
-// be filtered by.
-func (r *Organization) GetActivityFilterValues(ctx context.Context, options ...OrganizationGetActivityFilterValuesOptions) (BillingActivityFilterValues, error) {
-	return (&organizationBilling{resource: r}).GetActivityFilterValues(ctx, options...)
-}
-
-// GetActivityFilterResourceNames returns one page of the resource IDs a billing
-// activity query can be filtered by.
+// GetActivityFilterResourceNames Get one page of the resource IDs billing activity can be filtered by.
 func (r *Organization) GetActivityFilterResourceNames(ctx context.Context, options ...OrganizationGetActivityFilterResourceNamesOptions) (BillingActivityResourceNames, error) {
 	return (&organizationBilling{resource: r}).GetActivityFilterResourceNames(ctx, options...)
 }
 
-// Dict returns a curated summary of this Organization.
+// GetActivityFilterValues Get the set of values a billing activity query can be filtered by.
+func (r *Organization) GetActivityFilterValues(ctx context.Context, options ...OrganizationGetActivityFilterValuesOptions) (BillingActivityFilterValues, error) {
+	return (&organizationBilling{resource: r}).GetActivityFilterValues(ctx, options...)
+}
+
+// GetActivityGroupDailyTotals Get billing cost split by UTC day and resource type, user or teamspace.
 //
-// The declared summary rather than every field, so output stays readable and stable;
-// individual members remain available directly.
+// Parameters:
+//
+//   - groupBy: Dimension to split cost by: RESOURCE_TYPE, USER, or TEAMSPACE.
+func (r *Organization) GetActivityGroupDailyTotals(ctx context.Context, groupBy BillingActivityGroupBy, options ...OrganizationGetActivityGroupDailyTotalsOptions) (BillingActivityGroupDailyTotals, error) {
+	return (&organizationBilling{resource: r}).GetActivityGroupDailyTotals(ctx, groupBy, options...)
+}
+
+// GetActivityGroupTotals Get billing cost split by resource type, user or teamspace.
+//
+// Parameters:
+//
+//   - groupBy: Dimension to split cost by: RESOURCE_TYPE, USER, or TEAMSPACE.
+func (r *Organization) GetActivityGroupTotals(ctx context.Context, groupBy BillingActivityGroupBy, options ...OrganizationGetActivityGroupTotalsOptions) (BillingActivityGroupTotals, error) {
+	return (&organizationBilling{resource: r}).GetActivityGroupTotals(ctx, groupBy, options...)
+}
+
+// GetMonthlySummary Return the monthly summary of credits purchased and remaining. Give a start, an end, or both.
+func (r *Organization) GetMonthlySummary(ctx context.Context, options ...OrganizationGetMonthlySummaryOptions) ([]MonthlySummary, error) {
+	return (&organizationBilling{resource: r}).GetMonthlySummary(ctx, options...)
+}
+
+// Dict returns this Organization's public data, read from its local snapshot
+// without a request.
+//
+// It has every public member: each field that is neither hidden nor sensitive,
+// each projection that isn't deprecated, each mapped and computed member and each
+// predicate, keyed by its snake_case name and nil when it has no value. Values are
+// what JSON holds and what `lightning ... -o json` prints: enums and mapped
+// members as their strings, times as the RFC 3339 text the API sent, and a
+// reference as its id, or {"id": ..., "type": ...} when its kind varies. The
+// members themselves stay available as methods.
 func (r *Organization) Dict() map[string]any {
 	if r == nil {
 		return nil
 	}
 	return map[string]any{
-		"name": r.Name(),
+		"created_at":            runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "created_at"}),
+		"name":                  runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "name"}),
+		"default_cloud_account": runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "preferred_cluster", OmitEmptyString: true}),
+		"id":                    runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "id"}),
+		"is_personal":           runtime.ProjectColumn(r.data, runtime.PublicColumn{Path: "is_personal_org", DefaultBoolFalse: true}),
 	}
 }
 
-// JSON returns the summary as indented JSON.
+// JSON returns the public data from Dict as indented JSON, in its order: the
+// table's columns first, then the rest by name, as the CLI's -o json prints it.
 func (r *Organization) JSON() (string, error) {
-	data, err := json.MarshalIndent(r.Dict(), "", "  ")
-	if err != nil {
-		return "", err
+	return runtime.PublicJSON([]string{"created_at", "name", "default_cloud_account", "id", "is_personal"}, r.Dict())
+}
+
+// Equal compares id and name from the local snapshots, including nil handles.
+func (r *Organization) Equal(other *Organization) bool {
+	if r == nil || other == nil {
+		return r == other
 	}
-	return string(data), nil
+	return r.ID() == other.ID() && r.Name() == other.Name()
+}
+
+// String returns a compact human-readable representation.
+func (r *Organization) String() string {
+	if r == nil {
+		return "Organization(name=)"
+	}
+	return fmt.Sprintf("Organization(name=%v)", r.Name())
 }
 
 // GetOrganization resolves an existing Organization by name.
@@ -177,39 +215,50 @@ func (r *Organization) JSON() (string, error) {
 // details, so a name is the usual handle.
 func GetOrganization(ctx context.Context, name string, opts ...OrganizationOptions) (*Organization, error) {
 	o := firstOrganizationOptions(opts)
-	if name == "" && o.ID == "" {
-		name = os.Getenv("LIGHTNING_ORG")
-	}
-	if name == "" && o.ID == "" {
-		return nil, fmt.Errorf("org requires name or ID")
-	}
 	tr, ctxv := session()
 	svc := api.NewOrganizationsServiceClient(tr)
-	if o.ID != "" && name != "" {
-		return &Organization{
-			svc:  svc,
-			ctxv: ctxv,
-			data: map[string]any{
-				"id":                o.ID,
-				"name":              name,
-				"preferred_cluster": o.DefaultCloudAccount,
-			},
-		}, nil
-	}
+	lookupSvc := svc
 
-	var data map[string]any
+	parent := ""
 	var err error
+	_ = parent
+	if name == "" && o.ID == "" {
+		if o.ID == "" {
+			name = os.Getenv("LIGHTNING_ORG")
+			if name == "" {
+				name, _ = runtime.ConfigValue("organization.name")
+			}
+		}
+		if name == "" && o.ID == "" {
+			return nil, &runtime.Error{Class: "InvalidArgumentError", Message: "Neither name is provided nor can the organization be inferred from the environment variable!"}
+		}
+	}
+	var data map[string]any
 	if o.ID != "" {
-		data, err = svc.GetOrganization(ctx,
+		idSvc := api.NewOrganizationsServiceClient(tr)
+		query := map[string]string{}
+		data, err = idSvc.GetOrganization(ctx,
 			o.ID,
-			nil)
+			query)
 		data = runtime.Unwrap(data, "")
 	} else {
-		fetch := func(ctx context.Context, token string) (map[string]any, error) {
-			return svc.ListOrganizations(ctx, map[string]string{})
-		}
-		data, err = runtime.FindOne(ctx, fetch, "organizations", "",
-			"name", name)
+
+		// Cached in this process: the same caller resolving the same name again
+		// within 300000 ms sends no request.
+		data, err = tr.CachedResolve([]any{"lightning.ai/Organization.get", name}, 300000*time.Millisecond, func() (map[string]any, error) {
+			var data map[string]any
+			var err error
+
+			// No by-name endpoint: page the listing and compare locally.
+			fetch := func(ctx context.Context, token string) (map[string]any, error) {
+				query := map[string]string{}
+				return lookupSvc.ListOrganizations(ctx,
+					query)
+			}
+			data, err = runtime.FindOne(ctx, fetch, "organizations", "",
+				"name", name)
+			return data, err
+		})
 	}
 	if err != nil {
 		return nil, err
@@ -293,8 +342,11 @@ func (r *Organization) Teamspaces(ctx context.Context) iter.Seq2[*Teamspace, err
 					return yield(nil, hydrateErr)
 				}
 				item = runtime.Unwrap(item, "")
+				if item == nil {
+					return yield(nil, &runtime.Error{Class: "InvalidResponseError", Message: "related resource is not an object"})
+				}
 
-				return yield((&Teamspace{svc: svc, ctxv: r.ctxv, data: item}).withOwner(r, r.ID(), "organization"))
+				return yield((&Teamspace{svc: svc, ctxv: r.ctxv, data: item}).withOwner(r, runtime.String(r.data, "id"), "organization"))
 			})
 		if err != nil {
 			yield(nil, err)
@@ -326,7 +378,8 @@ func (r *Organization) CreateTeamspace(ctx context.Context, name string) (*Teams
 func (r *Organization) Refresh(ctx context.Context) error {
 	var err error
 	identity := runtime.String(r.data, "id")
-	if r.Name() == "" {
+	// A known id survives a rename made elsewhere; the name may not.
+	if identity != "" || r.Name() == "" {
 		tr := r.svc.Transport()
 		idSvc := api.NewOrganizationsServiceClient(tr)
 		data, err := idSvc.GetOrganization(ctx,
@@ -346,7 +399,9 @@ func (r *Organization) Refresh(ctx context.Context) error {
 		return nil
 	}
 	fetch := func(ctx context.Context, token string) (map[string]any, error) {
-		return r.svc.ListOrganizations(ctx, map[string]string{})
+		query := map[string]string{}
+		return r.svc.ListOrganizations(ctx,
+			query)
 	}
 	data, err := runtime.FindOne(ctx, fetch, "organizations", "",
 		"name", r.Name())
@@ -358,20 +413,4 @@ func (r *Organization) Refresh(ctx context.Context) error {
 		runtime.SetPath(r.data, []string{"id"}, identity)
 	}
 	return nil
-}
-
-// String returns a compact human-readable representation.
-func (r *Organization) String() string {
-	if r == nil {
-		return "Organization(name=)"
-	}
-	return fmt.Sprintf("Organization(name=%s)", r.Name())
-}
-
-// Equal compares the public ID and name, including nil handles.
-func (r *Organization) Equal(other *Organization) bool {
-	if r == nil || other == nil {
-		return r == other
-	}
-	return r.ID() == other.ID() && r.Name() == other.Name()
 }
